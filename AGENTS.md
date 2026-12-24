@@ -21,9 +21,10 @@ sandbox: it enforces physical card consistency, not the game's rules.
 
 ## How to work here
 - **TDD**: write or adjust a failing test first, then implement, then refactor.
-  Run `npm run test:watch` while working. New game behavior starts as a test in
-  `src/shared/game.test.ts` (or a sibling).
-- Before finishing a change, run: `npm test && npm run typecheck && npm run lint`.
+  Tests: `*.test.ts(x)` next to the code (Vitest); multiplayer/browser flows in
+  `e2e/*.spec.ts` (Playwright). **Read `docs/testing.md` before writing tests.**
+- Before finishing a change, run: `npm test && npm run typecheck && npm run lint`,
+  plus `npm run test:e2e` if UI or server behavior changed.
 - Keep game logic **pure** in `src/shared/` (no I/O, no `Math.random`, no
   `Date.now`; inject an `Rng`). `worker/` and React hooks are thin shells.
 - New client⇄server messages: add a Zod schema in `src/shared/protocol.ts`;
@@ -57,6 +58,6 @@ Delete it to wipe all rooms.
 ## Roadmap / ideas (not done yet)
 - Settings screen to change the player name (`saveName` in `src/app/identity.ts`
   and the `rename` action already exist).
-- Integration tests for `worker/` with `@cloudflare/vitest-plugin`; Playwright E2E.
+- Integration tests for `worker/` with `@cloudflare/vitest-plugin`; touch-drag E2E.
 - Drag cards from hand straight onto the table; card zoom on long-press.
 - Optional rules helpers (action points, effects) layered on `applyAction`.

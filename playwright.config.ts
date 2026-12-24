@@ -21,7 +21,9 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: `npx vite --port ${PORT} --strictPort`,
+    // --bypass-lock: allow running next to your own `npm run dev`. Safe because
+    // the E2E server keeps its state in memory (no shared files).
+    command: `npx vite --port ${PORT} --strictPort --bypass-lock`,
     url: `http://localhost:${PORT}`,
     env: { E2E: '1' },
     reuseExistingServer: !process.env.CI,

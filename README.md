@@ -38,6 +38,8 @@ To play from your phone on the same Wi-Fi: `npm run dev -- --host` and open
 | `npm test` | Run all tests once (Vitest) |
 | `npm run test:watch` | Tests in watch mode, which is what you want while doing TDD |
 | `npm run test:coverage` | Tests + coverage report (`coverage/`) |
+| `npm run test:e2e` | End-to-end tests in real browsers (Playwright, desktop + mobile) |
+| `npm run test:e2e:ui` | Same, in Playwright's interactive UI |
 | `npm run typecheck` | TypeScript project build (app, node, worker) |
 | `npm run lint` | oxlint |
 | `npm run build` | Type-check + production build |
@@ -53,7 +55,7 @@ To play from your phone on the same Wi-Fi: `npm run dev -- --host` and open
 | Realtime server | Cloudflare Workers + Durable Objects | One stateful, single-threaded instance per room, the authoritative server, free tier, WebSockets with hibernation |
 | Validation | Zod | Every network message is validated; types are inferred from the schemas |
 | Reconnects | partysocket | Auto-reconnecting WebSocket |
-| Tests | Vitest + Testing Library | Fast unit tests for logic; user-centric component tests |
+| Tests | Vitest + Testing Library, Playwright | Fast unit and component tests; real-browser multiplayer E2E (see `docs/testing.md`) |
 
 ## Project layout
 
@@ -68,7 +70,9 @@ src/shared/           Pure game core, shared by server and client (no I/O). Most
   lobby.ts, rng.ts, names.ts
 src/app/              React client (pages, components, hooks)
 worker/               Cloudflare Worker: HTTP router + GameRoom & Lobby Durable Objects
+e2e/                  Playwright end-to-end specs (+ support/ page objects)
 docs/architecture.md  How it works and why (design decisions)
+docs/testing.md       Test strategy, conventions, and how to run each kind
 AGENTS.md             Working conventions for AI assistants / contributors
 ```
 

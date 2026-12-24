@@ -117,6 +117,32 @@ describe('GameTable', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  it('table cards are buttons named after the card (or hidden when face down)', () => {
+    setup(
+      makeView({
+        table: [
+          { id: 'c8', x: 0.2, y: 0.5, faceUp: true, rotated: false, kind: 'bomba' },
+          { id: 'c9', x: 0.5, y: 0.5, faceUp: false, rotated: false },
+        ],
+      }),
+    )
+    const table = screen.getByRole('region', { name: /mesa/i })
+    expect(within(table).getByRole('button', { name: 'Bomba' })).toBeInTheDocument()
+    expect(within(table).getByRole('button', { name: 'Carta boca abajo' })).toBeInTheDocument()
+  })
+
+  it('selects a table card with the keyboard', async () => {
+    const { send, user } = setup(
+      makeView({ table: [{ id: 'c9', x: 0.5, y: 0.5, faceUp: false, rotated: false }] }),
+    )
+    const card = screen.getByRole('button', { name: 'Carta boca abajo' })
+    card.focus()
+    await user.keyboard('{Enter}')
+    expect(card).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: /voltear/i }))
+    expect(send).toHaveBeenCalledWith({ type: 'flip', cardId: 'c9' })
+  })
+
   it('shuffles and deals N cards to everyone', async () => {
     const { send, user } = setup()
     await user.click(screen.getByRole('button', { name: /barajar/i }))

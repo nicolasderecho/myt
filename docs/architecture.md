@@ -97,8 +97,10 @@ Components receive their dependencies as props. `LobbyPage` gets a
 |---|---|---|---|
 | Unit | `src/shared/*.test.ts`, `worker/*.test.ts` | Vitest (node) | Reducer, views, protocol, lobby. Most behavior lives here |
 | Component | `src/app/*.test.tsx` | Vitest + jsdom + Testing Library | User-visible behavior: "click deck → sends draw" |
-| Integration (todo) | `worker/` | `@cloudflare/vitest-plugin` | Real Durable Objects + WebSockets in workerd |
-| E2E (todo) | — | Playwright | Two browsers playing a game |
+| E2E | `e2e/` | Playwright | Two real browsers playing against the real local server |
+| Integration (todo) | `worker/` | `@cloudflare/vitest-plugin` | Durable Objects + WebSockets in isolation |
+
+Details and conventions: [`testing.md`](testing.md).
 
 ## Glossary
 

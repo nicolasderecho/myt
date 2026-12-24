@@ -101,6 +101,7 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
   user-select: none;
   transition: left 0.15s ease-out, top 0.15s ease-out;
 }
+.table-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 .table-card.dragging { cursor: grabbing; transition: none; z-index: 1000; }
 
 .piles { display: flex; flex-direction: column; gap: 10px; width: calc(var(--card-w) + 40px); align-items: center; }

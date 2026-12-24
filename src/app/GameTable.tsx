@@ -93,8 +93,15 @@ export function GameTable({ view, send, onLeave }: Props) {
           {view.table.map((c) => {
             const pos = drag?.id === c.id && drag.moved ? drag : c
             return (
+              // A div with role="button" rather than a <button>: it also hosts
+              // pointer-drag handlers, and buttons have quirky pointer/drag
+              // behavior across browsers. Keyboard support is added by hand.
               <div
                 key={c.id}
+                role="button"
+                tabIndex={0}
+                aria-label={c.kind ? CARD_LABELS[c.kind] : 'Carta boca abajo'}
+                aria-pressed={sel?.zone === 'table' && sel.id === c.id}
                 className={`table-card${drag?.id === c.id && drag.moved ? ' dragging' : ''}`}
                 style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%` }}
                 onPointerDown={(e) => onCardPointerDown(e, c.id, c.x, c.y)}
@@ -102,6 +109,12 @@ export function GameTable({ view, send, onLeave }: Props) {
                 onPointerUp={() => onCardPointerUp(c.id)}
                 onPointerCancel={() => setDrag(null)}
                 onDoubleClick={() => send({ type: 'flip', cardId: c.id })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    toggle('table', c.id)
+                  }
+                }}
               >
                 <Card
                   kind={c.kind}
