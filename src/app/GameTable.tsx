@@ -9,6 +9,7 @@ import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import type { PlayerView, VisibleCard } from '../shared/view'
 import { Card } from './Card'
+import { CountAction } from './CountAction'
 
 type Selection = { zone: 'hand' | 'table' | 'discard'; id: CardId } | null
 type Drag = { id: CardId; x: number; y: number; moved: boolean; startX: number; startY: number }
@@ -25,7 +26,6 @@ const DRAG_THRESHOLD = 5
 export function GameTable({ view, send, onLeave }: Props) {
   const [selected, setSelected] = useState<Selection>(null)
   const [showDiscard, setShowDiscard] = useState(false)
-  const [dealCount, setDealCount] = useState(3)
   const [drag, setDrag] = useState<Drag | null>(null)
   const tableRef = useRef<HTMLDivElement>(null)
 
@@ -138,19 +138,21 @@ export function GameTable({ view, send, onLeave }: Props) {
 
           <div className="deck-controls">
             <button onClick={() => send({ type: 'shuffle' })}>Barajar</button>
-            <label>
-              Cartas por jugador
-              <input
-                type="number"
-                min={1}
-                max={10}
-                value={dealCount}
-                onChange={(e) => setDealCount(Number(e.target.value))}
-              />
-            </label>
-            <button onClick={() => dealCount >= 1 && send({ type: 'deal', count: dealCount })}>
-              Repartir
-            </button>
+            <CountAction
+              label="Cartas a robar"
+              action="Robar"
+              initial={1}
+              max={Math.max(1, view.deckCount)}
+              disabled={view.deckCount === 0}
+              onSubmit={(count) => send({ type: 'draw', count })}
+            />
+            <CountAction
+              label="Cartas por jugador"
+              action="Repartir"
+              initial={3}
+              disabled={view.deckCount === 0}
+              onSubmit={(count) => send({ type: 'deal', count })}
+            />
             <button
               className="danger"
               onClick={() => confirm('¿Juntar todas las cartas y barajar?') && send({ type: 'reset' })}

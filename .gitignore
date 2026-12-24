@@ -39,3 +39,8 @@ coverage
 
 # 25 MB print contact sheet (reference only; deck counts live in src/shared/cards.ts)
 cartas/cartas MyT V3.jpg
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/

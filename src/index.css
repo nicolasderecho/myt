@@ -108,8 +108,12 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 .pile-label { font-size: 0.75em; color: var(--muted); }
 .pile-empty { width: 100%; aspect-ratio: var(--card-ratio); border: 2px dashed #3a3e52; border-radius: 6px; }
 .deck-controls { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: 0.85em; }
-.deck-controls label { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 0.85em; }
-.deck-controls input { width: 100%; font: inherit; padding: 4px; background: var(--panel); color: var(--text); border: 1px solid #3a3e52; border-radius: 6px; }
+.count-action { display: flex; flex-direction: column; gap: 2px; }
+.count-action label { color: var(--muted); font-size: 0.85em; }
+.count-action-row { display: flex; gap: 4px; }
+.count-action-row button { flex: 1; padding-inline: 0.5em; }
+.count-action input { width: 3.2em; font: inherit; padding: 4px; background: var(--panel); color: var(--text); border: 1px solid #3a3e52; border-radius: 6px; }
+.count-action input[aria-invalid='true'] { border-color: var(--danger); }
 
 /* ---------- Cards (CSS 3D flip) ---------- */
 .card { width: 100%; aspect-ratio: var(--card-ratio); perspective: 800px; transition: transform 0.25s; }
@@ -149,6 +153,4 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
   .board { flex-direction: column-reverse; }
   .piles { flex-direction: row; width: 100%; justify-content: space-between; align-items: flex-start; }
   .deck-controls { flex-direction: row; flex-wrap: wrap; width: auto; flex: 1; }
-  .deck-controls label { flex-direction: row; align-items: center; }
-  .deck-controls input { width: 3.5em; }
 }

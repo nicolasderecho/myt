@@ -80,6 +80,43 @@ describe('GameTable', () => {
     expect(send).toHaveBeenCalledWith({ type: 'flip', cardId: 'c9' })
   })
 
+  describe('draw control', () => {
+    it('draws 1 card by default', async () => {
+      const { send, user } = setup()
+      expect(screen.getByLabelText(/cartas a robar/i)).toHaveValue(1)
+      await user.click(screen.getByRole('button', { name: /^robar$/i }))
+      expect(send).toHaveBeenCalledWith({ type: 'draw', count: 1 })
+    })
+
+    it.each([2, 3])('draws %i cards when the amount is changed', async (count) => {
+      const { send, user } = setup()
+      const input = screen.getByLabelText(/cartas a robar/i)
+      await user.clear(input)
+      await user.type(input, String(count))
+      await user.click(screen.getByRole('button', { name: /^robar$/i }))
+      expect(send).toHaveBeenCalledWith({ type: 'draw', count })
+    })
+
+    it('does not send anything for an invalid amount', async () => {
+      const { send, user } = setup()
+      await user.clear(screen.getByLabelText(/cartas a robar/i))
+      await user.click(screen.getByRole('button', { name: /^robar$/i }))
+      expect(send).not.toHaveBeenCalled()
+    })
+
+    it('is disabled when the deck is empty', () => {
+      setup(makeView({ deckCount: 0 }))
+      expect(screen.getByRole('button', { name: /^robar$/i })).toBeDisabled()
+    })
+  })
+
+  it('does not deal with an invalid amount', async () => {
+    const { send, user } = setup()
+    await user.clear(screen.getByLabelText(/cartas por jugador/i))
+    await user.click(screen.getByRole('button', { name: /repartir/i }))
+    expect(send).not.toHaveBeenCalled()
+  })
+
   it('shuffles and deals N cards to everyone', async () => {
     const { send, user } = setup()
     await user.click(screen.getByRole('button', { name: /barajar/i }))

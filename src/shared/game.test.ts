@@ -85,6 +85,29 @@ describe('applyAction', () => {
   })
 
   describe('draw', () => {
+    it.each([1, 2, 3])('drawing %i card(s) puts exactly that many in my hand', (count) => {
+      s = act(s, 'ana', { type: 'draw', count }, rng)
+      expect(s.hands.ana).toHaveLength(count)
+      expect(s.deck).toHaveLength(40 - count)
+    })
+
+    it('only the drawing player gets cards', () => {
+      s = act(s, 'ana', { type: 'draw', count: 2 }, rng)
+      expect(s.hands.bob).toHaveLength(0)
+    })
+
+    it('adds to the cards already in hand', () => {
+      s = act(s, 'ana', { type: 'draw', count: 1 }, rng)
+      s = act(s, 'ana', { type: 'draw', count: 2 }, rng)
+      expect(s.hands.ana).toHaveLength(3)
+    })
+
+    it('can draw the whole deck', () => {
+      s = act(s, 'ana', { type: 'draw', count: 40 }, rng)
+      expect(s.hands.ana).toHaveLength(40)
+      expect(s.deck).toEqual([])
+    })
+
     it('moves cards from the top of the deck (end of array) into the hand', () => {
       const top = s.deck.slice(-2).reverse()
       s = act(s, 'ana', { type: 'draw', count: 2 }, rng)
@@ -92,13 +115,25 @@ describe('applyAction', () => {
       expect(s.deck).toHaveLength(38)
     })
 
-    it('fails when the deck does not have enough cards', () => {
+    it('fails without changing anything when the deck does not have enough cards', () => {
       const r = applyAction(s, 'ana', { type: 'draw', count: 41 }, rng)
-      expect(r.ok).toBe(false)
+      expect(r).toEqual({ ok: false, error: 'Not enough cards in the deck' })
     })
   })
 
   describe('deal', () => {
+    it.each([1, 2, 5])('dealing %i gives every player exactly that many', (count) => {
+      s = act(s, 'ana', { type: 'deal', count }, rng)
+      expect(s.hands.ana).toHaveLength(count)
+      expect(s.hands.bob).toHaveLength(count)
+      expect(s.deck).toHaveLength(40 - count * 2)
+    })
+
+    it('fails when there are not enough cards for everyone', () => {
+      const r = applyAction(s, 'ana', { type: 'deal', count: 21 }, rng)
+      expect(r).toEqual({ ok: false, error: 'Not enough cards to deal' })
+    })
+
     it('deals round-robin to every connected player', () => {
       s = act(s, 'ana', { type: 'deal', count: 5 }, rng)
       expect(s.hands.ana).toHaveLength(5)
