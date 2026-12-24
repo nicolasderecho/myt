@@ -1,0 +1,55 @@
+/**
+ * Projection of the full (secret) GameState into what ONE player may see.
+ *
+ * This is how hidden information works in an authoritative-server game: the
+ * server holds the whole truth, and each client only ever receives its own
+ * filtered view. Even a player poking at DevTools cannot see other hands or
+ * the deck order, because that data never reaches their browser.
+ */
+import type { CardKind } from './cards'
+import type { CardId, GameState, PlayerId } from './game'
+
+export interface VisibleCard {
+  id: CardId
+  kind: CardKind
+}
+
+export interface TableCardView {
+  id: CardId
+  x: number
+  y: number
+  faceUp: boolean
+  rotated: boolean
+  /** Present only when the card is face up. */
+  kind?: CardKind
+}
+
+export interface PlayerSummary {
+  id: PlayerId
+  name: string
+  connected: boolean
+  handCount: number
+}
+
+export interface PlayerView {
+  me: PlayerId
+  version: number
+  players: PlayerSummary[]
+  hand: VisibleCard[]
+  deckCount: number
+  discard: VisibleCard[]
+  table: TableCardView[]
+}
+
+export function viewFor(s: GameState, me: PlayerId): PlayerView {
+  const reveal = (id: CardId): VisibleCard => ({ id, kind: s.cards[id] })
+  return {
+    me,
+    version: s.version,
+    players: s.players.map((p) => ({ ...p, handCount: s.hands[p.id]?.length ?? 0 })),
+    hand: (s.hands[me] ?? []).map(reveal),
+    deckCount: s.deck.length,
+    discard: s.discard.map(reveal),
+    table: s.table.map((c) => (c.faceUp ? { ...c, kind: s.cards[c.id] } : { ...c })),
+  }
+}

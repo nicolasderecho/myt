@@ -1,0 +1,36 @@
+/**
+ * Lobby Durable Object — a single global instance listing open rooms.
+ *
+ * Other code talks to it through RPC (calling its public methods on a stub),
+ * e.g. `exports.Lobby.getByName(LOBBY_NAME).list()`. Because a Durable Object
+ * processes calls one at a time, there are no race conditions on `rooms`.
+ */
+import { DurableObject } from 'cloudflare:workers'
+import { upsertRoom, visibleRooms, type RoomSummary } from '../src/shared/lobby'
+
+export const LOBBY_NAME = 'global'
+const ROOMS_KEY = 'rooms'
+
+export class Lobby extends DurableObject<Env> {
+  async list(): Promise<RoomSummary[]> {
+    const rooms = visibleRooms(await this.rooms(), Date.now())
+    await this.ctx.storage.put(ROOMS_KEY, rooms) // drops abandoned rooms
+    return rooms
+  }
+
+  async create(room: RoomSummary): Promise<void> {
+    await this.ctx.storage.put(ROOMS_KEY, upsertRoom(await this.rooms(), room))
+  }
+
+  /** Called by a GameRoom whenever its connected-player count changes. */
+  async setPlayers(roomId: string, players: number): Promise<void> {
+    const rooms = await this.rooms()
+    const room = rooms.find((r) => r.id === roomId)
+    if (!room) return // rooms opened by direct URL are not listed
+    await this.ctx.storage.put(ROOMS_KEY, upsertRoom(rooms, { ...room, players }))
+  }
+
+  private async rooms(): Promise<RoomSummary[]> {
+    return (await this.ctx.storage.get<RoomSummary[]>(ROOMS_KEY)) ?? []
+  }
+}

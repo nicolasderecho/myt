@@ -1,0 +1,67 @@
+/**
+ * The wire protocol between browser and server.
+ *
+ * Zod schemas are the single source of truth: TypeScript types are *inferred*
+ * from them, and the server uses them to validate every incoming message.
+ * Never trust the client — anything arriving over the network is parsed here
+ * before it can touch game state.
+ */
+import { z } from 'zod'
+import type { PlayerView } from './view'
+
+export const MAX_NAME_LENGTH = 24
+export const MAX_COUNT = 40
+
+export const playerNameSchema = z.string().trim().min(1).max(MAX_NAME_LENGTH)
+
+const cardId = z.string().min(1).max(16)
+/** Table positions are normalized (0..1) so every screen size agrees. */
+const coord = z.number().min(0).max(1)
+const count = z.number().int().min(1).max(MAX_COUNT)
+
+export const clientActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('rename'), name: playerNameSchema }),
+  z.object({ type: z.literal('shuffle') }),
+  z.object({ type: z.literal('draw'), count }),
+  z.object({ type: z.literal('deal'), count }),
+  z.object({ type: z.literal('play'), cardId, x: coord, y: coord, faceUp: z.boolean() }),
+  z.object({ type: z.literal('move'), cardId, x: coord, y: coord }),
+  z.object({ type: z.literal('flip'), cardId }),
+  z.object({ type: z.literal('rotate'), cardId }),
+  z.object({ type: z.literal('discard'), cardId }),
+  z.object({ type: z.literal('takeToHand'), cardId }),
+  z.object({
+    type: z.literal('returnToDeck'),
+    cardId,
+    position: z.enum(['top', 'bottom']),
+  }),
+  z.object({ type: z.literal('reset') }),
+])
+
+/** Actions a player may request. (join/leave are server-only; see game.ts.) */
+export type ClientAction = z.infer<typeof clientActionSchema>
+
+export const clientMessageSchema = z.object({
+  type: z.literal('action'),
+  action: clientActionSchema,
+})
+export type ClientMessage = z.infer<typeof clientMessageSchema>
+
+/** Server → client. The server only ever sends a player *their own* view. */
+export type ServerMessage =
+  | { type: 'state'; view: PlayerView }
+  | { type: 'error'; message: string }
+
+export type ParseResult = { ok: true; message: ClientMessage } | { ok: false; error: string }
+
+export function parseClientMessage(raw: string): ParseResult {
+  let json: unknown
+  try {
+    json = JSON.parse(raw)
+  } catch {
+    return { ok: false, error: 'Invalid JSON' }
+  }
+  const result = clientMessageSchema.safeParse(json)
+  if (!result.success) return { ok: false, error: z.prettifyError(result.error) }
+  return { ok: true, message: result.data }
+}

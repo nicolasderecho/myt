@@ -1,0 +1,154 @@
+/* Design tokens */
+:root {
+  --bg: #12131a;
+  --panel: #1c1e29;
+  --panel-2: #262938;
+  --text: #e8e9f0;
+  --muted: #9a9db0;
+  --accent: #f2c230; /* the yellow of the "instantáneo" cards */
+  --danger: #d9534f;
+  --felt: #1f5d3e;
+  --felt-dark: #143d29;
+  --radius: 10px;
+  --card-w: clamp(56px, 8vw, 104px);
+  --hand-card-w: clamp(64px, 10vw, 120px);
+  --card-ratio: 825 / 1125;
+
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; background: var(--bg); }
+h1, h2 { margin: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid #3a3e52;
+  border-radius: 8px;
+  padding: 0.5em 0.9em;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
+button.big { font-size: 1.2rem; padding: 0.8em 1.6em; }
+button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+
+/* ---------- Lobby ---------- */
+.lobby {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.lobby-header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.lobby-header h1 { font-size: 2.5rem; color: var(--accent); letter-spacing: 0.05em; }
+.lobby-header p { margin: 0; color: var(--muted); }
+.lobby-header strong { color: var(--text); }
+.rooms { display: flex; flex-direction: column; gap: 12px; }
+.rooms ul { display: flex; flex-direction: column; gap: 8px; }
+.room {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--panel);
+  border-radius: var(--radius);
+}
+.room-players { color: var(--muted); font-size: 0.9em; }
+
+/* ---------- Game layout ---------- */
+.game {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto auto;
+  gap: 8px;
+  padding: 8px;
+}
+.players { display: flex; align-items: center; gap: 12px; overflow-x: auto; }
+.players ul { display: flex; gap: 8px; }
+.player { padding: 4px 10px; background: var(--panel); border-radius: 999px; white-space: nowrap; font-size: 0.9em; }
+.player.me { outline: 1px solid var(--accent); }
+.player.offline { opacity: 0.45; }
+.player-count { color: var(--muted); margin-left: 6px; }
+
+.board { display: flex; gap: 8px; min-height: 0; }
+.table {
+  position: relative;
+  flex: 1;
+  min-height: 200px;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at center, var(--felt) 0%, var(--felt-dark) 100%);
+  box-shadow: inset 0 0 40px rgb(0 0 0 / 0.5);
+  overflow: hidden;
+}
+.table-card {
+  position: absolute;
+  width: var(--card-w);
+  transform: translate(-50%, -50%);
+  touch-action: none; /* let pointer events drive dragging on touch screens */
+  cursor: grab;
+  user-select: none;
+  transition: left 0.15s ease-out, top 0.15s ease-out;
+}
+.table-card.dragging { cursor: grabbing; transition: none; z-index: 1000; }
+
+.piles { display: flex; flex-direction: column; gap: 10px; width: calc(var(--card-w) + 40px); align-items: center; }
+.pile { background: none; border: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; width: var(--card-w); }
+.pile-label { font-size: 0.75em; color: var(--muted); }
+.pile-empty { width: 100%; aspect-ratio: var(--card-ratio); border: 2px dashed #3a3e52; border-radius: 6px; }
+.deck-controls { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: 0.85em; }
+.deck-controls label { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 0.85em; }
+.deck-controls input { width: 100%; font: inherit; padding: 4px; background: var(--panel); color: var(--text); border: 1px solid #3a3e52; border-radius: 6px; }
+
+/* ---------- Cards (CSS 3D flip) ---------- */
+.card { width: 100%; aspect-ratio: var(--card-ratio); perspective: 800px; transition: transform 0.25s; }
+.card.rotated { transform: rotate(90deg); }
+.card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.4s; }
+.card.flipped .card-inner { transform: rotateY(180deg); }
+.card-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  backface-visibility: hidden;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.5);
+  pointer-events: none;
+}
+.card-back { transform: rotateY(180deg); }
+.card.selected .card-face { box-shadow: 0 0 0 3px var(--accent), 0 4px 12px rgb(0 0 0 / 0.6); }
+
+/* ---------- Hand / rows ---------- */
+.hand, .discard-viewer { background: var(--panel); border-radius: var(--radius); padding: 8px; overflow-x: auto; }
+.card-row { display: flex; gap: 6px; }
+.card-button { background: none; border: none; padding: 0; width: var(--hand-card-w); flex-shrink: 0; transition: transform 0.15s; }
+.card-button:hover, .card-button[aria-pressed='true'] { transform: translateY(-6px); }
+.discard-viewer .card-button { width: var(--card-w); }
+
+.action-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; background: var(--panel-2); border-radius: var(--radius); }
+.action-bar strong { margin-right: 8px; color: var(--accent); }
+
+/* ---------- Misc ---------- */
+.loading { display: grid; place-items: center; height: 100dvh; color: var(--muted); }
+.banner { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--panel-2); border-radius: 999px; z-index: 2000; font-size: 0.9em; }
+.banner.error { background: var(--danger); }
+
+/* Phones: piles go above the table as a row. */
+@media (max-width: 640px) {
+  .board { flex-direction: column-reverse; }
+  .piles { flex-direction: row; width: 100%; justify-content: space-between; align-items: flex-start; }
+  .deck-controls { flex-direction: row; flex-wrap: wrap; width: auto; flex: 1; }
+  .deck-controls label { flex-direction: row; align-items: center; }
+  .deck-controls input { width: 3.5em; }
+}

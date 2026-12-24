@@ -1,0 +1,52 @@
+/**
+ * Worker entry point: a tiny HTTP router for /api/*.
+ * (Everything else is the React SPA, served as static assets — see cloudflare.config.ts.)
+ *
+ *   GET  /api/rooms            -> list open rooms (lobby)
+ *   POST /api/rooms            -> create a room { hostName } -> { id }
+ *   GET  /api/rooms/:id/ws     -> WebSocket upgrade, forwarded to that room's Durable Object
+ */
+import { exports } from 'cloudflare:workers'
+import { playerNameSchema } from '../src/shared/protocol'
+import { LOBBY_NAME } from './lobby'
+
+// Durable Object classes must be exported from the main module. They are then
+// reachable (typed) via `exports.<ClassName>` — see cloudflare.config.ts.
+export { GameRoom } from './game-room'
+export { Lobby } from './lobby'
+
+const ROOM_WS = /^\/api\/rooms\/([a-z0-9-]{1,36})\/ws$/
+
+export default {
+  async fetch(request): Promise<Response> {
+    const url = new URL(request.url)
+    const lobby = exports.Lobby.getByName(LOBBY_NAME)
+
+    if (url.pathname === '/api/rooms' && request.method === 'GET') {
+      return Response.json(await lobby.list())
+    }
+
+    if (url.pathname === '/api/rooms' && request.method === 'POST') {
+      const body = (await request.json().catch(() => ({}))) as { hostName?: unknown }
+      const hostName = playerNameSchema.safeParse(body.hostName)
+      if (!hostName.success) return new Response('Invalid hostName', { status: 400 })
+      const id = crypto.randomUUID().slice(0, 8)
+      await lobby.create({ id, name: `Mesa de ${hostName.data}`, players: 0, createdAt: Date.now() })
+      return Response.json({ id }, { status: 201 })
+    }
+
+    const match = url.pathname.match(ROOM_WS)
+    if (match) {
+      // Validate before touching the Durable Object (each DO request is billed).
+      if (request.headers.get('Upgrade') !== 'websocket') {
+        return new Response('Expected WebSocket', { status: 426 })
+      }
+      const roomId = match[1]
+      const forwarded = new URL(request.url)
+      forwarded.searchParams.set('roomId', roomId)
+      return exports.GameRoom.getByName(roomId).fetch(new Request(forwarded, request))
+    }
+
+    return new Response('Not found', { status: 404 })
+  },
+} satisfies ExportedHandler<Env>

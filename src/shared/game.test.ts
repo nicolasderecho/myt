@@ -1,0 +1,246 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { applyAction, createGame, type GameState } from './game'
+import { createRng, type Rng } from './rng'
+
+// Test helper: apply an action and assert it succeeded.
+function act(state: GameState, actor: string, action: Parameters<typeof applyAction>[2], rng: Rng) {
+  const result = applyAction(state, actor, action, rng)
+  if (!result.ok) throw new Error(`expected ok, got: ${result.error}`)
+  return result.state
+}
+
+/** Every card must live in exactly one zone — the core invariant of the game. */
+function allCardIds(s: GameState): string[] {
+  return [
+    ...s.deck,
+    ...s.discard,
+    ...Object.values(s.hands).flat(),
+    ...s.table.map((c) => c.id),
+  ]
+}
+
+describe('createGame', () => {
+  it('starts with all 40 cards in the deck and nobody seated', () => {
+    const s = createGame(createRng(1))
+    expect(s.deck).toHaveLength(40)
+    expect(Object.keys(s.cards)).toHaveLength(40)
+    expect(s.discard).toEqual([])
+    expect(s.table).toEqual([])
+    expect(s.players).toEqual([])
+  })
+
+  it('assigns card ids randomly so an id does not reveal the card kind', () => {
+    const a = createGame(createRng(1))
+    const b = createGame(createRng(2))
+    expect(a.cards.c1).toBeDefined()
+    const kindsA = Object.keys(a.cards).map((id) => a.cards[id])
+    const kindsB = Object.keys(b.cards).map((id) => b.cards[id])
+    expect(kindsA).not.toEqual(kindsB)
+  })
+})
+
+describe('applyAction', () => {
+  let rng: Rng
+  let s: GameState
+
+  beforeEach(() => {
+    rng = createRng(123)
+    s = createGame(rng)
+    s = act(s, 'ana', { type: 'join', name: 'Ana' }, rng)
+    s = act(s, 'bob', { type: 'join', name: 'Bob' }, rng)
+  })
+
+  it('never mutates the previous state', () => {
+    const before = structuredClone(s)
+    act(s, 'ana', { type: 'draw', count: 3 }, rng)
+    expect(s).toEqual(before)
+  })
+
+  describe('join / leave / rename', () => {
+    it('seats players in join order with an empty hand', () => {
+      expect(s.players.map((p) => p.name)).toEqual(['Ana', 'Bob'])
+      expect(s.hands.ana).toEqual([])
+    })
+
+    it('re-joining marks the player connected again and keeps their hand', () => {
+      s = act(s, 'ana', { type: 'draw', count: 2 }, rng)
+      s = act(s, 'ana', { type: 'leave' }, rng)
+      expect(s.players[0].connected).toBe(false)
+      expect(s.hands.ana).toHaveLength(2)
+      s = act(s, 'ana', { type: 'join', name: 'Ana 2' }, rng)
+      expect(s.players).toHaveLength(2)
+      expect(s.players[0]).toMatchObject({ connected: true, name: 'Ana 2' })
+      expect(s.hands.ana).toHaveLength(2)
+    })
+
+    it('renames a player', () => {
+      s = act(s, 'bob', { type: 'rename', name: 'Roberto' }, rng)
+      expect(s.players[1].name).toBe('Roberto')
+    })
+
+    it('rejects actions from players who are not seated', () => {
+      const r = applyAction(s, 'ghost', { type: 'draw', count: 1 }, rng)
+      expect(r).toEqual({ ok: false, error: expect.stringMatching(/not in this game/i) })
+    })
+  })
+
+  describe('draw', () => {
+    it('moves cards from the top of the deck (end of array) into the hand', () => {
+      const top = s.deck.slice(-2).reverse()
+      s = act(s, 'ana', { type: 'draw', count: 2 }, rng)
+      expect(s.hands.ana).toEqual(top)
+      expect(s.deck).toHaveLength(38)
+    })
+
+    it('fails when the deck does not have enough cards', () => {
+      const r = applyAction(s, 'ana', { type: 'draw', count: 41 }, rng)
+      expect(r.ok).toBe(false)
+    })
+  })
+
+  describe('deal', () => {
+    it('deals round-robin to every connected player', () => {
+      s = act(s, 'ana', { type: 'deal', count: 5 }, rng)
+      expect(s.hands.ana).toHaveLength(5)
+      expect(s.hands.bob).toHaveLength(5)
+      expect(s.deck).toHaveLength(30)
+    })
+
+    it('skips disconnected players', () => {
+      s = act(s, 'bob', { type: 'leave' }, rng)
+      s = act(s, 'ana', { type: 'deal', count: 3 }, rng)
+      expect(s.hands.bob).toHaveLength(0)
+      expect(s.hands.ana).toHaveLength(3)
+    })
+  })
+
+  describe('shuffle', () => {
+    it('reorders the deck without changing its contents', () => {
+      const before = [...s.deck]
+      s = act(s, 'ana', { type: 'shuffle' }, rng)
+      expect(s.deck).not.toEqual(before)
+      expect([...s.deck].sort()).toEqual([...before].sort())
+    })
+  })
+
+  describe('play / move / flip', () => {
+    let cardId: string
+
+    beforeEach(() => {
+      s = act(s, 'ana', { type: 'draw', count: 1 }, rng)
+      cardId = s.hands.ana[0]
+    })
+
+    it('plays a card from hand to the table at a position, face up or down', () => {
+      s = act(s, 'ana', { type: 'play', cardId, x: 0.5, y: 0.25, faceUp: false }, rng)
+      expect(s.hands.ana).toEqual([])
+      expect(s.table).toEqual([{ id: cardId, x: 0.5, y: 0.25, faceUp: false, rotated: false }])
+    })
+
+    it("cannot play a card that is not in the actor's hand", () => {
+      const r = applyAction(s, 'bob', { type: 'play', cardId, x: 0, y: 0, faceUp: true }, rng)
+      expect(r.ok).toBe(false)
+    })
+
+    it('moves a table card and brings it to the front (end of array)', () => {
+      s = act(s, 'ana', { type: 'draw', count: 1 }, rng)
+      const other = s.hands.ana.at(-1)!
+      s = act(s, 'ana', { type: 'play', cardId, x: 0.1, y: 0.1, faceUp: true }, rng)
+      s = act(s, 'ana', { type: 'play', cardId: other, x: 0.2, y: 0.2, faceUp: true }, rng)
+      s = act(s, 'bob', { type: 'move', cardId, x: 0.9, y: 0.8 }, rng)
+      expect(s.table.at(-1)).toMatchObject({ id: cardId, x: 0.9, y: 0.8 })
+    })
+
+    it('flips a table card', () => {
+      s = act(s, 'ana', { type: 'play', cardId, x: 0, y: 0, faceUp: false }, rng)
+      s = act(s, 'bob', { type: 'flip', cardId }, rng)
+      expect(s.table[0].faceUp).toBe(true)
+    })
+
+    it('rotates (taps) a table card', () => {
+      s = act(s, 'ana', { type: 'play', cardId, x: 0, y: 0, faceUp: true }, rng)
+      s = act(s, 'ana', { type: 'rotate', cardId }, rng)
+      expect(s.table[0].rotated).toBe(true)
+    })
+  })
+
+  describe('discard / takeToHand / returnToDeck', () => {
+    let cardId: string
+
+    beforeEach(() => {
+      s = act(s, 'ana', { type: 'draw', count: 1 }, rng)
+      cardId = s.hands.ana[0]
+    })
+
+    it('discards from hand onto the top of the discard pile', () => {
+      s = act(s, 'ana', { type: 'discard', cardId }, rng)
+      expect(s.discard).toEqual([cardId])
+      expect(s.hands.ana).toEqual([])
+    })
+
+    it('discards from the table', () => {
+      s = act(s, 'ana', { type: 'play', cardId, x: 0, y: 0, faceUp: true }, rng)
+      s = act(s, 'bob', { type: 'discard', cardId }, rng)
+      expect(s.table).toEqual([])
+      expect(s.discard).toEqual([cardId])
+    })
+
+    it("cannot discard a card from another player's hand", () => {
+      expect(applyAction(s, 'bob', { type: 'discard', cardId }, rng).ok).toBe(false)
+    })
+
+    it('takes a card from the table into hand', () => {
+      s = act(s, 'ana', { type: 'play', cardId, x: 0, y: 0, faceUp: true }, rng)
+      s = act(s, 'bob', { type: 'takeToHand', cardId }, rng)
+      expect(s.hands.bob).toEqual([cardId])
+      expect(s.table).toEqual([])
+    })
+
+    it('takes any card from the discard pile into hand (Libros)', () => {
+      s = act(s, 'ana', { type: 'discard', cardId }, rng)
+      s = act(s, 'bob', { type: 'takeToHand', cardId }, rng)
+      expect(s.hands.bob).toEqual([cardId])
+      expect(s.discard).toEqual([])
+    })
+
+    it('returns a card to the top or bottom of the deck (Intuición)', () => {
+      s = act(s, 'ana', { type: 'returnToDeck', cardId, position: 'bottom' }, rng)
+      expect(s.deck[0]).toBe(cardId)
+      s = act(s, 'ana', { type: 'draw', count: 1 }, rng)
+      const top = s.hands.ana[0]
+      s = act(s, 'ana', { type: 'returnToDeck', cardId: top, position: 'top' }, rng)
+      expect(s.deck.at(-1)).toBe(top)
+    })
+  })
+
+  describe('reset', () => {
+    it('gathers every card back into a shuffled deck, keeping players', () => {
+      s = act(s, 'ana', { type: 'deal', count: 4 }, rng)
+      s = act(s, 'ana', { type: 'play', cardId: s.hands.ana[0], x: 0, y: 0, faceUp: true }, rng)
+      s = act(s, 'bob', { type: 'discard', cardId: s.hands.bob[0] }, rng)
+      s = act(s, 'ana', { type: 'reset' }, rng)
+      expect(s.deck).toHaveLength(40)
+      expect(s.table).toEqual([])
+      expect(s.discard).toEqual([])
+      expect(s.hands).toEqual({ ana: [], bob: [] })
+      expect(s.players).toHaveLength(2)
+    })
+  })
+
+  it('keeps every card in exactly one zone through a sequence of actions', () => {
+    s = act(s, 'ana', { type: 'deal', count: 5 }, rng)
+    s = act(s, 'ana', { type: 'play', cardId: s.hands.ana[0], x: 0.3, y: 0.3, faceUp: true }, rng)
+    s = act(s, 'bob', { type: 'discard', cardId: s.hands.bob[0] }, rng)
+    s = act(s, 'bob', { type: 'takeToHand', cardId: s.table[0].id }, rng)
+    s = act(s, 'ana', { type: 'shuffle' }, rng)
+    const ids = allCardIds(s)
+    expect(ids).toHaveLength(40)
+    expect(new Set(ids).size).toBe(40)
+  })
+
+  it('increments the version on every successful action', () => {
+    const v = s.version
+    s = act(s, 'ana', { type: 'shuffle' }, rng)
+    expect(s.version).toBe(v + 1)
+  })
+})

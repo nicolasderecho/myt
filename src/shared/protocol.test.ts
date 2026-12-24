@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest'
+import { parseClientMessage } from './protocol'
+
+describe('parseClientMessage — validates untrusted input from the network', () => {
+  it('accepts a valid action message', () => {
+    const raw = JSON.stringify({ type: 'action', action: { type: 'draw', count: 2 } })
+    expect(parseClientMessage(raw)).toEqual({
+      ok: true,
+      message: { type: 'action', action: { type: 'draw', count: 2 } },
+    })
+  })
+
+  it('rejects malformed JSON', () => {
+    expect(parseClientMessage('{nope').ok).toBe(false)
+  })
+
+  it('rejects unknown action types', () => {
+    const raw = JSON.stringify({ type: 'action', action: { type: 'cheat' } })
+    expect(parseClientMessage(raw).ok).toBe(false)
+  })
+
+  it('does not let clients send server-only actions like join/leave', () => {
+    const raw = JSON.stringify({ type: 'action', action: { type: 'join', name: 'x' } })
+    expect(parseClientMessage(raw).ok).toBe(false)
+  })
+
+  it('rejects table coordinates outside the 0..1 range', () => {
+    const raw = JSON.stringify({
+      type: 'action',
+      action: { type: 'move', cardId: 'c1', x: 2, y: 0 },
+    })
+    expect(parseClientMessage(raw).ok).toBe(false)
+  })
+
+  it('rejects silly counts', () => {
+    const raw = JSON.stringify({ type: 'action', action: { type: 'draw', count: 0 } })
+    expect(parseClientMessage(raw).ok).toBe(false)
+  })
+
+  it('trims and limits player names on rename', () => {
+    const ok = parseClientMessage(
+      JSON.stringify({ type: 'action', action: { type: 'rename', name: '  Ana  ' } }),
+    )
+    expect(ok).toMatchObject({ ok: true, message: { action: { name: 'Ana' } } })
+    const tooLong = JSON.stringify({ type: 'action', action: { type: 'rename', name: 'x'.repeat(40) } })
+    expect(parseClientMessage(tooLong).ok).toBe(false)
+  })
+})

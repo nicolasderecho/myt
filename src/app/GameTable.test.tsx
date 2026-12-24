@@ -1,0 +1,113 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { PlayerView } from '../shared/view'
+import { GameTable, pointerToTablePosition } from './GameTable'
+
+function makeView(over: Partial<PlayerView> = {}): PlayerView {
+  return {
+    me: 'ana',
+    version: 1,
+    players: [
+      { id: 'ana', name: 'Ana', connected: true, handCount: 2 },
+      { id: 'bob', name: 'Bob', connected: true, handCount: 5 },
+    ],
+    hand: [
+      { id: 'c1', kind: 'fuego' },
+      { id: 'c2', kind: 'escudo' },
+    ],
+    deckCount: 30,
+    discard: [],
+    table: [],
+    ...over,
+  }
+}
+
+function setup(view = makeView()) {
+  const send = vi.fn()
+  render(<GameTable view={view} send={send} onLeave={vi.fn()} />)
+  return { send, user: userEvent.setup() }
+}
+
+describe('GameTable', () => {
+  it('shows my hand with real card faces', () => {
+    setup()
+    const hand = screen.getByRole('region', { name: /mi mano/i })
+    expect(within(hand).getByAltText('Fuego')).toBeInTheDocument()
+    expect(within(hand).getByAltText('Escudo')).toBeInTheDocument()
+  })
+
+  it('shows every player with how many cards they hold', () => {
+    setup()
+    expect(screen.getByText('Bob')).toBeInTheDocument()
+    expect(screen.getByText('5 cartas')).toBeInTheDocument()
+  })
+
+  it('draws a card when clicking the deck', async () => {
+    const { send, user } = setup()
+    await user.click(screen.getByRole('button', { name: /mazo \(30\)/i }))
+    expect(send).toHaveBeenCalledWith({ type: 'draw', count: 1 })
+  })
+
+  it('plays a selected hand card face down', async () => {
+    const { send, user } = setup()
+    await user.click(screen.getByAltText('Fuego'))
+    await user.click(screen.getByRole('button', { name: /jugar boca abajo/i }))
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'play', cardId: 'c1', faceUp: false }),
+    )
+  })
+
+  it('discards a selected hand card', async () => {
+    const { send, user } = setup()
+    await user.click(screen.getByAltText('Escudo'))
+    await user.click(screen.getByRole('button', { name: /^descartar$/i }))
+    expect(send).toHaveBeenCalledWith({ type: 'discard', cardId: 'c2' })
+  })
+
+  it('renders face-down table cards as the card back', () => {
+    setup(makeView({ table: [{ id: 'c9', x: 0.5, y: 0.5, faceUp: false, rotated: false }] }))
+    const table = screen.getByRole('region', { name: /mesa/i })
+    expect(within(table).getByAltText('Carta boca abajo')).toBeInTheDocument()
+  })
+
+  it('flips a selected table card', async () => {
+    const { send, user } = setup(
+      makeView({ table: [{ id: 'c9', x: 0.5, y: 0.5, faceUp: false, rotated: false }] }),
+    )
+    await user.click(screen.getByAltText('Carta boca abajo'))
+    await user.click(screen.getByRole('button', { name: /voltear/i }))
+    expect(send).toHaveBeenCalledWith({ type: 'flip', cardId: 'c9' })
+  })
+
+  it('shuffles and deals N cards to everyone', async () => {
+    const { send, user } = setup()
+    await user.click(screen.getByRole('button', { name: /barajar/i }))
+    expect(send).toHaveBeenCalledWith({ type: 'shuffle' })
+    const input = screen.getByLabelText(/cartas por jugador/i)
+    await user.clear(input)
+    await user.type(input, '4')
+    await user.click(screen.getByRole('button', { name: /repartir/i }))
+    expect(send).toHaveBeenCalledWith({ type: 'deal', count: 4 })
+  })
+
+  it('takes a card from the discard pile into my hand', async () => {
+    const { send, user } = setup(makeView({ discard: [{ id: 'c7', kind: 'libros' }] }))
+    await user.click(screen.getByRole('button', { name: /descarte \(1\)/i }))
+    await user.click(screen.getByAltText('Libros'))
+    await user.click(screen.getByRole('button', { name: /a mi mano/i }))
+    expect(send).toHaveBeenCalledWith({ type: 'takeToHand', cardId: 'c7' })
+  })
+})
+
+describe('pointerToTablePosition', () => {
+  const rect = { left: 100, top: 50, width: 400, height: 200 }
+
+  it('converts screen pixels into normalized 0..1 table coordinates', () => {
+    expect(pointerToTablePosition(300, 150, rect)).toEqual({ x: 0.5, y: 0.5 })
+  })
+
+  it('clamps positions outside the table', () => {
+    expect(pointerToTablePosition(0, 999, rect)).toEqual({ x: 0, y: 1 })
+  })
+})
