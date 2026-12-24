@@ -59,5 +59,6 @@ Delete it to wipe all rooms.
 - Settings screen to change the player name (`saveName` in `src/app/identity.ts`
   and the `rename` action already exist).
 - Integration tests for `worker/` with `@cloudflare/vitest-plugin`; touch-drag E2E.
-- Drag cards from hand straight onto the table; card zoom on long-press.
+- Drag cards from hand straight onto the table; long-press zoom on phones
+  (desktop has Alt+hover).
 - Optional rules helpers (action points, effects) layered on `applyAction`.

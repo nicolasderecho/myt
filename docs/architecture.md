@@ -91,6 +91,20 @@ Components receive their dependencies as props. `LobbyPage` gets a
 (tests assert on the actions sent). The only network-bound pieces are
 `useRoom` (WebSocket) and `api.ts` (fetch), and they are kept thin.
 
+### 11. Alt + hover zoom without leaking secrets
+`useCardZoom` combines two independent states, "Alt is held" (window key
+events) and "which card is under the pointer" (one delegated `pointerover`
+on the game root), so the order doesn't matter. Cards opt in by rendering
+`data-zoom-kind`, and only face-up cards do. A face-down card can't be zoomed,
+and the client doesn't even know its kind. `blur` resets Alt because Alt+Tab
+swallows the keyup. The preview loads a separate 800 px image
+(`public/cards/large/`) only on demand, keeping the normal deck light.
+
+### 12. Card images are cropped
+The source art includes a black print bleed. `scripts/optimize-cards.mjs`
+crops it (a fixed proportion, identical for every card), so the on-screen ratio is
+677:977 (`--card-ratio`).
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

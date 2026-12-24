@@ -10,6 +10,8 @@ import type { ClientAction } from '../shared/protocol'
 import type { PlayerView, VisibleCard } from '../shared/view'
 import { Card } from './Card'
 import { CountAction } from './CountAction'
+import { useCardZoom } from './useCardZoom'
+import { ZoomPreview } from './ZoomPreview'
 
 type Selection = { zone: 'hand' | 'table' | 'discard'; id: CardId } | null
 type Drag = { id: CardId; x: number; y: number; moved: boolean; startX: number; startY: number }
@@ -28,6 +30,7 @@ export function GameTable({ view, send, onLeave }: Props) {
   const [showDiscard, setShowDiscard] = useState(false)
   const [drag, setDrag] = useState<Drag | null>(null)
   const tableRef = useRef<HTMLDivElement>(null)
+  const { zoom, onPointerOver, onPointerLeave } = useCardZoom()
 
   // Drop the selection if the card left the zone we selected it in.
   const selectedCard = findSelected(view, selected)
@@ -68,7 +71,8 @@ export function GameTable({ view, send, onLeave }: Props) {
   const discardTop = view.discard.at(-1)
 
   return (
-    <div className="game">
+    <div className="game" onPointerOver={onPointerOver} onPointerLeave={onPointerLeave}>
+      <ZoomPreview zoom={zoom} />
       <header className="players">
         <button onClick={onLeave} className="leave">
           ← Salir
@@ -89,6 +93,7 @@ export function GameTable({ view, send, onLeave }: Props) {
       </header>
 
       <div className="board">
+        <div className="table-wrap">
         <section aria-label="Mesa" className="table" ref={tableRef}>
           {view.table.map((c) => {
             const pos = drag?.id === c.id && drag.moved ? drag : c
@@ -102,6 +107,7 @@ export function GameTable({ view, send, onLeave }: Props) {
                 tabIndex={0}
                 aria-label={c.kind ? CARD_LABELS[c.kind] : 'Carta boca abajo'}
                 aria-pressed={sel?.zone === 'table' && sel.id === c.id}
+                data-zoom-kind={c.faceUp ? c.kind : undefined}
                 className={`table-card${drag?.id === c.id && drag.moved ? ' dragging' : ''}`}
                 style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%` }}
                 onPointerDown={(e) => onCardPointerDown(e, c.id, c.x, c.y)}
@@ -126,6 +132,17 @@ export function GameTable({ view, send, onLeave }: Props) {
             )
           })}
         </section>
+        {/* Floats over the bottom of the table so selecting a card never
+            shifts the layout. */}
+        {sel && selectedCard && (
+          <ActionBar
+            selection={sel}
+            label={selectedCard.kind ? CARD_LABELS[selectedCard.kind] : 'Carta boca abajo'}
+            act={act}
+            playAt={nextPlayPosition()}
+          />
+        )}
+        </div>
 
         <aside className="piles">
           <button
@@ -166,6 +183,7 @@ export function GameTable({ view, send, onLeave }: Props) {
               disabled={view.deckCount === 0}
               onSubmit={(count) => send({ type: 'deal', count })}
             />
+            <p className="hint">Alt + pasar el mouse: ampliar carta</p>
             <button
               className="danger"
               onClick={() => confirm('¿Juntar todas las cartas y barajar?') && send({ type: 'reset' })}
@@ -180,15 +198,6 @@ export function GameTable({ view, send, onLeave }: Props) {
         <section aria-label="Pila de descarte" className="discard-viewer">
           <CardRow cards={view.discard} zone="discard" selected={sel} onSelect={toggle} />
         </section>
-      )}
-
-      {sel && selectedCard && (
-        <ActionBar
-          selection={sel}
-          label={selectedCard.kind ? CARD_LABELS[selectedCard.kind] : 'Carta boca abajo'}
-          act={act}
-          playAt={nextPlayPosition()}
-        />
       )}
 
       <section aria-label="Mi mano" className="hand">

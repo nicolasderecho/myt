@@ -58,7 +58,10 @@ export function buildDeckKinds(): CardKind[] {
   return CARD_KINDS.flatMap((kind) => Array<CardKind>(DECK_COMPOSITION[kind]).fill(kind))
 }
 
-/** Image URL for a card face, or the card back when `kind` is null (hidden). */
-export function cardImage(kind: CardKind | null | undefined): string {
-  return `/cards/${kind ?? 'back'}.webp`
+/**
+ * Image URL for a card face, or the card back when `kind` is null (hidden).
+ * 'large' (800 px) is for the zoom preview; 'normal' (400 px) for everything else.
+ */
+export function cardImage(kind: CardKind | null | undefined, size: 'normal' | 'large' = 'normal'): string {
+  return `/cards/${size === 'large' ? 'large/' : ''}${kind ?? 'back'}.webp`
 }

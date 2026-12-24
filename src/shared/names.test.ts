@@ -13,3 +13,13 @@ describe('randomPlayerName', () => {
     expect(names.size).toBeGreaterThan(5)
   })
 })
+
+describe('randomPlayerName grammar', () => {
+  it('agrees the adjective with the gender of the title (Bruja Helada, not Bruja Helado)', () => {
+    const names = Array.from({ length: 300 }, (_, i) => randomPlayerName(createRng(i)))
+    for (const name of names.filter((n) => n.startsWith('Bruja '))) {
+      expect(name).not.toMatch(/o$/)
+    }
+    expect(names.some((n) => n.startsWith('Bruja '))).toBe(true)
+  })
+})

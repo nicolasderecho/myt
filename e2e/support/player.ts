@@ -108,6 +108,11 @@ export class Player {
     return this.table.getByRole('button', { name })
   }
 
+  /** The large Alt+hover preview, if shown. */
+  get zoomPreview() {
+    return this.page.getByRole('img', { name: /\(ampliada\)$/ })
+  }
+
   async close() {
     await this.context.close()
   }

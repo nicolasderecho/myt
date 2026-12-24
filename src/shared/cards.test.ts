@@ -29,4 +29,8 @@ describe('cardImage', () => {
     expect(cardImage('fuego')).toBe('/cards/fuego.webp')
     expect(cardImage(null)).toBe('/cards/back.webp')
   })
+
+  it('has a large variant for zoomed previews', () => {
+    expect(cardImage('fuego', 'large')).toBe('/cards/large/fuego.webp')
+  })
 })
