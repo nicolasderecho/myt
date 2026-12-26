@@ -1,0 +1,66 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { applyAction, createGame, type Action, type GameState } from './game'
+import { predict } from './predict'
+import type { ClientAction } from './protocol'
+import { createRng } from './rng'
+import { viewFor } from './view'
+
+const rng = createRng(4)
+const at = { x: 0.3, y: 0.6 }
+
+describe('predict: what my view will look like once the server accepts my action', () => {
+  let s: GameState
+  const act = (actor: string, action: Action) => {
+    const r = applyAction(s, actor, action, rng)
+    if (!r.ok) throw new Error(r.error)
+    s = r.state
+  }
+
+  beforeEach(() => {
+    s = createGame(rng)
+    act('ana', { type: 'join', name: 'Ana' })
+    act('bob', { type: 'join', name: 'Bob' })
+    act('ana', { type: 'draw', count: 5 })
+    act('ana', { type: 'discard', cardId: s.hands.ana[0] })
+    act('ana', { type: 'play', cardId: s.hands.ana[0], x: 0.1, y: 0.1, faceUp: false })
+    act('ana', { type: 'play', cardId: s.hands.ana[0], x: 0.2, y: 0.1, faceUp: true })
+  })
+
+  // The guarantee that matters: the guess equals what the server then sends.
+  it.each<[string, () => ClientAction]>([
+    ['play from hand, face up', () => ({ type: 'play', cardId: s.hands.ana[0], ...at, faceUp: true })],
+    ['play from hand, face down', () => ({ type: 'play', cardId: s.hands.ana[0], ...at, faceUp: false })],
+    ['play from discard', () => ({ type: 'play', cardId: s.discard[0], ...at, faceUp: true })],
+    ['move on the table', () => ({ type: 'move', cardId: s.table[0].id, ...at })],
+    ['reorder the hand', () => ({ type: 'moveInHand', cardId: s.hands.ana[0], index: 1 })],
+  ])('matches the server: %s', (_, makeAction) => {
+    const action = makeAction()
+    const guess = predict(viewFor(s, 'ana'), action)
+    act('ana', action)
+    expect({ ...guess, version: s.version }).toEqual(viewFor(s, 'ana'))
+  })
+
+  it('plays from the deck as an unknown face-down card', () => {
+    const guess = predict(viewFor(s, 'ana'), { type: 'playFromDeck', ...at })
+    act('ana', { type: 'playFromDeck', ...at })
+    const real = viewFor(s, 'ana')
+    expect(guess.deckCount).toBe(real.deckCount)
+    expect(guess.table.at(-1)).toEqual({ ...real.table.at(-1), id: expect.any(String), provisional: true })
+  })
+
+  it('gives each card played from the deck its own id', () => {
+    const play = { type: 'playFromDeck', ...at } as const
+    const { table } = predict(predict(viewFor(s, 'ana'), play), play)
+    expect(new Set(table.map((c) => c.id)).size).toBe(table.length)
+  })
+
+  it.each<ClientAction>([
+    { type: 'shuffle' }, // not predictable
+    { type: 'play', cardId: 'nope', ...at, faceUp: true },
+    { type: 'move', cardId: 'nope', ...at },
+    { type: 'moveInHand', cardId: 'nope', index: 0 },
+  ])('changes nothing when it cannot know the result: %j', (action) => {
+    const view = viewFor(s, 'ana')
+    expect(predict(view, action)).toBe(view)
+  })
+})

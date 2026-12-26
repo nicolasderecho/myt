@@ -49,6 +49,9 @@ Things learned the hard way. Read the relevant section when you hit the topic.
 - jsdom has no `<dialog>` `showModal()`/`close()`; `src/test/setup.ts` stubs them.
   Escape, backdrop and focus behavior need Playwright.
 
+- `Player.create(..., { lagMs })` simulates a slow connection. Locally the server
+  answers in a few ms, which hides flicker; `e2e/optimistic.spec.ts` uses it.
+
 ## Seeing the UI (screenshots)
 There's no browser in the agent session. To look at the UI:
 1. Start a throwaway server: `E2E=1 npx vite --port 5175 --strictPort --bypass-lock`

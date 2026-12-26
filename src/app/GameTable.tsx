@@ -15,8 +15,9 @@ import { Hand } from './Hand'
 import { Pile } from './Pile'
 import { PileMenu } from './PileMenu'
 import { SearchDialog } from './SearchDialog'
-import { Table, type Dropped } from './Table'
+import { Table } from './Table'
 import { useCardZoom } from './useCardZoom'
+import { useFlipKey } from './useFlipKey'
 import { ZoomPreview } from './ZoomPreview'
 
 type Selection = { zone: 'hand' | 'table'; id: CardId } | null
@@ -33,7 +34,7 @@ export function GameTable({ view, send, onLeave }: Props) {
   const [selected, setSelected] = useState<Selection>(null)
   const [searchingDiscard, setSearchingDiscard] = useState(false)
   const [menu, setMenu] = useState<Menu>(null)
-  const [dropped, setDropped] = useState<Dropped>(null)
+  const [dropped, setDropped] = useState<{ id: CardId; version: number } | null>(null)
   const tableRef = useRef<HTMLElement>(null)
   const { zoom, onPointerOver, onPointerLeave } = useCardZoom()
 
@@ -48,6 +49,14 @@ export function GameTable({ view, send, onLeave }: Props) {
     send(action)
     setSelected(null)
   }
+
+  const flip = (cardId: CardId) => send({ type: 'flip', cardId })
+  const setHovered = useFlipKey({
+    tableIds: view.table.map((c) => c.id),
+    selectedId: sel?.zone === 'table' ? sel.id : undefined,
+    disabled: !!view.deckSearch || searchingDiscard,
+    onFlip: flip,
+  })
 
   // --- Searching a pile (right click → "Buscar") ---
   const closeMenu = useCallback(() => {
@@ -84,8 +93,7 @@ export function GameTable({ view, send, onLeave }: Props) {
     const action = result && dropAction(result.source, result.drop)
     if (!action) return
     if (action.type === 'move') {
-      // Otherwise the card would jump back until the server answers.
-      setDropped({ id: action.cardId, x: action.x, y: action.y, version: view.version })
+      setDropped({ id: action.cardId, version: view.version })
     }
     send(action)
   }
@@ -152,10 +160,11 @@ export function GameTable({ view, send, onLeave }: Props) {
           <Table
             ref={tableRef}
             cards={view.table}
-            dropped={dropped?.version === view.version ? dropped : null}
+            justDroppedId={dropped?.version === view.version ? dropped.id : undefined}
             selectedId={sel?.zone === 'table' ? sel.id : undefined}
             onSelect={(id) => toggle('table', id)}
-            onFlip={(id) => send({ type: 'flip', cardId: id })}
+            onFlip={flip}
+            onHover={setHovered}
           />
           {/* Floats over the bottom of the table so selecting a card never
               shifts the layout. */}
@@ -210,6 +219,7 @@ export function GameTable({ view, send, onLeave }: Props) {
                 onSubmit={(count) => send({ type: 'deal', count })}
               />
               <p className="hint">Alt + pasar el mouse: ampliar carta</p>
+              <p className="hint">F: voltear carta de la mesa</p>
               <button
                 className="danger"
                 onClick={() => confirm('¿Juntar todas las cartas y barajar?') && send({ type: 'reset' })}

@@ -28,4 +28,10 @@ describe('handleClientMessage', () => {
       error: 'That card is not on the table',
     })
   })
+
+  it('returns the sequence number to acknowledge, for accepted and rejected actions', () => {
+    const msg = (action: object) => JSON.stringify({ type: 'action', seq: 7, action })
+    expect(handleClientMessage(seated(), 'ana', msg({ type: 'draw', count: 1 }), rng)).toMatchObject({ ok: true, ack: 7 })
+    expect(handleClientMessage(seated(), 'ana', msg({ type: 'flip', cardId: 'c1' }), rng)).toMatchObject({ ok: false, ack: 7 })
+  })
 })

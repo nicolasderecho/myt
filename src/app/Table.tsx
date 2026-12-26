@@ -8,19 +8,18 @@ import type { TableCardView } from '../shared/view'
 import { Card } from './Card'
 import { TABLE_ID, type DragSource } from './dnd'
 
-/** A card I just dropped, shown in place until the server confirms the move. */
-export type Dropped = { id: CardId; x: number; y: number; version: number } | null
-
 interface Props {
   ref: Ref<HTMLElement>
   cards: TableCardView[]
-  dropped: Dropped
+  /** Already where I dropped it, so it must not glide there from its old place. */
+  justDroppedId?: CardId
   selectedId?: CardId
   onSelect: (id: CardId) => void
   onFlip: (id: CardId) => void
+  onHover: (id: CardId | null) => void
 }
 
-export function Table({ ref, cards, dropped, selectedId, onSelect, onFlip }: Props) {
+export function Table({ ref, cards, justDroppedId, selectedId, onSelect, onFlip, onHover }: Props) {
   const { ref: dropRef, isDropTarget } = useDroppable({
     id: TABLE_ID,
     // Only the pointer counts. By default an overlapping card would be enough.
@@ -33,11 +32,12 @@ export function Table({ ref, cards, dropped, selectedId, onSelect, onFlip }: Pro
       {cards.map((c) => (
         <TableCard
           key={c.id}
-          card={dropped?.id === c.id ? { ...c, x: dropped.x, y: dropped.y } : c}
-          justDropped={dropped?.id === c.id}
+          card={c}
+          justDropped={justDroppedId === c.id}
           selected={selectedId === c.id}
           onSelect={onSelect}
           onFlip={onFlip}
+          onHover={onHover}
         />
       ))}
     </section>
@@ -50,6 +50,7 @@ function TableCard(props: {
   selected: boolean
   onSelect: (id: CardId) => void
   onFlip: (id: CardId) => void
+  onHover: (id: CardId | null) => void
 }) {
   const { card: c, selected } = props
   const { ref } = useDraggable<DragSource>({
@@ -62,14 +63,18 @@ function TableCard(props: {
     <div
       ref={ref}
       role="button"
+      inert={c.provisional} // the server wouldn't recognize its id yet
       tabIndex={0}
       aria-label={c.kind ? CARD_LABELS[c.kind] : 'Carta boca abajo'}
       aria-pressed={selected}
+      data-card-id={c.id}
       data-zoom-kind={c.faceUp ? c.kind : undefined}
       className={`table-card${props.justDropped ? ' just-dropped' : ''}`}
       style={{ '--x': `${c.x * 100}%`, '--y': `${c.y * 100}%` } as CSSProperties}
       onClick={() => props.onSelect(c.id)}
       onDoubleClick={() => props.onFlip(c.id)}
+      onPointerEnter={() => props.onHover(c.id)}
+      onPointerLeave={() => props.onHover(null)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()

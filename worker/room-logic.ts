@@ -8,8 +8,9 @@ export function handleClientMessage(
   playerId: PlayerId,
   raw: string,
   rng: Rng,
-): ActionResult {
+): ActionResult & { ack?: number } {
   const parsed = parseClientMessage(raw)
   if (!parsed.ok) return { ok: false, error: parsed.error }
-  return applyAction(state, playerId, parsed.message.action, rng)
+  const { action, seq } = parsed.message
+  return { ...applyAction(state, playerId, action, rng), ack: seq }
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { CARD_LABELS, cardImage, type CardKind } from '../shared/cards'
 
 interface Props {
@@ -16,17 +17,21 @@ interface Props {
  */
 export function Card({ kind, faceUp, rotated = false, selected = false, decorative = false }: Props) {
   const showFront = faceUp && kind
+  // Turning face down also takes the kind away (it's secret again), but the front
+  // must stay visible for the first half of the turn. Keep it until that ends.
+  const [frontKind, setFrontKind] = useState(kind)
+  if (kind && kind !== frontKind) setFrontKind(kind)
   const className = ['card', showFront ? '' : 'flipped', rotated ? 'rotated' : '', selected ? 'selected' : '']
     .filter(Boolean)
     .join(' ')
   return (
     // data-zoom-kind opts this card into the Alt+hover zoom (face-up only).
     <div className={className} data-zoom-kind={showFront ? kind : undefined}>
-      <div className="card-inner">
-        {kind && (
+      <div className="card-inner" onTransitionEnd={() => setFrontKind(kind)}>
+        {frontKind && (
           <img
             className="card-face card-front"
-            src={cardImage(kind)}
+            src={cardImage(frontKind)}
             alt={showFront && !decorative ? CARD_LABELS[kind] : ''}
             aria-hidden={!showFront}
             draggable={false}

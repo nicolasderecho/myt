@@ -26,6 +26,11 @@ interface Attachment {
   playerId: PlayerId
 }
 
+interface Answering {
+  ws: WebSocket
+  ack?: number
+}
+
 const STATE_KEY = 'state'
 const ROOM_ID_KEY = 'roomId'
 
@@ -71,10 +76,10 @@ export class GameRoom extends DurableObject<Env> {
     if (typeof message !== 'string' || !this.game) return
     const result = handleClientMessage(this.game, playerId, message, this.rng)
     if (!result.ok) {
-      send(ws, { type: 'error', message: result.error })
+      send(ws, { type: 'error', message: result.error, ack: result.ack })
       return
     }
-    await this.save(result.state)
+    await this.save(result.state, { ws, ack: result.ack })
   }
 
   async webSocketClose(ws: WebSocket, code: number, reason: string) {
@@ -108,17 +113,19 @@ export class GameRoom extends DurableObject<Env> {
     await this.reportToLobby()
   }
 
-  private async save(state: GameState) {
+  /** `answering`: the socket whose action caused this, and its sequence number. */
+  private async save(state: GameState, answering?: Answering) {
     this.game = state
     await this.ctx.storage.put(STATE_KEY, state)
-    this.broadcast()
+    this.broadcast(answering)
   }
 
   /** Every socket gets the view of ITS player — never the full state. */
-  private broadcast() {
+  private broadcast(answering?: Answering) {
     if (!this.game) return
     for (const ws of this.sockets()) {
-      send(ws, { type: 'state', view: viewFor(this.game, attachment(ws).playerId) })
+      const ack = ws === answering?.ws ? answering.ack : undefined
+      send(ws, { type: 'state', view: viewFor(this.game, attachment(ws).playerId), ack })
     }
   }
 

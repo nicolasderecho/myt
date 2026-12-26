@@ -47,14 +47,17 @@ export type ClientAction = z.infer<typeof clientActionSchema>
 
 export const clientMessageSchema = z.object({
   type: z.literal('action'),
+  /** Numbers my actions, so the server can say which one it is answering. */
+  seq: z.number().int().positive().optional(),
   action: clientActionSchema,
 })
 export type ClientMessage = z.infer<typeof clientMessageSchema>
 
 /** Server → client. The server only ever sends a player *their own* view. */
 export type ServerMessage =
-  | { type: 'state'; view: PlayerView }
-  | { type: 'error'; message: string }
+  /** `ack`: the `seq` this answers. Absent when caused by someone else. */
+  | { type: 'state'; view: PlayerView; ack?: number }
+  | { type: 'error'; message: string; ack?: number }
 
 export type ParseResult = { ok: true; message: ClientMessage } | { ok: false; error: string }
 

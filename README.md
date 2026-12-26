@@ -27,6 +27,7 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   press a hand card briefly before dragging (a swipe scrolls the hand).
 - **Table** (shared): drag cards, double-click to flip, select to flip, rotate
   90°, take into your hand, discard, or return to the deck. Keyboard: Tab to a card, Enter to select.
+  **F** flips the card under the pointer (or the selected one).
 - **Discard pile** (public): click to browse it and take any card back.
 - **Search**: right-click the deck or the discard pile → "Buscar" to see all its
   cards and take, discard or return any of them. The deck is shown in draw

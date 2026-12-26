@@ -44,7 +44,12 @@ export class Player {
    * Opens a new player with a fixed, unique name. Names are made unique per
    * test because parallel tests share the same server (and lobby).
    */
-  static async create(browser: Browser, testInfo: TestInfo, baseName: string): Promise<Player> {
+  static async create(
+    browser: Browser,
+    testInfo: TestInfo,
+    baseName: string,
+    { lagMs = 0 } = {},
+  ): Promise<Player> {
     const name = `${baseName} ${testInfo.workerIndex}${Math.random().toString(36).slice(2, 6)}`
     const project = testInfo.project.use
     const context = await browser.newContext({ ...project })
@@ -52,6 +57,14 @@ export class Player {
     await context.addInitScript((identity) => {
       localStorage.setItem('myt.identity', JSON.stringify(identity))
     }, { id: crypto.randomUUID(), name })
+    if (lagMs > 0) {
+      // Simulate a slow connection: everything the server says arrives late.
+      await context.routeWebSocket(/\/api\/rooms\//, (ws) => {
+        const server = ws.connectToServer()
+        ws.onMessage((message) => server.send(message))
+        server.onMessage((message) => setTimeout(() => ws.send(message), lagMs))
+      })
+    }
     const page = await context.newPage()
     await page.goto('/')
     return new Player(name, context, page)
@@ -157,6 +170,15 @@ export class Player {
   }
 
   // ---------- Dragging ----------
+  /** Drags the top of the deck to the table and waits until the card can be used. */
+  async dragFromDeck(to: Point) {
+    const before = await this.tableCards.count()
+    await this.drag(this.deck, to)
+    await expect(this.tableCards).toHaveCount(before + 1)
+    // `inert` marks the stand-in shown until the server says which card it is.
+    await expect(this.table.locator('[inert]')).toHaveCount(0)
+  }
+
   /** Card names in my hand, in order. */
   handNames() {
     return this.hand.getByRole('img').evaluateAll((imgs) => imgs.map((i) => i.getAttribute('alt')))

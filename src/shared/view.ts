@@ -20,6 +20,8 @@ export interface TableCardView {
   y: number
   faceUp: boolean
   rotated: boolean
+  /** Client only: a stand-in for a card whose real id hasn't arrived yet (see predict.ts). */
+  provisional?: true
   /** Present only when the card is face up. */
   kind?: CardKind
 }

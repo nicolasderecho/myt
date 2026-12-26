@@ -137,8 +137,27 @@ auto-scroll, swipe vs. drag on touch, keyboard) is not, so we use
   the server picks it, and it stays secret until someone flips it.
 - **`moveInHand {cardId, index}`** sends one move, not the whole new order, so it
   can't conflict with a card dealt to me at the same moment.
-- **`dropped` in `GameTable`** shows a moved table card in its new place until the
-  next view arrives; otherwise it would jump back for one round trip.
+
+### 15. Optimistic updates for drags
+Without them, a dropped card goes back to where it came from for one round trip and
+then jumps to the table. So the client shows the expected result at once, and
+the server still decides (`src/app/roomState.ts`):
+
+```
+what I see = last server view + my unanswered actions, replayed by predict()
+```
+
+- Each action carries a `seq`. The server answers the sender with `ack: seq`, on
+  success (`state`) and on failure (`error`). Other players' updates carry no ack.
+- An answered action is removed from `pending`. That is both the confirmation and the
+  **rollback**: if it was rejected, the server view without it is the truth.
+- `predict()` (`src/shared/predict.ts`) works on the `PlayerView`, as that is all the
+  client has. Its tests check that the guess equals what the server really sends.
+- Only drags are predicted. Some results can't be known here (a shuffle, the face of
+  a hidden card), and buttons don't look broken when they wait a moment.
+- A card dragged from the deck gets a stand-in id and is `inert` until the real
+  one arrives, since the server wouldn't recognize it.
+- On reconnect, `pending` is dropped: those messages may have been lost.
 
 ## Testing strategy
 

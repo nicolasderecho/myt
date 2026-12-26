@@ -161,4 +161,10 @@ describe('GameTable', () => {
     await user.click(screen.getByRole('button', { name: /a mi mano/i }))
     expect(send).toHaveBeenCalledWith({ type: 'takeToHand', cardId: 'c7' })
   })
+
+  it('does not let me touch a card until the server has said which one it is', () => {
+    const card = { id: 'deck-40', x: 0.5, y: 0.5, faceUp: false, rotated: false }
+    setup(makeView({ table: [{ ...card, provisional: true }] }))
+    expect(screen.getByLabelText('Carta boca abajo')).toHaveAttribute('inert')
+  })
 })

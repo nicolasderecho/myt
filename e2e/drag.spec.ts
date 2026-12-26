@@ -68,7 +68,7 @@ test('dropping a pile card anywhere but the table puts it back', async () => {
 })
 
 test('table → table: moves the card for the other player too', async () => {
-  await ana.drag(ana.deck, await ana.tablePoint(0.7, 0.7))
+  await ana.dragFromDeck(await ana.tablePoint(0.7, 0.7))
   const card = ana.tableCard('Carta boca abajo')
   await expect(card).toHaveCount(1)
   await ana.drag(card, await ana.tablePoint(spot.x, spot.y))
@@ -127,7 +127,7 @@ test.describe('from my hand', () => {
 })
 
 test('if someone takes the card I am dragging, nothing breaks', async () => {
-  await ana.drag(ana.deck, await ana.tablePoint(0.7, 0.4))
+  await ana.dragFromDeck(await ana.tablePoint(0.7, 0.4))
   await expect(bob.tableCards).toHaveCount(1)
   const drag = await ana.startDrag(ana.tableCards, await ana.tablePoint(spot.x, spot.y))
   await bob.tableAction(bob.tableCard('Carta boca abajo'), 'A mi mano')
