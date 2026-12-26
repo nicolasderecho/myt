@@ -158,7 +158,7 @@ what I see = last server view + my unanswered actions, replayed by predict()
   **rollback**: if it was rejected, the server view without it is the truth.
 - `predict()` (`src/shared/predict.ts`) works on the `PlayerView`, as that is all the
   client has. Its tests check that the guess equals what the server really sends.
-- Only drags are predicted. Some results can't be known here (a shuffle, the face of
+- Only drags (and returning cards, §18) are predicted. Some results can't be known here (a shuffle, the face of
   a hidden card), and buttons don't look broken when they wait a moment.
 - A card dragged from the deck gets a stand-in id and is `inert` until the real
   one arrives, since the server wouldn't recognize it.
@@ -190,6 +190,24 @@ card and from where.
   taken from nearby looked slower than one from the deck. Distance is relative to the
   screen's diagonal, so phones and large monitors feel alike.
 - With `prefers-reduced-motion` nothing flies.
+
+### 18. Looking at the first N cards (Intuición)
+"Ver las primeras…" shows only the top N cards, to put them back in any order on the top
+and/or the bottom. Searching the deck would reveal all of it.
+- **The cards leave the deck** while someone looks at them (`GameState.peeks`), as at a
+  real table. So a draw or a shuffle by someone else affects only the rest, and can't
+  change what I'm arranging.
+- **`peeks` is not part of `Player`**: `viewFor()` copies players into everybody's view, so
+  ids there would leak. Others only get `peekCount`.
+- **One action returns them all**: `returnPeeked {top, bottom}`, both in draw order. The
+  server checks they are exactly those cards. Cancelling sends the original order.
+- **Leaving puts them back** on top as they were, or they would be lost.
+- **One sortable list, not two.** "The rest of the deck" is an item of the row that can't be
+  dragged: left of it is the top, right of it the bottom (`PeekDialog.tsx`). The row reads
+  like the resulting deck.
+- `predict()` covers `returnPeeked`, so the dialog closes at once and "Listo" can't be
+  pressed twice.
+- To *keep* some of the cards, a player puts them first and then draws them.
 
 ## Testing strategy
 

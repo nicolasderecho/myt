@@ -33,6 +33,8 @@ export interface PlayerSummary {
   handCount: number
   /** Public on purpose: at a real table everyone sees you go through the deck. */
   searchingDeck?: boolean
+  /** How many cards of the deck they are looking at. Public too, but not which ones. */
+  peekCount?: number
 }
 
 export interface PlayerView {
@@ -43,6 +45,8 @@ export interface PlayerView {
   deckCount: number
   /** The deck's cards in draw order (next one first). Present only while I am searching the deck. */
   deckSearch?: VisibleCard[]
+  /** The cards I lifted off the deck to look at, in draw order. */
+  peek?: VisibleCard[]
   discard: VisibleCard[]
   table: TableCardView[]
 }
@@ -52,11 +56,16 @@ export function viewFor(s: GameState, me: PlayerId): PlayerView {
   return {
     me,
     version: s.version,
-    players: s.players.map((p) => ({ ...p, handCount: s.hands[p.id]?.length ?? 0 })),
+    players: s.players.map((p) => ({
+      ...p,
+      handCount: s.hands[p.id]?.length ?? 0,
+      ...(s.peeks?.[p.id] && { peekCount: s.peeks[p.id].length }),
+    })),
     hand: (s.hands[me] ?? []).map(reveal),
     deckCount: s.deck.length,
     // The top of the deck is the END of the array, so reverse it to get draw order.
     ...(isSearchingDeck(s, me) && { deckSearch: s.deck.map(reveal).reverse() }),
+    ...(s.peeks?.[me] && { peek: s.peeks[me].map(reveal) }),
     discard: s.discard.map(reveal),
     table: s.table.map((c) => (c.faceUp ? { ...c, kind: s.cards[c.id] } : { ...c })),
   }

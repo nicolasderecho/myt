@@ -48,6 +48,12 @@ export interface GameState {
   hands: Record<PlayerId, CardId[]>
   /** Cards on the table. Array order = stacking order (last is drawn on top). */
   table: TableCard[]
+  /**
+   * Cards lifted off the top of the deck by a player who is looking at them, in draw
+   * order. Not in `Player`, because players are public and these are secret.
+   * Optional: absent in rooms saved before it existed.
+   */
+  peeks?: Record<PlayerId, CardId[]>
   /** Seats, in join order. */
   players: Player[]
   /** Incremented on every successful action; lets clients detect staleness. */
@@ -99,14 +105,37 @@ function reduce(s: GameState, actor: PlayerId, action: Action, rng: Rng): Action
     case 'join':
       return { ok: true, state: join(s, actor, action.name) }
 
-    case 'leave':
-      return { ok: true, state: updatePlayer(s, actor, { connected: false, searchingDeck: false }) }
+    case 'leave': {
+      // Nobody else could give back the cards they were looking at.
+      const state = putBack(s, actor, s.peeks?.[actor] ?? [], [])
+      return { ok: true, state: updatePlayer(state, actor, { connected: false, searchingDeck: false }) }
+    }
 
     case 'rename':
       return { ok: true, state: updatePlayer(s, actor, { name: action.name }) }
 
     case 'searchDeck':
       return { ok: true, state: updatePlayer(s, actor, { searchingDeck: action.open }) }
+
+    case 'peekDeck': {
+      if (s.peeks?.[actor]) return fail('You are already looking at cards')
+      if (s.deck.length < action.count) return fail('Not enough cards in the deck')
+      const seen = s.deck.slice(-action.count).reverse()
+      return {
+        ok: true,
+        state: { ...s, deck: s.deck.slice(0, -action.count), peeks: { ...s.peeks, [actor]: seen } },
+      }
+    }
+
+    case 'returnPeeked': {
+      const seen = s.peeks?.[actor]
+      if (!seen) return fail('You are not looking at any cards')
+      const returned = [...action.top, ...action.bottom]
+      if (returned.length !== seen.length || !seen.every((id) => returned.includes(id))) {
+        return fail('Those are not the cards you are looking at')
+      }
+      return { ok: true, state: putBack(s, actor, action.top, action.bottom) }
+    }
 
     case 'shuffle':
       return { ok: true, state: { ...s, deck: shuffle(s.deck, rng) } }
@@ -200,7 +229,7 @@ function reduce(s: GameState, actor: PlayerId, action: Action, rng: Rng): Action
       const hands = Object.fromEntries(Object.keys(s.hands).map((id) => [id, []]))
       return {
         ok: true,
-        state: { ...s, deck: shuffle(Object.keys(s.cards), rng), discard: [], table: [], hands },
+        state: { ...s, deck: shuffle(Object.keys(s.cards), rng), discard: [], table: [], hands, peeks: {} },
       }
     }
   }
@@ -226,6 +255,13 @@ function updateTableCard(
 ): ActionResult {
   if (!s.table.some((c) => c.id === cardId)) return fail('That card is not on the table')
   return { ok: true, state: { ...s, table: s.table.map((c) => (c.id === cardId ? update(c) : c)) } }
+}
+
+/** Ends a player's look at the deck. Both lists are in draw order. */
+function putBack(s: GameState, actor: PlayerId, top: CardId[], bottom: CardId[]): GameState {
+  const { [actor]: _, ...peeks } = s.peeks ?? {}
+  // The top of the deck is the END of the array, so draw order is reversed.
+  return { ...s, deck: [...bottom.toReversed(), ...s.deck, ...top.toReversed()], peeks }
 }
 
 export function isSearchingDeck(s: GameState, id: PlayerId): boolean {

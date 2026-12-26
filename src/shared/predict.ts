@@ -2,8 +2,8 @@
  * Optimistic updates: guess my own view after an action, without the server.
  *
  * It works on the *view*, not the GameState, because the view is all the
- * client has. Only drags are predicted: they are what looks broken when a card
- * waits for the server. Anything that can't be known here (what a shuffle does,
+ * client has. Only drags are predicted (they are what looks broken when a card
+ * waits for the server), and returning cards to the deck, to close its dialog at once. Anything that can't be known here (what a shuffle does,
  * what a face-down card is) returns the same view, and simply waits.
  */
 import type { ClientAction } from './protocol'
@@ -54,6 +54,20 @@ export function predict(view: PlayerView, action: ClientAction): PlayerView {
       const hand = view.hand.filter((c) => c !== card)
       hand.splice(action.index, 0, card)
       return { ...view, hand }
+    }
+
+    case 'returnPeeked': {
+      if (!view.peek) return view
+      const { peek, ...rest } = view
+      return {
+        ...rest,
+        deckCount: view.deckCount + peek.length,
+        players: view.players.map((p) => {
+          if (p.id !== view.me) return p
+          const { peekCount: _, ...me } = p
+          return me
+        }),
+      }
     }
 
     default:

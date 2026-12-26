@@ -40,7 +40,7 @@ describe('pile context menu', () => {
   it('right-clicking the deck opens a menu without drawing a card', async () => {
     const { send, rightClick } = setup()
     await rightClick(/^mazo/i)
-    expect(menuItems()).toEqual(['Robar', 'Buscar'])
+    expect(menuItems()).toEqual(['Robar', 'Ver las primeras…', 'Buscar'])
     expect(screen.getByRole('menuitem', { name: 'Robar' })).toHaveFocus()
     expect(send).not.toHaveBeenCalled()
   })
@@ -71,7 +71,7 @@ describe('pile context menu', () => {
     const { send, user, rightClick } = setup()
     const item = (name: string) => screen.getByRole('menuitem', { name })
     await rightClick(/^mazo/i)
-    await user.keyboard('{ArrowDown}')
+    await user.keyboard('{ArrowDown}{ArrowDown}')
     expect(item('Buscar')).toHaveFocus()
     await user.keyboard('{ArrowDown}')
     expect(item('Robar')).toHaveFocus()

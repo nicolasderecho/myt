@@ -16,6 +16,7 @@ function allCardIds(s: GameState): string[] {
     ...s.discard,
     ...Object.values(s.hands).flat(),
     ...s.table.map((c) => c.id),
+    ...Object.values(s.peeks ?? {}).flat(),
   ]
 }
 
@@ -403,5 +404,79 @@ describe('dragging cards', () => {
     it("cannot reorder another player's hand", () => {
       expect(applyAction(s, 'bob', { type: 'moveInHand', cardId: a, index: 2 }, rng).ok).toBe(false)
     })
+  })
+})
+
+describe('looking at the first cards of the deck', () => {
+  const rng = createRng(3)
+  let s: GameState
+  let a: string, b: string, c: string // in draw order
+
+  beforeEach(() => {
+    s = createGame(rng)
+    s = act(s, 'ana', { type: 'join', name: 'Ana' }, rng)
+    s = act(s, 'bob', { type: 'join', name: 'Bob' }, rng)
+    ;[a, b, c] = s.deck.slice(-3).reverse()
+    s = act(s, 'ana', { type: 'peekDeck', count: 3 }, rng)
+  })
+
+  const drawAll = (state: GameState) =>
+    act(state, 'bob', { type: 'draw', count: state.deck.length }, rng).hands.bob
+
+  it('lifts them off the deck, next one to draw first', () => {
+    expect(s.peeks?.ana).toEqual([a, b, c])
+    expect(s.deck).toHaveLength(37)
+  })
+
+  it('puts them back in the order I choose, on top and at the bottom', () => {
+    const rest = s.deck.toReversed()
+    s = act(s, 'ana', { type: 'returnPeeked', top: [c, b], bottom: [a] }, rng)
+    expect(drawAll(s)).toEqual([c, b, ...rest, a])
+    expect(s.peeks?.ana).toBeUndefined()
+  })
+
+  it('keeps the order of several cards at the bottom', () => {
+    s = act(s, 'ana', { type: 'returnPeeked', top: [], bottom: [b, a, c] }, rng)
+    expect(drawAll(s).slice(-3)).toEqual([b, a, c])
+  })
+
+  it.each([
+    ['one is missing', () => ({ top: [a, b], bottom: [] })],
+    ['one is repeated', () => ({ top: [a, b, c], bottom: [a] })],
+    ['one replaces another', () => ({ top: [a, a, b], bottom: [] })],
+    ['one is not mine to move', () => ({ top: [a, b, s.deck[0]], bottom: [] })],
+  ])('rejects the arrangement when %s', (_, order) => {
+    expect(applyAction(s, 'ana', { type: 'returnPeeked', ...order() }, rng).ok).toBe(false)
+  })
+
+  it('does not let another player return them, or take them', () => {
+    expect(applyAction(s, 'bob', { type: 'returnPeeked', top: [a, b, c], bottom: [] }, rng).ok).toBe(false)
+    s = act(s, 'bob', { type: 'searchDeck', open: true }, rng)
+    expect(applyAction(s, 'bob', { type: 'takeToHand', cardId: a }, rng).ok).toBe(false)
+  })
+
+  it('is not affected by others drawing or shuffling meanwhile', () => {
+    s = act(s, 'bob', { type: 'draw', count: 1 }, rng)
+    s = act(s, 'bob', { type: 'shuffle' }, rng)
+    s = act(s, 'ana', { type: 'returnPeeked', top: [a, b, c], bottom: [] }, rng)
+    expect(s.deck).toHaveLength(39)
+    expect(s.deck.slice(-3)).toEqual([c, b, a])
+  })
+
+  it('needs enough cards, and one look at a time', () => {
+    expect(applyAction(s, 'bob', { type: 'peekDeck', count: 38 }, rng).ok).toBe(false)
+    expect(applyAction(s, 'ana', { type: 'peekDeck', count: 1 }, rng).ok).toBe(false)
+  })
+
+  it('puts them back as they were if I leave', () => {
+    s = act(s, 'ana', { type: 'leave' }, rng)
+    expect(s.deck.slice(-3)).toEqual([c, b, a])
+    expect(s.peeks?.ana).toBeUndefined()
+  })
+
+  it('ends when the game is reset', () => {
+    s = act(s, 'bob', { type: 'reset' }, rng)
+    expect(s.deck.toSorted()).toEqual(Object.keys(s.cards).toSorted())
+    expect(s.peeks?.ana).toBeUndefined()
   })
 })

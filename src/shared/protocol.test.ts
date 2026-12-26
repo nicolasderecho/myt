@@ -56,6 +56,11 @@ describe('parseClientMessage — validates untrusted input from the network', ()
     [{ type: 'playFromDeck', x: 0.5, y: 0.5 }, true],
     [{ type: 'playFromDeck', x: 1.5, y: 0.5 }, false],
     [{ type: 'moveInHand', cardId: 'c1', index: 0 }, true],
+    [{ type: 'peekDeck', count: 3 }, true],
+    [{ type: 'peekDeck', count: 0 }, false],
+    [{ type: 'returnPeeked', top: ['c1'], bottom: [] }, true],
+    [{ type: 'returnPeeked', top: ['c1'] }, false],
+    [{ type: 'returnPeeked', top: Array(41).fill('c1'), bottom: [] }, false],
     [{ type: 'moveInHand', cardId: 'c1', index: -1 }, false],
     [{ type: 'moveInHand', cardId: 'c1', index: 0.5 }, false],
   ])('validates drag actions: %j → %s', (action, ok) => {

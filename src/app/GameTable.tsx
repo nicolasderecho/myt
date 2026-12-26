@@ -12,6 +12,7 @@ import type { PlayerView } from '../shared/view'
 import { CountAction } from './CountAction'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
 import { Hand } from './Hand'
+import { PeekCountDialog, PeekDialog } from './PeekDialog'
 import { Pile } from './Pile'
 import { PileMenu, type MenuItem } from './PileMenu'
 import { SearchDialog } from './SearchDialog'
@@ -34,6 +35,7 @@ interface Props {
 export function GameTable({ view, send, onLeave }: Props) {
   const [selected, setSelected] = useState<Selection>(null)
   const [searchingDiscard, setSearchingDiscard] = useState(false)
+  const [choosingPeek, setChoosingPeek] = useState(false)
   const [menu, setMenu] = useState<Menu>(null)
   const [dropped, setDropped] = useState<{ id: CardId; version: number } | null>(null)
   const [focusNext, setFocusNext] = useState<{ id?: CardId; x: number; y: number } | null>(null)
@@ -71,7 +73,7 @@ export function GameTable({ view, send, onLeave }: Props) {
   const setHovered = useFlipKey({
     ids: [...view.table, ...view.hand].map((c) => c.id),
     selectedId: sel?.id,
-    disabled: !!view.deckSearch || searchingDiscard,
+    disabled: !!view.deckSearch || !!view.peek || searchingDiscard || choosingPeek,
     onFlip: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
   })
 
@@ -97,7 +99,12 @@ export function GameTable({ view, send, onLeave }: Props) {
 
   function menuItems(pile: PileId): MenuItem[] {
     const searchItem = { label: 'Buscar', onSelect: () => search(pile) }
-    return pile === 'deck' ? [{ label: 'Robar', onSelect: drawOne }, searchItem] : [searchItem]
+    if (pile === 'discard') return [searchItem]
+    return [
+      { label: 'Robar', onSelect: drawOne },
+      { label: 'Ver las primeras…', onSelect: () => setChoosingPeek(true) },
+      searchItem,
+    ]
   }
 
   const zoomPreview = <ZoomPreview zoom={zoom} />
@@ -144,7 +151,26 @@ export function GameTable({ view, send, onLeave }: Props) {
       onDragEnd={onDragEnd}
     >
       <div ref={gameRef} className="game" onPointerOver={onPointerOver} onPointerLeave={onPointerLeave}>
-        {view.deckSearch ? (
+        {choosingPeek && (
+          <PeekCountDialog
+            deckCount={view.deckCount}
+            onSubmit={(count) => {
+              setChoosingPeek(false)
+              send({ type: 'peekDeck', count })
+            }}
+            onClose={() => setChoosingPeek(false)}
+          />
+        )}
+        {view.peek ? (
+          <PeekDialog
+            key={view.peek.map((c) => c.id).join()}
+            cards={view.peek}
+            restCount={view.deckCount}
+            send={send}
+          >
+            {zoomPreview}
+          </PeekDialog>
+        ) : view.deckSearch ? (
           <SearchDialog
             key="deck"
             pile="deck"
@@ -186,6 +212,11 @@ export function GameTable({ view, send, onLeave }: Props) {
               >
                 <span className="player-name">{p.name}</span>
                 <span className="player-count">{p.handCount} cartas</span>
+                {p.peekCount && (
+                  <span className="player-searching">
+                    mirando {p.peekCount} {p.peekCount === 1 ? 'carta' : 'cartas'} del mazo
+                  </span>
+                )}
                 {p.searchingDeck && <span className="player-searching">buscando en el mazo</span>}
               </li>
             ))}

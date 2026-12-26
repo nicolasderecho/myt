@@ -39,6 +39,13 @@ export const clientActionSchema = z.discriminatedUnion('type', [
     position: z.enum(['top', 'bottom']),
   }),
   z.object({ type: z.literal('searchDeck'), open: z.boolean() }),
+  z.object({ type: z.literal('peekDeck'), count }),
+  // Both lists in draw order. The server checks that they are exactly the cards I hold up.
+  z.object({
+    type: z.literal('returnPeeked'),
+    top: z.array(cardId).max(MAX_COUNT),
+    bottom: z.array(cardId).max(MAX_COUNT),
+  }),
   z.object({ type: z.literal('reset') }),
 ])
 

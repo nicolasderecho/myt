@@ -98,6 +98,20 @@ describe('viewFor — what each player is allowed to see', () => {
     })
   })
 
+  it('shows the first cards of the deck only to who is looking at them', () => {
+    const top = s.deck.slice(-3).reverse()
+    s = act(s, 'ana', { type: 'peekDeck', count: 3 })
+    const mine = viewFor(s, 'ana')
+    expect(mine.peek).toEqual(top.map((id) => ({ id, kind: s.cards[id] })))
+    expect(mine.deckCount).toBe(31)
+    for (const id of s.deck) expect(JSON.stringify(mine)).not.toContain(`"${id}"`)
+
+    const others = viewFor(s, 'bob')
+    expect(others).not.toHaveProperty('peek')
+    for (const id of top) expect(JSON.stringify(others)).not.toContain(`"${id}"`)
+    expect(others.players.find((p) => p.id === 'ana')?.peekCount).toBe(3)
+  })
+
   it('does not reveal a card dragged from the deck to the table', () => {
     const top = s.deck.at(-1)!
     s = act(s, 'ana', { type: 'playFromDeck', x: 0.5, y: 0.5 })

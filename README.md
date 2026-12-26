@@ -32,7 +32,9 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 - **Discard pile** (public): click to browse it and take any card back.
 - **Animations**: a card drawn or taken flies from where it was to your hand, or to the
   player's name if someone else took it, so everybody sees where it came from.
-- **Pile menu**: right-click the deck to draw or search, or the discard pile to search.
+- **Pile menu**: right-click the deck to draw, look at the first cards or search, or the discard pile to search.
+- **Look at the first cards**: "Ver las primeras…" in the deck's menu shows you only the top N.
+  Drag them into any order, to the top and/or the bottom of the deck. Others see that you are looking.
 - **Search**: "Buscar" in that menu lets you see all its
   cards and take, discard or return any of them. The deck is shown in draw
   order (next card first), and the other players see that you are searching it.
@@ -96,7 +98,7 @@ src/shared/           Pure game core, shared by server and client (no I/O). Most
   predict.ts          Optimistic guess of my view after a drag (must match game.ts)
   lobby.ts, rng.ts, names.ts
 src/app/              React client (pages, components, hooks)
-  GameTable.tsx       The game screen; composes Table, Hand, Pile, PileMenu, SearchDialog
+  GameTable.tsx       The game screen; composes Table, Hand, Pile, PileMenu, SearchDialog, PeekDialog
   dnd.ts              Drag and drop: dnd-kit setup + dropAction() (what a drop means)
   useRoom.ts          WebSocket; roomState.ts holds server view + unanswered actions
   useCardZoom.ts, useFlipKey.ts   Alt zoom and the F key

@@ -184,7 +184,7 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 /* ---------- Pile menu and search dialog ---------- */
 .pile-menu-backdrop { position: fixed; inset: 0; z-index: 1799; }
 .pile-menu {
-  --menu-w: 140px;
+  --menu-w: 180px;
   --menu-h: calc(var(--items) * 42px + 10px);
   position: fixed;
   left: min(var(--x), 100vw - var(--menu-w) - 8px);
@@ -221,6 +221,16 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 .search-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; background: var(--panel-2); }
 .search-actions button { background: var(--panel); }
 .search-actions strong { margin-right: 8px; color: var(--accent); }
+
+/* Looking at the first cards of the deck: the row is the deck, in draw order. */
+.peek-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 14px 0 0; list-style: none; }
+.peek-row li { width: var(--hand-card-w); display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.8em; text-align: center; color: var(--muted); }
+.peek-row .card-button { width: 100%; }
+.peek-rest .card { opacity: 0.6; }
+/* The places are renumbered on drop. Until then they would be wrong. */
+.peek-row:has([data-dnd-dragging]) .peek-place { visibility: hidden; }
+.dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 12px; }
+.count-dialog { width: min(320px, 100vw - 16px); }
 
 /* ---------- Zoom preview (Alt + hover) ---------- */
 .zoom-preview {

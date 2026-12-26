@@ -169,6 +169,39 @@ export class Player {
     await this.searchDialog.getByRole('button', { name: action }).click()
   }
 
+  // ---------- Looking at the first cards of the deck ----------
+  /** Right-click the deck → "Ver las primeras…" → how many. */
+  async peek(count: number) {
+    await this.deck.click({ button: 'right' })
+    await this.page.getByRole('menuitem', { name: 'Ver las primeras…' }).click()
+    await this.searchDialog.getByLabel('¿Cuántas cartas?').fill(String(count))
+    await this.searchDialog.getByRole('button', { name: 'Ver', exact: true }).click()
+    await expect(this.peekCards).toHaveCount(count)
+  }
+
+  get peekCards() {
+    return this.searchDialog.getByRole('listitem').getByRole('button')
+  }
+
+  get peekRest() {
+    return this.searchDialog.getByRole('listitem').filter({ hasText: 'Resto del mazo' })
+  }
+
+  peekNames() {
+    return this.peekCards.getByRole('img').evaluateAll((imgs) => imgs.map((i) => i.getAttribute('alt')))
+  }
+
+  /** The whole row, left to right: card names, and 'rest' for the rest of the deck. */
+  async peekRow() {
+    const items = await this.searchDialog.getByRole('listitem').all()
+    return Promise.all(
+      items.map(async (li) => {
+        const img = li.getByRole('button').getByRole('img')
+        return (await img.count()) ? img.getAttribute('alt') : 'rest'
+      }),
+    )
+  }
+
   // ---------- Dragging ----------
   /** Drags the top of the deck to the table and waits until the card can be used. */
   async dragFromDeck(to: Point) {

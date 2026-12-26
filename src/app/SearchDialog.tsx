@@ -5,12 +5,13 @@
  * close, the backdrop and inert background for free. Every way of closing
  * goes through its `close` event, so `onClose` is called exactly once.
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { CARD_LABELS } from '../shared/cards'
 import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import type { VisibleCard } from '../shared/view'
 import { CardRow } from './CardRow'
+import { useModal } from './useModal'
 
 interface Props {
   pile: 'deck' | 'discard'
@@ -24,16 +25,11 @@ interface Props {
 }
 
 export function SearchDialog({ pile, cards, send, onClose, playAt, children }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
+  const ref = useModal()
   const titleId = useId()
   const [selectedId, setSelectedId] = useState<CardId>()
   // Derived, so the selection disappears if anyone takes the card away.
   const selected = cards.find((c) => c.id === selectedId)
-
-  useEffect(() => {
-    // The guard matters in StrictMode, which runs effects twice in development.
-    if (!ref.current?.open) ref.current?.showModal()
-  }, [])
 
   function act(action: ClientAction) {
     send(action)

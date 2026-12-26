@@ -40,6 +40,15 @@ describe('predict: what my view will look like once the server accepts my action
     expect({ ...guess, version: s.version }).toEqual(viewFor(s, 'ana'))
   })
 
+  it('matches the server: return the cards I was looking at', () => {
+    act('ana', { type: 'peekDeck', count: 3 })
+    const [a, b, c] = s.peeks!.ana
+    const action: ClientAction = { type: 'returnPeeked', top: [c, b], bottom: [a] }
+    const guess = predict(viewFor(s, 'ana'), action)
+    act('ana', action)
+    expect({ ...guess, version: s.version }).toEqual(viewFor(s, 'ana'))
+  })
+
   it('plays from the deck as an unknown face-down card', () => {
     const guess = predict(viewFor(s, 'ana'), { type: 'playFromDeck', ...at })
     act('ana', { type: 'playFromDeck', ...at })
@@ -59,6 +68,7 @@ describe('predict: what my view will look like once the server accepts my action
     { type: 'play', cardId: 'nope', ...at, faceUp: true },
     { type: 'move', cardId: 'nope', ...at },
     { type: 'moveInHand', cardId: 'nope', index: 0 },
+    { type: 'returnPeeked', top: [], bottom: [] },
   ])('changes nothing when it cannot know the result: %j', (action) => {
     const view = viewFor(s, 'ana')
     expect(predict(view, action)).toBe(view)
