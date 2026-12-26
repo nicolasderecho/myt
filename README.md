@@ -11,8 +11,28 @@ behave physically (each card is in exactly one place, you can't see or touch
 other players' hands).
 
 Built to be light: plain DOM + CSS (no game engine, no WebGL), so it runs fine on
-old laptops and cheap phones. The whole client is about 75 KB gzipped, and the
+old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 40 card images take about 0.8 MB.
+
+## What you can do (current features)
+
+- **Lobby**: you get a random name (saved in the browser). Create a game or join
+  an open one; the list refreshes every few seconds.
+- **Deck**: click it to draw 1, or draw N with "Cartas a robar". Shuffle, deal N
+  to every connected player ("Cartas por jugador"), and reset (gather and reshuffle all cards).
+- **Hand** (private): select a card to play it face up or face down, discard it, or
+  put it on the top or bottom of the deck.
+- **Drag and drop**: drag from the deck (lands face down), the discard pile or your
+  hand (face up) onto the table; drag within your hand to reorder it. On touch,
+  press a hand card briefly before dragging (a swipe scrolls the hand).
+- **Table** (shared): drag cards, double-click to flip, select to flip, rotate
+  90°, take into your hand, discard, or return to the deck. Keyboard: Tab to a card, Enter to select.
+- **Discard pile** (public): click to browse it and take any card back.
+- **Search**: right-click the deck or the discard pile → "Buscar" to see all its
+  cards and take, discard or return any of them. The deck is shown in draw
+  order (next card first), and the other players see that you are searching it.
+- **Zoom**: hover a face-up card and hold **Alt** for a large preview (desktop).
+- **Reconnect**: reloading or losing the connection keeps your seat and hand.
 
 ## Quick start
 
@@ -45,7 +65,7 @@ To play from your phone on the same Wi-Fi: `npm run dev -- --host` and open
 | `npm run build` | Type-check + production build |
 | `npm run types` | Regenerate Cloudflare types after editing `cloudflare.config.ts` |
 | `npm run cards` | Re-generate `public/cards/*.webp` from the original art in `cartas/` |
-| `npm run deploy` | Build and deploy to Cloudflare (needs a free account + `npx cf login`) |
+| `npm run deploy` | Build and deploy to Cloudflare (needs a free account; log in via `npx cf auth`) |
 
 ## Tech stack
 
@@ -54,6 +74,7 @@ To play from your phone on the same Wi-Fi: `npm run dev -- --host` and open
 | UI | React 19 + TypeScript, Vite | Standard, fast dev loop; cards are DOM elements animated with CSS transforms |
 | Realtime server | Cloudflare Workers + Durable Objects | One stateful, single-threaded instance per room, the authoritative server, free tier, WebSockets with hibernation |
 | Validation | Zod | Every network message is validated; types are inferred from the schemas |
+| Drag and drop | dnd-kit (`@dnd-kit/react`) | Sortable hand, touch and keyboard support; pinned because it is still 0.x |
 | Reconnects | partysocket | Auto-reconnecting WebSocket |
 | Tests | Vitest + Testing Library, Playwright | Fast unit and component tests; real-browser multiplayer E2E (see `docs/testing.md`) |
 
@@ -73,6 +94,7 @@ worker/               Cloudflare Worker: HTTP router + GameRoom & Lobby Durable 
 e2e/                  Playwright end-to-end specs (+ support/ page objects)
 docs/architecture.md  How it works and why (design decisions)
 docs/testing.md       Test strategy, conventions, and how to run each kind
+docs/dev-notes.md     Gotchas (new Cloudflare tooling, TS 7…), screenshot recipe, known limitations
 AGENTS.md             Working conventions for AI assistants / contributors
 ```
 

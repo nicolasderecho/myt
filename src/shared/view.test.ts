@@ -63,4 +63,46 @@ describe('viewFor — what each player is allowed to see', () => {
     s = act(s, 'bob', { type: 'discard', cardId })
     expect(viewFor(s, 'ana').discard).toEqual([{ id: cardId, kind: s.cards[cardId] }])
   })
+
+  describe('while a player searches the deck', () => {
+    beforeEach(() => {
+      s = act(s, 'ana', { type: 'searchDeck', open: true })
+    })
+
+    it('shows the searcher every deck card with its kind, next card to draw first', () => {
+      const shown = viewFor(s, 'ana').deckSearch!
+      expect(shown).toHaveLength(s.deck.length)
+      for (const c of shown) expect(c.kind).toBe(s.cards[c.id])
+
+      const after = act(s, 'ana', { type: 'draw', count: 3 })
+      expect(after.hands.ana.slice(-3)).toEqual(shown.slice(0, 3).map((c) => c.id))
+    })
+
+    it('shows the new order after a shuffle', () => {
+      const ids = (state: GameState) => viewFor(state, 'ana').deckSearch!.map((c) => c.id)
+      const shuffled = act(s, 'bob', { type: 'shuffle' })
+      expect(ids(shuffled)).not.toEqual(ids(s))
+      expect(ids(shuffled).toSorted()).toEqual(ids(s).toSorted())
+    })
+
+    it('leaks nothing to other players, but tells them who is searching', () => {
+      const v = viewFor(s, 'bob')
+      expect(v).not.toHaveProperty('deckSearch')
+      for (const id of s.deck) expect(JSON.stringify(v)).not.toContain(`"${id}"`)
+      expect(v.players.find((p) => p.id === 'ana')?.searchingDeck).toBe(true)
+    })
+
+    it('hides the deck again when the search ends', () => {
+      s = act(s, 'ana', { type: 'searchDeck', open: false })
+      expect(viewFor(s, 'ana')).not.toHaveProperty('deckSearch')
+    })
+  })
+
+  it('does not reveal a card dragged from the deck to the table', () => {
+    const top = s.deck.at(-1)!
+    s = act(s, 'ana', { type: 'playFromDeck', x: 0.5, y: 0.5 })
+    for (const who of ['ana', 'bob']) {
+      expect(viewFor(s, who).table[0]).toEqual({ id: top, x: 0.5, y: 0.5, faceUp: false, rotated: false })
+    }
+  })
 })

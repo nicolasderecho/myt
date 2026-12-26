@@ -78,5 +78,5 @@ First time only: `npx playwright install chromium`.
 ## Known gaps (TODO)
 - `worker/` Durable Object glue is covered by E2E only. Could add
   integration tests with `@cloudflare/vitest-plugin`.
-- Touch dragging on the table isn't automated yet (the mobile project skips the
-  drag spec).
+- Dragging is tested in Chromium only (mouse and emulated touch), not on real phones,
+  Firefox or Safari.

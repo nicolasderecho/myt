@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { PlayerView } from '../shared/view'
-import { GameTable, pointerToTablePosition } from './GameTable'
+import { GameTable } from './GameTable'
 
 function makeView(over: Partial<PlayerView> = {}): PlayerView {
   return {
@@ -160,17 +160,5 @@ describe('GameTable', () => {
     await user.click(screen.getByAltText('Libros'))
     await user.click(screen.getByRole('button', { name: /a mi mano/i }))
     expect(send).toHaveBeenCalledWith({ type: 'takeToHand', cardId: 'c7' })
-  })
-})
-
-describe('pointerToTablePosition', () => {
-  const rect = { left: 100, top: 50, width: 400, height: 200 }
-
-  it('converts screen pixels into normalized 0..1 table coordinates', () => {
-    expect(pointerToTablePosition(300, 150, rect)).toEqual({ x: 0.5, y: 0.5 })
-  })
-
-  it('clamps positions outside the table', () => {
-    expect(pointerToTablePosition(0, 999, rect)).toEqual({ x: 0, y: 1 })
   })
 })

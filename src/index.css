@@ -12,6 +12,7 @@
   --radius: 10px;
   --card-w: clamp(56px, 8vw, 104px);
   --hand-card-w: clamp(64px, 10vw, 120px);
+  --card-h: calc(var(--card-w) * 977 / 677);
   --card-ratio: 677 / 977; /* art with print bleed cropped, see scripts/optimize-cards.mjs */
 
   color-scheme: dark;
@@ -71,7 +72,7 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 .game {
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr; /* header, board; then discard viewer / hand */
+  grid-template-rows: auto 1fr; /* header, board; then hand */
   grid-auto-rows: auto;
   gap: 8px;
   padding: 8px;
@@ -82,6 +83,7 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 .player.me { outline: 1px solid var(--accent); }
 .player.offline { opacity: 0.45; }
 .player-count { color: var(--muted); margin-left: 6px; }
+.player-searching { color: var(--accent); margin-left: 6px; }
 
 .board { display: flex; gap: 8px; min-height: 0; }
 .table-wrap { position: relative; flex: 1; display: flex; min-height: 0; }
@@ -97,14 +99,20 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 .table-card {
   position: absolute;
   width: var(--card-w);
-  transform: translate(-50%, -50%);
+  /* x/y are the card's center. Not translate(-50%, -50%): dnd-kit ignores that
+     transform when measuring, and cards would land half a card off. */
+  left: calc(var(--x) - var(--card-w) / 2);
+  top: calc(var(--y) - var(--card-h) / 2);
   touch-action: none; /* let pointer events drive dragging on touch screens */
   cursor: grab;
   user-select: none;
   transition: left 0.15s ease-out, top 0.15s ease-out;
 }
 .table-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
-.table-card.dragging { cursor: grabbing; transition: none; z-index: 1000; }
+/* dnd-kit positions the card itself while dragging: no easing on left/top. */
+.table-card[data-dnd-dragging], .table-card.just-dropped { transition: none !important; }
+.table-drop-area { position: absolute; inset: 0; }
+.table.drop-target { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .piles {
   display: flex;
@@ -116,6 +124,9 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
   overflow-y: auto; /* short windows: scroll the controls instead of hiding them */
 }
 .pile { background: none; border: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; width: var(--card-w); }
+.pile { touch-action: none; user-select: none; -webkit-touch-callout: none; }
+.pile-cards { position: relative; width: 100%; }
+.pile-top { position: absolute; inset: 0; }
 .pile-label { font-size: 0.75em; color: var(--muted); }
 .pile-empty { width: 100%; aspect-ratio: var(--card-ratio); border: 2px dashed #3a3e52; border-radius: 6px; }
 .deck-controls { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: 0.85em; }
@@ -145,13 +156,12 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 .card.selected .card-face { box-shadow: 0 0 0 3px var(--accent), 0 4px 12px rgb(0 0 0 / 0.6); }
 
 /* ---------- Hand / rows ---------- */
-.hand, .discard-viewer { background: var(--panel); border-radius: var(--radius); padding: 8px 8px 4px; overflow-x: auto; }
+.hand { background: var(--panel); border-radius: var(--radius); padding: 8px 8px 4px; overflow-x: auto; }
 /* Reserve room for one row of cards (+ hover lift) so an empty hand doesn't collapse. */
 .hand { min-height: calc(var(--hand-card-w) / (677 / 977) + 20px); padding-top: 12px; }
 .card-row { display: flex; gap: 6px; }
 .card-button { background: none; border: none; padding: 0; width: var(--hand-card-w); flex-shrink: 0; transition: transform 0.15s; }
 .card-button:hover, .card-button[aria-pressed='true'] { transform: translateY(-6px); }
-.discard-viewer .card-button { width: var(--card-w); }
 
 .action-bar {
   position: absolute;
@@ -169,6 +179,46 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
 }
 .action-bar strong { margin-right: 8px; color: var(--accent); }
+
+/* ---------- Pile menu and search dialog ---------- */
+.pile-menu {
+  --menu-w: 140px;
+  --menu-h: 52px;
+  position: fixed;
+  left: min(var(--x), 100vw - var(--menu-w) - 8px);
+  top: min(var(--y), 100dvh - var(--menu-h) - 8px);
+  width: var(--menu-w);
+  padding: 4px;
+  z-index: 1800;
+  background: var(--panel);
+  border: 1px solid #3a3e52;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
+}
+.pile-menu button { width: 100%; text-align: left; background: none; border-color: transparent; }
+
+.search-dialog {
+  width: min(900px, 100vw - 16px);
+  max-width: none;
+  max-height: calc(100dvh - 16px);
+  padding: 0; /* see SearchDialog: clicks on the dialog itself mean "backdrop" */
+  border: 1px solid #3a3e52;
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+}
+.search-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.search-content { display: flex; flex-direction: column; max-height: calc(100dvh - 18px); }
+.search-content header { display: flex; justify-content: space-between; align-items: center; padding: 12px; }
+.search-content h2 { font-size: 1.2rem; }
+/* Only the cards scroll; the title and the actions stay in view. */
+.search-cards { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px 12px; }
+.search-cards p { margin: 0; color: var(--muted); }
+.search-cards .card-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card-w), 1fr)); gap: 10px; }
+.search-cards .card-button { width: 100%; }
+.search-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; background: var(--panel-2); }
+.search-actions button { background: var(--panel); }
+.search-actions strong { margin-right: 8px; color: var(--accent); }
 
 /* ---------- Zoom preview (Alt + hover) ---------- */
 .zoom-preview {
@@ -193,6 +243,7 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 }
 
 /* ---------- Misc ---------- */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hint { margin: 0; color: var(--muted); font-size: 0.75em; }
 .loading { display: grid; place-items: center; height: 100dvh; color: var(--muted); }
 .banner { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--panel-2); border-radius: 999px; z-index: 2000; font-size: 0.9em; }

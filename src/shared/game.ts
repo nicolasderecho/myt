@@ -24,6 +24,8 @@ export interface Player {
   id: PlayerId
   name: string
   connected: boolean
+  /** Looking through the deck right now. Optional: absent in rooms saved before it existed. */
+  searchingDeck?: boolean
 }
 
 export interface TableCard {
@@ -98,10 +100,13 @@ function reduce(s: GameState, actor: PlayerId, action: Action, rng: Rng): Action
       return { ok: true, state: join(s, actor, action.name) }
 
     case 'leave':
-      return { ok: true, state: updatePlayer(s, actor, { connected: false }) }
+      return { ok: true, state: updatePlayer(s, actor, { connected: false, searchingDeck: false }) }
 
     case 'rename':
       return { ok: true, state: updatePlayer(s, actor, { name: action.name }) }
+
+    case 'searchDeck':
+      return { ok: true, state: updatePlayer(s, actor, { searchingDeck: action.open }) }
 
     case 'shuffle':
       return { ok: true, state: { ...s, deck: shuffle(s.deck, rng) } }
@@ -131,16 +136,27 @@ function reduce(s: GameState, actor: PlayerId, action: Action, rng: Rng): Action
     }
 
     case 'play': {
-      if (!s.hands[actor].includes(action.cardId)) return fail('That card is not in your hand')
       const { cardId, x, y, faceUp } = action
+      const taken = takeCard(s, actor, cardId, ['hand', 'discard'])
+      if (!taken) return fail('You cannot play that card')
       return {
         ok: true,
-        state: {
-          ...s,
-          hands: { ...s.hands, [actor]: without(s.hands[actor], cardId) },
-          table: [...s.table, { id: cardId, x, y, faceUp, rotated: false }],
-        },
+        state: { ...taken, table: [...taken.table, { id: cardId, x, y, faceUp, rotated: false }] },
       }
+    }
+
+    case 'playFromDeck': {
+      const top = s.deck.at(-1)
+      if (!top) return fail('The deck is empty')
+      const card = { id: top, x: action.x, y: action.y, faceUp: false, rotated: false }
+      return { ok: true, state: { ...s, deck: s.deck.slice(0, -1), table: [...s.table, card] } }
+    }
+
+    case 'moveInHand': {
+      if (!s.hands[actor].includes(action.cardId)) return fail('That card is not in your hand')
+      const hand = without(s.hands[actor], action.cardId)
+      hand.splice(action.index, 0, action.cardId) // past the end = last
+      return { ok: true, state: { ...s, hands: { ...s.hands, [actor]: hand } } }
     }
 
     case 'move': {
@@ -158,13 +174,13 @@ function reduce(s: GameState, actor: PlayerId, action: Action, rng: Rng): Action
       return updateTableCard(s, action.cardId, (c) => ({ ...c, rotated: !c.rotated }))
 
     case 'discard': {
-      const taken = takeCard(s, actor, action.cardId, ['hand', 'table'])
+      const taken = takeCard(s, actor, action.cardId, ['hand', 'table', 'deck'])
       if (!taken) return fail('You cannot discard that card')
       return { ok: true, state: { ...taken, discard: [...taken.discard, action.cardId] } }
     }
 
     case 'takeToHand': {
-      const taken = takeCard(s, actor, action.cardId, ['table', 'discard'])
+      const taken = takeCard(s, actor, action.cardId, ['table', 'discard', 'deck'])
       if (!taken) return fail('You cannot take that card')
       return {
         ok: true,
@@ -173,7 +189,7 @@ function reduce(s: GameState, actor: PlayerId, action: Action, rng: Rng): Action
     }
 
     case 'returnToDeck': {
-      const taken = takeCard(s, actor, action.cardId, ['hand', 'table', 'discard'])
+      const taken = takeCard(s, actor, action.cardId, ['hand', 'table', 'discard', 'deck'])
       if (!taken) return fail('You cannot return that card')
       const deck =
         action.position === 'top' ? [...taken.deck, action.cardId] : [action.cardId, ...taken.deck]
@@ -212,11 +228,17 @@ function updateTableCard(
   return { ok: true, state: { ...s, table: s.table.map((c) => (c.id === cardId ? update(c) : c)) } }
 }
 
-type Zone = 'hand' | 'table' | 'discard'
+export function isSearchingDeck(s: GameState, id: PlayerId): boolean {
+  return s.players.some((p) => p.id === id && p.searchingDeck)
+}
+
+type Zone = 'hand' | 'table' | 'discard' | 'deck'
 
 /**
  * Removes a card from the first allowed zone that holds it.
  * 'hand' means the ACTOR's hand only — you can never take from someone else's.
+ * 'deck' only works while the actor is searching it: otherwise a client could
+ * pull out hidden cards by guessing ids.
  * Returns null if the card is not in any allowed zone.
  */
 function takeCard(s: GameState, actor: PlayerId, cardId: CardId, zones: Zone[]): GameState | null {
@@ -228,6 +250,9 @@ function takeCard(s: GameState, actor: PlayerId, cardId: CardId, zones: Zone[]):
   }
   if (zones.includes('discard') && s.discard.includes(cardId)) {
     return { ...s, discard: without(s.discard, cardId) }
+  }
+  if (zones.includes('deck') && isSearchingDeck(s, actor) && s.deck.includes(cardId)) {
+    return { ...s, deck: without(s.deck, cardId) }
   }
   return null
 }

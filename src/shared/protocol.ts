@@ -25,6 +25,9 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('draw'), count }),
   z.object({ type: z.literal('deal'), count }),
   z.object({ type: z.literal('play'), cardId, x: coord, y: coord, faceUp: z.boolean() }),
+  // No cardId: the client doesn't know (and must not learn) which card is on top.
+  z.object({ type: z.literal('playFromDeck'), x: coord, y: coord }),
+  z.object({ type: z.literal('moveInHand'), cardId, index: z.number().int().min(0).max(MAX_COUNT) }),
   z.object({ type: z.literal('move'), cardId, x: coord, y: coord }),
   z.object({ type: z.literal('flip'), cardId }),
   z.object({ type: z.literal('rotate'), cardId }),
@@ -35,6 +38,7 @@ export const clientActionSchema = z.discriminatedUnion('type', [
     cardId,
     position: z.enum(['top', 'bottom']),
   }),
+  z.object({ type: z.literal('searchDeck'), open: z.boolean() }),
   z.object({ type: z.literal('reset') }),
 ])
 

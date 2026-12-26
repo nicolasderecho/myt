@@ -1,20 +1,27 @@
 /**
  * The game screen. A *presentational* component: it receives the player's
- * view and a `send` function, and owns only UI state (selection, drag).
+ * view and a `send` function, and owns only UI state (selection, open menus).
  * That makes it easy to test without any network.
  */
-import { useRef, useState, type PointerEvent } from 'react'
+import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
+import { useCallback, useRef, useState, type MouseEvent } from 'react'
 import { CARD_LABELS } from '../shared/cards'
 import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
-import type { PlayerView, VisibleCard } from '../shared/view'
-import { Card } from './Card'
+import type { PlayerView } from '../shared/view'
 import { CountAction } from './CountAction'
+import { dropAction, plugins, readDrop, sensors } from './dnd'
+import { Hand } from './Hand'
+import { Pile } from './Pile'
+import { PileMenu } from './PileMenu'
+import { SearchDialog } from './SearchDialog'
+import { Table, type Dropped } from './Table'
 import { useCardZoom } from './useCardZoom'
 import { ZoomPreview } from './ZoomPreview'
 
-type Selection = { zone: 'hand' | 'table' | 'discard'; id: CardId } | null
-type Drag = { id: CardId; x: number; y: number; moved: boolean; startX: number; startY: number }
+type Selection = { zone: 'hand' | 'table'; id: CardId } | null
+type PileId = 'deck' | 'discard'
+type Menu = { pile: PileId; x: number; y: number; trigger: HTMLElement } | null
 
 interface Props {
   view: PlayerView
@@ -22,14 +29,12 @@ interface Props {
   onLeave: () => void
 }
 
-/** Pixels the pointer must travel before a press becomes a drag (not a click). */
-const DRAG_THRESHOLD = 5
-
 export function GameTable({ view, send, onLeave }: Props) {
   const [selected, setSelected] = useState<Selection>(null)
-  const [showDiscard, setShowDiscard] = useState(false)
-  const [drag, setDrag] = useState<Drag | null>(null)
-  const tableRef = useRef<HTMLDivElement>(null)
+  const [searchingDiscard, setSearchingDiscard] = useState(false)
+  const [menu, setMenu] = useState<Menu>(null)
+  const [dropped, setDropped] = useState<Dropped>(null)
+  const tableRef = useRef<HTMLElement>(null)
   const { zoom, onPointerOver, onPointerLeave } = useCardZoom()
 
   // Drop the selection if the card left the zone we selected it in.
@@ -44,193 +49,184 @@ export function GameTable({ view, send, onLeave }: Props) {
     setSelected(null)
   }
 
+  // --- Searching a pile (right click → "Buscar") ---
+  const closeMenu = useCallback(() => {
+    menu?.trigger.focus()
+    setMenu(null)
+  }, [menu])
+
+  function openMenu(e: MouseEvent<HTMLElement>, pile: PileId) {
+    e.preventDefault() // no browser menu
+    setMenu({ pile, x: e.clientX, y: e.clientY, trigger: e.currentTarget })
+  }
+
+  function search(pile: PileId) {
+    closeMenu()
+    // The discard pile is public, so we already have its cards. The deck is
+    // secret: ask the server, and the dialog opens when `deckSearch` arrives.
+    if (pile === 'discard') setSearchingDiscard(true)
+    else send({ type: 'searchDeck', open: true })
+  }
+
+  const zoomPreview = <ZoomPreview zoom={zoom} />
+
   /** Spread newly played cards out a bit so they don't stack exactly. */
   function nextPlayPosition() {
     const n = view.table.length % 6
     return { x: 0.2 + n * 0.12, y: 0.55 }
   }
 
-  // --- Dragging table cards with Pointer Events (mouse + touch + pen) ---
-  function onCardPointerDown(e: PointerEvent, id: CardId, x: number, y: number) {
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-    setDrag({ id, x, y, moved: false, startX: e.clientX, startY: e.clientY })
-  }
-  function onCardPointerMove(e: PointerEvent) {
-    if (!drag || !tableRef.current) return
-    const far = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > DRAG_THRESHOLD
-    if (!drag.moved && !far) return
-    const pos = pointerToTablePosition(e.clientX, e.clientY, tableRef.current.getBoundingClientRect())
-    setDrag({ ...drag, ...pos, moved: true })
-  }
-  function onCardPointerUp(id: CardId) {
-    if (drag?.moved) send({ type: 'move', cardId: id, x: drag.x, y: drag.y })
-    else toggle('table', id)
-    setDrag(null)
+  /** dnd-kit reports a drop; see dnd.ts for what each drop means. */
+  function onDragEnd(event: DragEndEvent) {
+    if (!tableRef.current) return
+    const handIds = view.hand.map((c) => c.id)
+    const result = readDrop(event, tableRef.current.getBoundingClientRect(), handIds)
+    const action = result && dropAction(result.source, result.drop)
+    if (!action) return
+    if (action.type === 'move') {
+      // Otherwise the card would jump back until the server answers.
+      setDropped({ id: action.cardId, x: action.x, y: action.y, version: view.version })
+    }
+    send(action)
   }
 
   const discardTop = view.discard.at(-1)
 
   return (
-    <div className="game" onPointerOver={onPointerOver} onPointerLeave={onPointerLeave}>
-      <ZoomPreview zoom={zoom} />
-      <header className="players">
-        <button onClick={onLeave} className="leave">
-          ← Salir
-        </button>
-        <ul>
-          {view.players.map((p) => (
-            <li
-              key={p.id}
-              className={['player', p.id === view.me ? 'me' : '', p.connected ? '' : 'offline']
-                .filter(Boolean)
-                .join(' ')}
-            >
-              <span className="player-name">{p.name}</span>
-              <span className="player-count">{p.handCount} cartas</span>
-            </li>
-          ))}
-        </ul>
-      </header>
-
-      <div className="board">
-        <div className="table-wrap">
-        <section aria-label="Mesa" className="table" ref={tableRef}>
-          {view.table.map((c) => {
-            const pos = drag?.id === c.id && drag.moved ? drag : c
-            return (
-              // A div with role="button" rather than a <button>: it also hosts
-              // pointer-drag handlers, and buttons have quirky pointer/drag
-              // behavior across browsers. Keyboard support is added by hand.
-              <div
-                key={c.id}
-                role="button"
-                tabIndex={0}
-                aria-label={c.kind ? CARD_LABELS[c.kind] : 'Carta boca abajo'}
-                aria-pressed={sel?.zone === 'table' && sel.id === c.id}
-                data-zoom-kind={c.faceUp ? c.kind : undefined}
-                className={`table-card${drag?.id === c.id && drag.moved ? ' dragging' : ''}`}
-                style={{ left: `${pos.x * 100}%`, top: `${pos.y * 100}%` }}
-                onPointerDown={(e) => onCardPointerDown(e, c.id, c.x, c.y)}
-                onPointerMove={onCardPointerMove}
-                onPointerUp={() => onCardPointerUp(c.id)}
-                onPointerCancel={() => setDrag(null)}
-                onDoubleClick={() => send({ type: 'flip', cardId: c.id })}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    toggle('table', c.id)
-                  }
-                }}
-              >
-                <Card
-                  kind={c.kind}
-                  faceUp={c.faceUp}
-                  rotated={c.rotated}
-                  selected={sel?.zone === 'table' && sel.id === c.id}
-                />
-              </div>
-            )
-          })}
-        </section>
-        {/* Floats over the bottom of the table so selecting a card never
-            shifts the layout. */}
-        {sel && selectedCard && (
-          <ActionBar
-            selection={sel}
-            label={selectedCard.kind ? CARD_LABELS[selectedCard.kind] : 'Carta boca abajo'}
-            act={act}
+    <DragDropProvider
+      sensors={sensors}
+      plugins={plugins}
+      onDragStart={() => setSelected(null)} // the action bar would cover the table
+      onDragEnd={onDragEnd}
+    >
+      <div className="game" onPointerOver={onPointerOver} onPointerLeave={onPointerLeave}>
+        {view.deckSearch ? (
+          <SearchDialog
+            key="deck"
+            pile="deck"
+            cards={view.deckSearch}
+            send={send}
+            onClose={() => send({ type: 'searchDeck', open: false })}
+          >
+            {zoomPreview}
+          </SearchDialog>
+        ) : searchingDiscard ? (
+          <SearchDialog
+            key="discard"
+            pile="discard"
+            cards={view.discard}
+            send={send}
             playAt={nextPlayPosition()}
-          />
+            onClose={() => setSearchingDiscard(false)}
+          >
+            {zoomPreview}
+          </SearchDialog>
+        ) : (
+          zoomPreview
         )}
+        {menu && (
+          <PileMenu x={menu.x} y={menu.y} onSearch={() => search(menu.pile)} onClose={closeMenu} />
+        )}
+        <header className="players">
+          <button onClick={onLeave} className="leave">
+            ← Salir
+          </button>
+          <ul>
+            {view.players.map((p) => (
+              <li
+                key={p.id}
+                className={['player', p.id === view.me ? 'me' : '', p.connected ? '' : 'offline']
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                <span className="player-name">{p.name}</span>
+                <span className="player-count">{p.handCount} cartas</span>
+                {p.searchingDeck && <span className="player-searching">buscando en el mazo</span>}
+              </li>
+            ))}
+          </ul>
+        </header>
+
+        <div className="board">
+          <div className="table-wrap">
+          <Table
+            ref={tableRef}
+            cards={view.table}
+            dropped={dropped?.version === view.version ? dropped : null}
+            selectedId={sel?.zone === 'table' ? sel.id : undefined}
+            onSelect={(id) => toggle('table', id)}
+            onFlip={(id) => send({ type: 'flip', cardId: id })}
+          />
+          {/* Floats over the bottom of the table so selecting a card never
+              shifts the layout. */}
+          {sel && selectedCard && (
+            <ActionBar
+              selection={sel}
+              label={selectedCard.kind ? CARD_LABELS[selectedCard.kind] : 'Carta boca abajo'}
+              act={act}
+              playAt={nextPlayPosition()}
+            />
+          )}
+          </div>
+
+          <aside className="piles">
+            <Pile
+              name="Mazo"
+              count={view.deckCount}
+              top={view.deckCount > 0 ? 'back' : undefined}
+              next={view.deckCount > 1 ? 'back' : undefined}
+              source={view.deckCount > 0 ? { from: 'deck' } : null}
+              onClick={() => send({ type: 'draw', count: 1 })}
+              onContextMenu={(e) => openMenu(e, 'deck')}
+              disabled={view.deckCount === 0}
+              title="Robar una carta (clic derecho: más opciones)"
+            />
+            <Pile
+              name="Descarte"
+              count={view.discard.length}
+              top={discardTop?.kind}
+              next={view.discard.at(-2)?.kind}
+              source={discardTop ? { from: 'discard', cardId: discardTop.id } : null}
+              onClick={() => setSearchingDiscard(true)}
+              onContextMenu={(e) => openMenu(e, 'discard')}
+              title="Ver el descarte (clic derecho: más opciones)"
+            />
+
+            <div className="deck-controls">
+              <button onClick={() => send({ type: 'shuffle' })}>Barajar</button>
+              <CountAction
+                label="Cartas a robar"
+                action="Robar"
+                initial={1}
+                max={Math.max(1, view.deckCount)}
+                disabled={view.deckCount === 0}
+                onSubmit={(count) => send({ type: 'draw', count })}
+              />
+              <CountAction
+                label="Cartas por jugador"
+                action="Repartir"
+                initial={3}
+                disabled={view.deckCount === 0}
+                onSubmit={(count) => send({ type: 'deal', count })}
+              />
+              <p className="hint">Alt + pasar el mouse: ampliar carta</p>
+              <button
+                className="danger"
+                onClick={() => confirm('¿Juntar todas las cartas y barajar?') && send({ type: 'reset' })}
+              >
+                Reiniciar
+              </button>
+            </div>
+          </aside>
         </div>
 
-        <aside className="piles">
-          <button
-            className="pile"
-            aria-label={`Mazo (${view.deckCount})`}
-            onClick={() => send({ type: 'draw', count: 1 })}
-            disabled={view.deckCount === 0}
-            title="Robar una carta"
-          >
-            {view.deckCount > 0 ? <Card faceUp={false} decorative /> : <div className="pile-empty" />}
-            <span className="pile-label">Mazo ({view.deckCount})</span>
-          </button>
-
-          <button
-            className="pile"
-            aria-label={`Descarte (${view.discard.length})`}
-            onClick={() => setShowDiscard((v) => !v)}
-            title="Ver el descarte"
-          >
-            {discardTop ? <Card kind={discardTop.kind} faceUp decorative /> : <div className="pile-empty" />}
-            <span className="pile-label">Descarte ({view.discard.length})</span>
-          </button>
-
-          <div className="deck-controls">
-            <button onClick={() => send({ type: 'shuffle' })}>Barajar</button>
-            <CountAction
-              label="Cartas a robar"
-              action="Robar"
-              initial={1}
-              max={Math.max(1, view.deckCount)}
-              disabled={view.deckCount === 0}
-              onSubmit={(count) => send({ type: 'draw', count })}
-            />
-            <CountAction
-              label="Cartas por jugador"
-              action="Repartir"
-              initial={3}
-              disabled={view.deckCount === 0}
-              onSubmit={(count) => send({ type: 'deal', count })}
-            />
-            <p className="hint">Alt + pasar el mouse: ampliar carta</p>
-            <button
-              className="danger"
-              onClick={() => confirm('¿Juntar todas las cartas y barajar?') && send({ type: 'reset' })}
-            >
-              Reiniciar
-            </button>
-          </div>
-        </aside>
+        <Hand
+          cards={view.hand}
+          selectedId={sel?.zone === 'hand' ? sel.id : undefined}
+          onSelect={(id) => toggle('hand', id)}
+        />
       </div>
-
-      {showDiscard && view.discard.length > 0 && (
-        <section aria-label="Pila de descarte" className="discard-viewer">
-          <CardRow cards={view.discard} zone="discard" selected={sel} onSelect={toggle} />
-        </section>
-      )}
-
-      <section aria-label="Mi mano" className="hand">
-        <CardRow cards={view.hand} zone="hand" selected={sel} onSelect={toggle} />
-      </section>
-    </div>
-  )
-}
-
-function CardRow(props: {
-  cards: VisibleCard[]
-  zone: 'hand' | 'discard'
-  selected: Selection
-  onSelect: (zone: 'hand' | 'discard', id: CardId) => void
-}) {
-  return (
-    <ul className="card-row">
-      {props.cards.map((c) => (
-        <li key={c.id}>
-          <button
-            className="card-button"
-            aria-pressed={props.selected?.zone === props.zone && props.selected.id === c.id}
-            onClick={() => props.onSelect(props.zone, c.id)}
-          >
-            <Card
-              kind={c.kind}
-              faceUp
-              selected={props.selected?.zone === props.zone && props.selected.id === c.id}
-            />
-          </button>
-        </li>
-      ))}
-    </ul>
+    </DragDropProvider>
   )
 }
 
@@ -264,9 +260,6 @@ function ActionBar(props: {
           <button onClick={() => act({ type: 'discard', cardId })}>Descartar</button>
         </>
       )}
-      {selection.zone === 'discard' && (
-        <button onClick={() => act({ type: 'takeToHand', cardId })}>A mi mano</button>
-      )}
       <button onClick={() => act({ type: 'returnToDeck', cardId, position: 'top' })}>
         Arriba del mazo
       </button>
@@ -280,19 +273,5 @@ function ActionBar(props: {
 function findSelected(view: PlayerView, s: Selection) {
   if (!s) return null
   if (s.zone === 'hand') return view.hand.find((c) => c.id === s.id) ?? null
-  if (s.zone === 'discard') return view.discard.find((c) => c.id === s.id) ?? null
   return view.table.find((c) => c.id === s.id) ?? null
-}
-
-/** Screen pixels → normalized (0..1) table coordinates, clamped to the table. */
-export function pointerToTablePosition(
-  clientX: number,
-  clientY: number,
-  rect: { left: number; top: number; width: number; height: number },
-) {
-  const clamp = (n: number) => Math.min(1, Math.max(0, n))
-  return {
-    x: clamp((clientX - rect.left) / rect.width),
-    y: clamp((clientY - rect.top) / rect.height),
-  }
 }

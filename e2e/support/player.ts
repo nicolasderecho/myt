@@ -5,7 +5,29 @@
  * Each Player gets its own BrowserContext = its own localStorage = its own
  * identity, exactly like two different people on two devices.
  */
-import { expect, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
+import { expect, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from '@playwright/test'
+
+export interface Point {
+  x: number
+  y: number
+}
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error(`not visible: ${locator}`)
+  return box
+}
+
+export async function centerOf(locator: Locator): Promise<Point> {
+  const box = await boxOf(locator)
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+/** Like centerOf, but ignores a label under the card (the piles have one). */
+async function cardCenterOf(locator: Locator): Promise<Point> {
+  const box = await boxOf(locator)
+  return { x: box.x + box.width / 2, y: box.y + (box.width * 977) / 677 / 2 }
+}
 
 export class Player {
   readonly name: string
@@ -111,6 +133,112 @@ export class Player {
   /** The large Alt+hover preview, if shown. */
   get zoomPreview() {
     return this.page.getByRole('img', { name: /\(ampliada\)$/ })
+  }
+
+  /** Right-click a pile → "Buscar". */
+  async search(pile: Locator) {
+    await pile.click({ button: 'right' })
+    await this.page.getByRole('menuitem', { name: 'Buscar' }).click()
+    await expect(this.searchDialog).toBeVisible()
+  }
+
+  get searchDialog() {
+    return this.page.getByRole('dialog')
+  }
+
+  get searchCards() {
+    return this.searchDialog.getByRole('listitem').getByRole('button')
+  }
+
+  /** Selects a card by name in the open search dialog and clicks an action. */
+  async searchAction(card: string, action: string) {
+    await this.searchDialog.getByRole('button', { name: card }).first().click()
+    await this.searchDialog.getByRole('button', { name: action }).click()
+  }
+
+  // ---------- Dragging ----------
+  /** Card names in my hand, in order. */
+  handNames() {
+    return this.hand.getByRole('img').evaluateAll((imgs) => imgs.map((i) => i.getAttribute('alt')))
+  }
+
+  /** Search the deck and take these cards, so a test knows its hand. */
+  async takeFromDeck(...names: string[]) {
+    await this.search(this.deck)
+    for (const [i, name] of names.entries()) {
+      await this.searchAction(name, 'A mi mano')
+      await expect(this.hand).toHaveCount(i + 1)
+    }
+    await this.searchDialog.getByRole('button', { name: 'Cerrar' }).click()
+    await expect(this.searchDialog).toHaveCount(0)
+  }
+
+  /** A screen position on my table, from normalized (0..1) coordinates. */
+  async tablePoint(x: number, y: number): Promise<Point> {
+    const box = await boxOf(this.table)
+    return { x: box.x + box.width * x, y: box.y + box.height * y }
+  }
+
+  /** Where a card's center is on my table, normalized (0..1). */
+  async tablePosition(card: Locator): Promise<Point> {
+    const [t, c] = [await boxOf(this.table), await boxOf(card)]
+    return { x: (c.x + c.width / 2 - t.x) / t.width, y: (c.y + c.height / 2 - t.y) / t.height }
+  }
+
+  /** Drags a card by its center: with the mouse, or a finger on mobile. */
+  async drag(from: Locator, to: Point, { holdMs = 350 } = {}) {
+    const drag = await this.startDrag(from, to, { holdMs })
+    await drag.drop()
+  }
+
+  /** Like drag(), but leaves the card in the air until drop(). */
+  async startDrag(from: Locator, to: Point, { holdMs = 350 } = {}) {
+    const start = await cardCenterOf(from)
+    const pointer = await this.pointer()
+    await pointer.down(start)
+    // On touch, hand cards need a short press first (a swipe scrolls the hand).
+    // A real wait is part of the gesture here, not a way to sync with the app.
+    if (pointer.touch) await this.page.waitForTimeout(holdMs)
+    let at = start
+    const moveTo = async (end: Point) => {
+      const steps = 12
+      const begin = at
+      for (let i = 1; i <= steps; i++) {
+        await pointer.move({
+          x: begin.x + ((end.x - begin.x) * i) / steps,
+          y: begin.y + ((end.y - begin.y) * i) / steps,
+        })
+      }
+      at = end
+    }
+    await moveTo(to)
+    return { moveTo, drop: () => pointer.up() }
+  }
+
+  /** One API over mouse and touch. Playwright has no touch drag, so use CDP. */
+  private async pointer() {
+    const { mouse } = this.page
+    const touch = await this.page.evaluate<boolean>('navigator.maxTouchPoints > 0')
+    if (!touch) {
+      return {
+        touch,
+        down: async (p: Point) => {
+          await mouse.move(p.x, p.y)
+          await mouse.down()
+        },
+        move: (p: Point) => mouse.move(p.x, p.y),
+        up: () => mouse.up(),
+      }
+    }
+    const cdp = await this.context.newCDPSession(this.page)
+    const dispatch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Point[]) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+    return {
+      touch,
+      down: async (p: Point) => void (await dispatch('touchStart', [p])),
+      move: async (p: Point) => void (await dispatch('touchMove', [p])),
+      up: async () => void (await dispatch('touchEnd', [])),
+    }
   }
 
   async close() {

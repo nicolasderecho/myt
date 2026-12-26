@@ -45,4 +45,20 @@ describe('parseClientMessage — validates untrusted input from the network', ()
     const tooLong = JSON.stringify({ type: 'action', action: { type: 'rename', name: 'x'.repeat(40) } })
     expect(parseClientMessage(tooLong).ok).toBe(false)
   })
+
+  it('accepts searchDeck only with an explicit open flag', () => {
+    const msg = (action: object) => JSON.stringify({ type: 'action', action })
+    expect(parseClientMessage(msg({ type: 'searchDeck', open: true })).ok).toBe(true)
+    expect(parseClientMessage(msg({ type: 'searchDeck' })).ok).toBe(false)
+  })
+
+  it.each([
+    [{ type: 'playFromDeck', x: 0.5, y: 0.5 }, true],
+    [{ type: 'playFromDeck', x: 1.5, y: 0.5 }, false],
+    [{ type: 'moveInHand', cardId: 'c1', index: 0 }, true],
+    [{ type: 'moveInHand', cardId: 'c1', index: -1 }, false],
+    [{ type: 'moveInHand', cardId: 'c1', index: 0.5 }, false],
+  ])('validates drag actions: %j → %s', (action, ok) => {
+    expect(parseClientMessage(JSON.stringify({ type: 'action', action })).ok).toBe(ok)
+  })
 })

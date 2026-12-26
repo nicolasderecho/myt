@@ -7,7 +7,7 @@
  * the deck order, because that data never reaches their browser.
  */
 import type { CardKind } from './cards'
-import type { CardId, GameState, PlayerId } from './game'
+import { isSearchingDeck, type CardId, type GameState, type PlayerId } from './game'
 
 export interface VisibleCard {
   id: CardId
@@ -29,6 +29,8 @@ export interface PlayerSummary {
   name: string
   connected: boolean
   handCount: number
+  /** Public on purpose: at a real table everyone sees you go through the deck. */
+  searchingDeck?: boolean
 }
 
 export interface PlayerView {
@@ -37,6 +39,8 @@ export interface PlayerView {
   players: PlayerSummary[]
   hand: VisibleCard[]
   deckCount: number
+  /** The deck's cards in draw order (next one first). Present only while I am searching the deck. */
+  deckSearch?: VisibleCard[]
   discard: VisibleCard[]
   table: TableCardView[]
 }
@@ -49,6 +53,8 @@ export function viewFor(s: GameState, me: PlayerId): PlayerView {
     players: s.players.map((p) => ({ ...p, handCount: s.hands[p.id]?.length ?? 0 })),
     hand: (s.hands[me] ?? []).map(reveal),
     deckCount: s.deck.length,
+    // The top of the deck is the END of the array, so reverse it to get draw order.
+    ...(isSearchingDeck(s, me) && { deckSearch: s.deck.map(reveal).reverse() }),
     discard: s.discard.map(reveal),
     table: s.table.map((c) => (c.faceUp ? { ...c, kind: s.cards[c.id] } : { ...c })),
   }

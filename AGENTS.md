@@ -3,6 +3,12 @@
 Guidance for AI coding assistants (and humans) working in this repo. Read
 `README.md` for what the project is and `docs/architecture.md` for how and why.
 
+## Start here (new session)
+- What's built: `README.md` → "What you can do". Why it's built that way: `docs/architecture.md`.
+- Gotchas (the Cloudflare `cf` CLI replaced Wrangler, TS 7 rules, Vite lock), how to
+  screenshot the UI, known limitations: **`docs/dev-notes.md`**. Read it before
+  touching tooling or config.
+
 ## Project in one paragraph
 A browser virtual tabletop for the MyT card game (40 cards, 20 kinds; art in
 `cartas/`). React + Vite client; Cloudflare Worker + Durable Objects server
@@ -41,6 +47,15 @@ sandbox: it enforces physical card consistency, not the game's rules.
   `public/cards/*.webp`. Do not serve or commit-reference `cartas MyT V3.jpg`
   (25 MB contact sheet).
 
+## Working with the owner
+- Explain in English; the owner may ask "how/why was X done". Answer from the code and docs.
+- **Commit only when asked.** When splitting work into several commits, make
+  each commit pass the full test suite on its own.
+- After visual changes, verify with screenshots (recipe in `docs/dev-notes.md`)
+  and say plainly what was and wasn't checked.
+- When a session learns a new gotcha, add it to `docs/dev-notes.md`; when a
+  design decision is made, add it to `docs/architecture.md`.
+
 ## Conventions
 - Code, identifiers and comments in **English**; **UI text in Spanish** (the
   cards are in Spanish). Card kind ids are the Spanish file names
@@ -56,9 +71,9 @@ Cloudflare account. Local DO state persists in `.cloudflare/` (gitignored).
 Delete it to wipe all rooms.
 
 ## Roadmap / ideas (not done yet)
+- First deploy to Cloudflare (owner hasn't created the account yet; app is local-only).
 - Settings screen to change the player name (`saveName` in `src/app/identity.ts`
   and the `rename` action already exist).
-- Integration tests for `worker/` with `@cloudflare/vitest-plugin`; touch-drag E2E.
-- Drag cards from hand straight onto the table; long-press zoom on phones
-  (desktop has Alt+hover).
+- Integration tests for `worker/` with `@cloudflare/vitest-plugin`.
+- Long-press zoom on phones (desktop has Alt+hover).
 - Optional rules helpers (action points, effects) layered on `applyAction`.

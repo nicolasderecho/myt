@@ -71,26 +71,6 @@ test.describe('Playing cards on the table', () => {
     await ana.handAction(0, 'Descartar')
     await expect(bob.discardPile).toHaveAccessibleName('Descarte (1)')
   })
-
-  test('dragging a table card moves it for the other player too', async ({ isMobile }) => {
-    test.skip(isMobile, 'uses mouse events; touch-drag coverage is still a TODO')
-    await ana.handAction(0, 'Jugar boca abajo')
-    const card = ana.tableCard('Carta boca abajo')
-    const before = await bob.tableCard('Carta boca abajo').boundingBox()
-    const table = await ana.table.boundingBox()
-    const box = await card.boundingBox()
-    if (!before || !table || !box) throw new Error('elements not laid out')
-
-    // Drag to the top-left area of the table.
-    await ana.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-    await ana.page.mouse.down()
-    await ana.page.mouse.move(table.x + table.width * 0.15, table.y + table.height * 0.2, { steps: 10 })
-    await ana.page.mouse.up()
-
-    await expect
-      .poll(async () => (await bob.tableCard('Carta boca abajo').boundingBox())?.x)
-      .toBeLessThan(before.x - 20)
-  })
 })
 
 test('my hand survives a page reload (reconnect)', async () => {

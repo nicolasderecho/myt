@@ -34,7 +34,8 @@ cards. Card ids are randomly assigned at game creation, so an id doesn't
 reveal the card.
 
 *Known limitation:* ids are stable for the whole game, so once a card has been
-seen face up, it can be recognized later by its id when face down. Fine among
+seen face up, it can be recognized later by its id when face down (in DevTools; the UI
+doesn't show it). Searching the deck reveals many ids at once. Fine among
 friends. The fix would be re-assigning ids when a card enters a hidden zone.
 
 ### 2. Functional core, imperative shell
@@ -69,7 +70,7 @@ pixels, so a phone and a 4K monitor show the same layout.
 `left/top`, flipping uses a CSS 3D `rotateY` with `backface-visibility`, and
 dragging uses Pointer Events (mouse, touch and pen with one API). It's cheap,
 accessible (real buttons, alt text, so Testing Library can query it), and
-works on low-end devices.
+works on low-end devices. (Dragging was later moved to dnd-kit, see §14.)
 
 ### 8. Durable Objects with WebSocket Hibernation
 A Durable Object is a single-threaded, named instance: all players of a room
@@ -104,6 +105,40 @@ swallows the keyup. The preview loads a separate 800 px image
 The source art includes a black print bleed. `scripts/optimize-cards.mjs`
 crops it (a fixed proportion, identical for every card), so the on-screen ratio is
 677:977 (`--card-ratio`).
+
+### 13. Searching the deck is server state
+The discard pile is public, so searching it only opens a dialog. The deck is
+secret, so the client has to ask: `searchDeck {open: true}` sets
+`searchingDeck` on the player, and from then on `viewFor()` includes
+`deckSearch` for that player only. The dialog is shown *because* `deckSearch` is in
+the view, so it stays live and needs no extra message type. Closing it (or
+disconnecting) clears the flag. Consequences worth knowing:
+- `deckSearch` is in **draw order** (next card first), like fanning out a real
+  deck. So the searcher learns the upcoming draws. The app doesn't reshuffle
+  afterwards: players press "Barajar" if their game calls for it.
+- `takeCard()` accepts deck cards only from a player who is searching.
+  Otherwise a client could pull hidden cards by guessing ids.
+- The flag is public (`PlayerSummary.searchingDeck`): like at a real table,
+  everyone sees who is going through the deck.
+
+The dialog is a native `<dialog>`. It lives in the browser's *top layer*, above any
+`z-index`, so the zoom preview is rendered inside it while it is open.
+
+### 14. Drag and drop with dnd-kit
+Finding where a card lands is easy by hand, but a sortable hand (cards sliding aside,
+auto-scroll, swipe vs. drag on touch, keyboard) is not, so we use
+`@dnd-kit/react` for every drag instead of keeping two systems. It adds about
+40 KB gzipped. `@dnd-kit/core` is the older, no longer released generation.
+- **Gesture → meaning is a pure function.** `dropAction()` in `src/app/dnd.ts` maps
+  "what was dragged, where it landed" to an action. It is unit-tested; the
+  gestures are covered in `e2e/drag.spec.ts`.
+- **Cards keep the side they show**: deck → face down, discard and hand → face up.
+- **`playFromDeck` has no card id.** The client doesn't know the top card, so
+  the server picks it, and it stays secret until someone flips it.
+- **`moveInHand {cardId, index}`** sends one move, not the whole new order, so it
+  can't conflict with a card dealt to me at the same moment.
+- **`dropped` in `GameTable`** shows a moved table card in its new place until the
+  next view arrives; otherwise it would jump back for one round trip.
 
 ## Testing strategy
 

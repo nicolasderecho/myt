@@ -279,3 +279,129 @@ describe('applyAction', () => {
     expect(s.version).toBe(v + 1)
   })
 })
+
+describe('searching the deck', () => {
+  const rng = createRng(77)
+  let s: GameState
+
+  beforeEach(() => {
+    s = createGame(rng)
+    s = act(s, 'ana', { type: 'join', name: 'Ana' }, rng)
+    s = act(s, 'bob', { type: 'join', name: 'Bob' }, rng)
+  })
+
+  const search = (who: string, open = true) => act(s, who, { type: 'searchDeck', open }, rng)
+  const isSearching = (who: string) => !!s.players.find((p) => p.id === who)?.searchingDeck
+
+  it('marks only the actor as searching, until they close the search', () => {
+    s = search('ana')
+    expect(isSearching('ana')).toBe(true)
+    expect(isSearching('bob')).toBe(false)
+    s = search('ana', false)
+    expect(isSearching('ana')).toBe(false)
+  })
+
+  it('ends the search when the player disconnects', () => {
+    s = act(search('ana'), 'ana', { type: 'leave' }, rng)
+    expect(isSearching('ana')).toBe(false)
+  })
+
+  it('lets the searcher take any card from the deck into their hand', () => {
+    s = search('ana')
+    const cardId = s.deck[17]
+    s = act(s, 'ana', { type: 'takeToHand', cardId }, rng)
+    expect(s.hands.ana).toEqual([cardId])
+    expect(s.deck).not.toContain(cardId)
+    expect(new Set(allCardIds(s)).size).toBe(40)
+    expect(allCardIds(s)).toHaveLength(40)
+  })
+
+  it('lets the searcher discard a deck card or move it to the top/bottom', () => {
+    s = search('ana')
+    const [, a, b, c] = s.deck
+    s = act(s, 'ana', { type: 'discard', cardId: a }, rng)
+    s = act(s, 'ana', { type: 'returnToDeck', cardId: b, position: 'top' }, rng)
+    s = act(s, 'ana', { type: 'returnToDeck', cardId: c, position: 'bottom' }, rng)
+    expect(s.discard).toEqual([a])
+    expect(s.deck.at(-1)).toBe(b)
+    expect(s.deck[0]).toBe(c)
+    expect(s.deck).toHaveLength(39)
+  })
+
+  it.each([
+    { type: 'takeToHand' },
+    { type: 'discard' },
+    { type: 'returnToDeck', position: 'top' },
+  ] as const)('does not let anyone else $type a deck card', (action) => {
+    s = search('ana')
+    const result = applyAction(s, 'bob', { ...action, cardId: s.deck[5] }, rng)
+    expect(result.ok).toBe(false)
+  })
+})
+
+describe('dragging cards', () => {
+  const rng = createRng(31)
+  const at = { x: 0.3, y: 0.6 }
+  let s: GameState
+
+  beforeEach(() => {
+    s = createGame(rng)
+    s = act(s, 'ana', { type: 'join', name: 'Ana' }, rng)
+    s = act(s, 'bob', { type: 'join', name: 'Bob' }, rng)
+  })
+
+  describe('from the discard pile to the table', () => {
+    it('puts the card where it was dropped, for any player', () => {
+      s = act(s, 'ana', { type: 'draw', count: 1 }, rng)
+      const [cardId] = s.hands.ana
+      s = act(s, 'ana', { type: 'discard', cardId }, rng)
+      s = act(s, 'bob', { type: 'play', cardId, ...at, faceUp: true }, rng)
+      expect(s.discard).toEqual([])
+      expect(s.table).toEqual([{ id: cardId, ...at, faceUp: true, rotated: false }])
+    })
+
+    it("still cannot play a card from another player's hand or from the deck", () => {
+      s = act(s, 'ana', { type: 'draw', count: 1 }, rng)
+      for (const cardId of [s.hands.ana[0], s.deck[0]]) {
+        const result = applyAction(s, 'bob', { type: 'play', cardId, ...at, faceUp: true }, rng)
+        expect(result.ok).toBe(false)
+      }
+    })
+  })
+
+  describe('from the deck to the table', () => {
+    it('plays the top card, face down', () => {
+      const top = s.deck.at(-1)!
+      s = act(s, 'ana', { type: 'playFromDeck', ...at }, rng)
+      expect(s.table).toEqual([{ id: top, ...at, faceUp: false, rotated: false }])
+      expect(s.deck).toHaveLength(39)
+      expect(s.deck).not.toContain(top)
+    })
+
+    it('fails when the deck is empty', () => {
+      s = act(s, 'ana', { type: 'draw', count: 40 }, rng)
+      expect(applyAction(s, 'ana', { type: 'playFromDeck', ...at }, rng).ok).toBe(false)
+    })
+  })
+
+  describe('within my hand', () => {
+    let a: string, b: string, c: string
+    beforeEach(() => {
+      s = act(s, 'ana', { type: 'draw', count: 3 }, rng)
+      ;[a, b, c] = s.hands.ana
+    })
+
+    it('moves a card to a new position, forwards or backwards', () => {
+      expect(act(s, 'ana', { type: 'moveInHand', cardId: a, index: 2 }, rng).hands.ana).toEqual([b, c, a])
+      expect(act(s, 'ana', { type: 'moveInHand', cardId: c, index: 0 }, rng).hands.ana).toEqual([c, a, b])
+    })
+
+    it('puts the card last when the position is past the end', () => {
+      expect(act(s, 'ana', { type: 'moveInHand', cardId: a, index: 30 }, rng).hands.ana).toEqual([b, c, a])
+    })
+
+    it("cannot reorder another player's hand", () => {
+      expect(applyAction(s, 'bob', { type: 'moveInHand', cardId: a, index: 2 }, rng).ok).toBe(false)
+    })
+  })
+})
