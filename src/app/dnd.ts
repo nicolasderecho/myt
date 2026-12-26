@@ -14,7 +14,8 @@ export const TABLE_ID = 'table'
 
 /** What is being dragged. Attached to each draggable as its `data`. */
 export type DragSource =
-  | { from: 'table' | 'hand' | 'discard'; cardId: CardId }
+  | { from: 'table' | 'discard'; cardId: CardId }
+  | { from: 'hand'; cardId: CardId; faceUp: boolean }
   | { from: 'deck' } // the client doesn't know which card is on top
 
 export interface Drop {
@@ -36,7 +37,7 @@ export function dropAction(source: DragSource, drop: Drop): ClientAction | null 
     case 'discard':
       return drop.onTable ? { type: 'play', cardId: source.cardId, ...drop.at, faceUp: true } : null
     case 'hand': {
-      if (drop.onTable) return { type: 'play', cardId: source.cardId, ...drop.at, faceUp: true }
+      if (drop.onTable) return { type: 'play', cardId: source.cardId, ...drop.at, faceUp: source.faceUp }
       const { hand } = drop
       if (!hand || hand.from === hand.to) return null
       return { type: 'moveInHand', cardId: source.cardId, index: hand.to }

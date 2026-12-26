@@ -20,10 +20,11 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   an open one; the list refreshes every few seconds.
 - **Deck**: click it to draw 1, or draw N with "Cartas a robar". Shuffle, deal N
   to every connected player ("Cartas por jugador"), and reset (gather and reshuffle all cards).
-- **Hand** (private): select a card to play it face up or face down, discard it, or
+- **Hand** (private): flip a card (double click, **F** or "Voltear") to drag it onto the
+  table face down, without anyone seeing it. Select a card to play it face up or face down, discard it, or
   put it on the top or bottom of the deck.
-- **Drag and drop**: drag from the deck (lands face down), the discard pile or your
-  hand (face up) onto the table; drag within your hand to reorder it. On touch,
+- **Drag and drop**: drag from the deck (lands face down), the discard pile (face up)
+  or your hand (on the side it shows) onto the table; drag within your hand to reorder it. On touch,
   press a hand card briefly before dragging (a swipe scrolls the hand).
 - **Table** (shared): drag cards, double-click to flip, select to flip, rotate
   90°, take into your hand, discard, or return to the deck. Keyboard: Tab to a card, Enter to select.

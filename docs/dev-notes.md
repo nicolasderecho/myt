@@ -51,6 +51,8 @@ Things learned the hard way. Read the relevant section when you hit the topic.
 - jsdom has no `<dialog>` `showModal()`/`close()`; `src/test/setup.ts` stubs them.
   Escape, backdrop and focus behavior need Playwright.
 
+- The deck is random in E2E. Call `takeFromDeck('Bomba')` before anything else draws:
+  most kinds have few copies, and the one you want may already be gone.
 - `Player.create(..., { lagMs })` simulates a slow connection. Locally the server
   answers in a few ms, which hides flicker; `e2e/optimistic.spec.ts` uses it.
 

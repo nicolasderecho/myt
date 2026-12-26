@@ -1,4 +1,4 @@
-/** My hand: select a card, drag it to reorder, or drag it onto the table. */
+/** My hand: select a card, flip it, drag it to reorder, or drag it onto the table. */
 import { useDragDropMonitor } from '@dnd-kit/react'
 import { isSortable, useSortable } from '@dnd-kit/react/sortable'
 import { useId, useState } from 'react'
@@ -11,10 +11,14 @@ import { handSensors, type DragSource } from './dnd'
 interface Props {
   cards: VisibleCard[]
   selectedId?: CardId
+  /** Cards I turned face down. They are played that way. */
+  faceDownIds: ReadonlySet<CardId>
   onSelect: (id: CardId) => void
+  onFlip: (id: CardId) => void
+  onHover: (id: CardId | null) => void
 }
 
-export function Hand({ cards, selectedId, onSelect }: Props) {
+export function Hand({ cards, selectedId, faceDownIds, onSelect, onFlip, onHover }: Props) {
   const helpId = useId()
   // While dragging, dnd-kit renumbers the cards itself, and afterwards takes our
   // index back only if `index` or `group` changed. A group named after the hand's
@@ -30,7 +34,10 @@ export function Hand({ cards, selectedId, onSelect }: Props) {
             index={i}
             group={group}
             selected={c.id === selectedId}
+            faceUp={!faceDownIds.has(c.id)}
             onSelect={onSelect}
+            onFlip={onFlip}
+            onHover={onHover}
             helpId={helpId}
           />
         ))}
@@ -49,17 +56,20 @@ function HandCard(props: {
   index: number
   group: string
   selected: boolean
+  faceUp: boolean
   onSelect: (id: CardId) => void
+  onFlip: (id: CardId) => void
+  onHover: (id: CardId | null) => void
   helpId: string
 }) {
-  const { card, index } = props
+  const { card, index, faceUp } = props
   const { ref, handleRef } = useSortable<DragSource>({
     id: `hand:${card.id}`,
     index,
     group: props.group,
     type: 'hand',
     accept: 'hand', // cards dragged from elsewhere don't push these aside
-    data: { from: 'hand', cardId: card.id },
+    data: { from: 'hand', cardId: card.id, faceUp },
     sensors: handSensors,
   })
 
@@ -69,7 +79,12 @@ function HandCard(props: {
         ref={handleRef}
         card={card}
         selected={props.selected}
+        faceUp={faceUp}
         onSelect={props.onSelect}
+        onDoubleClick={() => props.onFlip(card.id)}
+        onPointerEnter={() => props.onHover(card.id)}
+        onPointerLeave={() => props.onHover(null)}
+        data-card-id={card.id}
         aria-describedby={props.helpId}
       />
     </li>

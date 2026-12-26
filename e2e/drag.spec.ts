@@ -90,6 +90,25 @@ test.describe('from my hand', () => {
     await expect.poll(() => ana.handNames()).toEqual(['Bomba', 'Escudo'])
   })
 
+  test('hand → table: a card flipped in my hand lands face down, and nobody sees it', async () => {
+    await ana.hand.nth(1).click()
+    await ana.page.getByRole('button', { name: 'Voltear' }).click()
+    await expect.poll(() => ana.handNames()).toEqual(['Bomba', 'Carta boca abajo', 'Escudo'])
+
+    // Moving it within the hand keeps it face down.
+    await ana.drag(ana.hand.nth(1), await centerOf(ana.hand.nth(0)))
+    await expect.poll(() => ana.handNames()).toEqual(['Carta boca abajo', 'Bomba', 'Escudo'])
+
+    await ana.drag(ana.hand.nth(0), await ana.tablePoint(spot.x, spot.y))
+    await expectAt(bob, bob.tableCard('Carta boca abajo'), spot)
+    await expectAt(ana, ana.tableCard('Carta boca abajo'), spot)
+
+    // Until someone turns it over.
+    await bob.tableAction(bob.tableCard('Carta boca abajo'), 'Voltear')
+    await expect(ana.tableCard('Hielo')).toBeVisible()
+    await expect(bob.tableCard('Hielo')).toBeVisible()
+  })
+
   test('reordering keeps the new order after a reload', async () => {
     await ana.drag(ana.hand.nth(0), await centerOf(ana.hand.nth(2)))
     await expect.poll(() => ana.handNames()).toEqual(['Hielo', 'Escudo', 'Bomba'])
@@ -156,11 +175,12 @@ test.describe('focus after a drop', () => {
   test('goes to the dropped card, wherever it came from', async () => {
     const at = (x: number) => ana.tablePoint(x, 0.4)
 
+    // First, while they are surely in the deck: there is only one of each.
+    await ana.takeFromDeck('Bomba', 'Hielo')
     await ana.drag(ana.deck, await at(0.2))
     const fromDeck = ana.tableCard('Carta boca abajo')
     await expect(fromDeck).toBeFocused()
 
-    await ana.takeFromDeck('Bomba', 'Hielo')
     await ana.handAction(0, 'Descartar')
     await expect(ana.hand).toHaveCount(1)
     await ana.drag(ana.discardPile, await at(0.4))

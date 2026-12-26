@@ -39,6 +39,13 @@ export function GameTable({ view, send, onLeave }: Props) {
   const tableRef = useRef<HTMLElement>(null)
   const { zoom, onPointerOver, onPointerLeave } = useCardZoom()
 
+  // Which cards of my hand I turned face down. Only my screen needs to know: others
+  // see just how many cards I hold, and the server learns the side when I play one.
+  const [faceDownIds, setFaceDownIds] = useState<ReadonlySet<CardId>>(new Set())
+  const stillInHand = [...faceDownIds].filter((id) => view.hand.some((c) => c.id === id))
+  // Forget cards that left, or they would come back to my hand face down.
+  if (stillInHand.length < faceDownIds.size) setFaceDownIds(new Set(stillInHand))
+
   // Drop the selection if the card left the zone we selected it in.
   const selectedCard = findSelected(view, selected)
   const sel = selectedCard ? selected : null
@@ -51,12 +58,18 @@ export function GameTable({ view, send, onLeave }: Props) {
     setSelected(null)
   }
 
-  const flip = (cardId: CardId) => send({ type: 'flip', cardId })
+  const flipOnTable = (cardId: CardId) => send({ type: 'flip', cardId })
+  const flipInHand = (id: CardId) =>
+    setFaceDownIds((ids) => {
+      const next = new Set(ids)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
   const setHovered = useFlipKey({
-    tableIds: view.table.map((c) => c.id),
-    selectedId: sel?.zone === 'table' ? sel.id : undefined,
+    ids: [...view.table, ...view.hand].map((c) => c.id),
+    selectedId: sel?.id,
     disabled: !!view.deckSearch || searchingDiscard,
-    onFlip: flip,
+    onFlip: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
   })
 
   // --- Searching a pile (right click → "Buscar") ---
@@ -183,7 +196,7 @@ export function GameTable({ view, send, onLeave }: Props) {
             justDroppedId={dropped?.version === view.version ? dropped.id : undefined}
             selectedId={sel?.zone === 'table' ? sel.id : undefined}
             onSelect={(id) => toggle('table', id)}
-            onFlip={flip}
+            onFlip={flipOnTable}
             onHover={setHovered}
             focusId={toFocus && !toFocus.provisional ? toFocus.id : undefined}
             onFocused={() => setFocusNext(null)}
@@ -193,7 +206,15 @@ export function GameTable({ view, send, onLeave }: Props) {
           {sel && selectedCard && (
             <ActionBar
               selection={sel}
-              label={selectedCard.kind ? CARD_LABELS[selectedCard.kind] : 'Carta boca abajo'}
+              label={
+                  selectedCard.kind && !faceDownIds.has(sel.id)
+                    ? CARD_LABELS[selectedCard.kind]
+                    : 'Carta boca abajo'
+                }
+                onFlipInHand={() => {
+                  flipInHand(sel.id)
+                  setSelected(null)
+                }}
               act={act}
               playAt={nextPlayPosition()}
             />
@@ -241,7 +262,7 @@ export function GameTable({ view, send, onLeave }: Props) {
                 onSubmit={(count) => send({ type: 'deal', count })}
               />
               <p className="hint">Alt + pasar el mouse: ampliar carta</p>
-              <p className="hint">F: voltear carta de la mesa</p>
+              <p className="hint">F: voltear carta</p>
               <button
                 className="danger"
                 onClick={() => confirm('¿Juntar todas las cartas y barajar?') && send({ type: 'reset' })}
@@ -255,7 +276,10 @@ export function GameTable({ view, send, onLeave }: Props) {
         <Hand
           cards={view.hand}
           selectedId={sel?.zone === 'hand' ? sel.id : undefined}
+          faceDownIds={faceDownIds}
           onSelect={(id) => toggle('hand', id)}
+          onFlip={flipInHand}
+          onHover={setHovered}
         />
       </div>
     </DragDropProvider>
@@ -267,6 +291,7 @@ function ActionBar(props: {
   label: string
   act: (a: ClientAction) => void
   playAt: { x: number; y: number }
+  onFlipInHand: () => void
 }) {
   const { selection, act, playAt } = props
   const cardId = selection.id
@@ -275,6 +300,7 @@ function ActionBar(props: {
       <strong>{props.label}</strong>
       {selection.zone === 'hand' && (
         <>
+          <button onClick={props.onFlipInHand}>Voltear</button>
           <button onClick={() => act({ type: 'play', cardId, ...playAt, faceUp: true })}>
             Jugar boca arriba
           </button>

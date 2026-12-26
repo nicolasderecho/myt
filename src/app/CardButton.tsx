@@ -6,14 +6,15 @@ import { Card } from './Card'
 interface Props extends Omit<ComponentProps<'button'>, 'onSelect'> {
   card: VisibleCard
   selected: boolean
+  faceUp?: boolean
   onSelect: (id: CardId) => void
 }
 
-/** A face-up card that can be selected. */
-export function CardButton({ card, selected, onSelect, ...rest }: Props) {
+/** One of my cards, or one in a pile I'm searching, that can be selected. */
+export function CardButton({ card, selected, faceUp = true, onSelect, ...rest }: Props) {
   return (
     <button className="card-button" aria-pressed={selected} onClick={() => onSelect(card.id)} {...rest}>
-      <Card kind={card.kind} faceUp selected={selected} />
+      <Card kind={card.kind} faceUp={faceUp} selected={selected} />
     </button>
   )
 }

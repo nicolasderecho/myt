@@ -160,7 +160,8 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 /* Reserve room for one row of cards (+ hover lift) so an empty hand doesn't collapse. */
 .hand { min-height: calc(var(--hand-card-w) / (677 / 977) + 20px); padding-top: 12px; }
 .card-row { display: flex; gap: 6px; }
-.card-button { background: none; border: none; padding: 0; width: var(--hand-card-w); flex-shrink: 0; transition: transform 0.15s; }
+/* manipulation: a double tap flips the card instead of zooming the page. */
+.card-button { touch-action: manipulation; background: none; border: none; padding: 0; width: var(--hand-card-w); flex-shrink: 0; transition: transform 0.15s; }
 .card-button:hover, .card-button[aria-pressed='true'] { transform: translateY(-6px); }
 
 .action-bar {

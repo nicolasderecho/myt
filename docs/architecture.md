@@ -134,7 +134,10 @@ auto-scroll, swipe vs. drag on touch, keyboard) is not, so we use
 - **Gesture → meaning is a pure function.** `dropAction()` in `src/app/dnd.ts` maps
   "what was dragged, where it landed" to an action. It is unit-tested; the
   gestures are covered in `e2e/drag.spec.ts`.
-- **Cards keep the side they show**: deck → face down, discard and hand → face up.
+- **Cards keep the side they show**: deck → face down, discard → face up, hand → as I
+  turned it. Which hand cards are face down is local UI state in `GameTable`:
+  others only see my card count, so the server learns the side when I play the card.
+  A reload turns them face up again.
 - **`playFromDeck` has no card id.** The client doesn't know the top card, so
   the server picks it, and it stays secret until someone flips it.
 - **`moveInHand {cardId, index}`** sends one move, not the whole new order, so it

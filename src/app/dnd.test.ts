@@ -16,9 +16,14 @@ describe('dropAction: what a drop means', () => {
     expect(dropAction({ from: 'deck' }, onTable)).toEqual({ type: 'playFromDeck', ...at })
   })
 
-  it.each(['discard', 'hand'] as const)('plays a %s card face up', (from) => {
+  it('plays a discarded card face up', () => {
     const action = { type: 'play', cardId: 'c1', ...at, faceUp: true }
-    expect(dropAction({ from, cardId: 'c1' }, onTable)).toEqual(action)
+    expect(dropAction({ from: 'discard', cardId: 'c1' }, onTable)).toEqual(action)
+  })
+
+  it.each([true, false])('plays a hand card on the side it shows (face up: %s)', (faceUp) => {
+    const action = { type: 'play', cardId: 'c1', ...at, faceUp }
+    expect(dropAction({ from: 'hand', cardId: 'c1', faceUp }, onTable)).toEqual(action)
   })
 
   it('does nothing when a pile card is dropped off the table', () => {
@@ -27,7 +32,7 @@ describe('dropAction: what a drop means', () => {
   })
 
   it('reorders the hand only if the card changed position', () => {
-    const source = { from: 'hand', cardId: 'c1' } as const
+    const source = { from: 'hand', cardId: 'c1', faceUp: true } as const
     expect(dropAction(source, { ...elsewhere, hand: { from: 0, to: 2 } })).toEqual({
       type: 'moveInHand',
       cardId: 'c1',
@@ -37,7 +42,7 @@ describe('dropAction: what a drop means', () => {
   })
 
   it('playing on the table wins over positions crossed on the way', () => {
-    const action = dropAction({ from: 'hand', cardId: 'c1' }, { ...onTable, hand: { from: 0, to: 2 } })
+    const action = dropAction({ from: 'hand', cardId: 'c1', faceUp: true }, { ...onTable, hand: { from: 0, to: 2 } })
     expect(action).toMatchObject({ type: 'play' })
   })
 })
