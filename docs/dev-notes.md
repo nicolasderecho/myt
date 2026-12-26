@@ -47,10 +47,8 @@ Things learned the hard way. Read the relevant section when you hit the topic.
   with real touch events through CDP (Playwright has no touch-drag API).
 - Don't `pkill -f vite` inside a compound shell command. It can match and
   kill the shell running the command; run it on its own.
-
 - jsdom has no `<dialog>` `showModal()`/`close()`; `src/test/setup.ts` stubs them.
   Escape, backdrop and focus behavior need Playwright.
-
 - The deck is random in E2E. Call `takeFromDeck('Bomba')` before anything else draws:
   most kinds have few copies, and the one you want may already be gone.
 - `Player.create(..., { lagMs })` simulates a slow connection. Locally the server

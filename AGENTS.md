@@ -39,6 +39,8 @@ sandbox: it enforces physical card consistency, not the game's rules.
 - New client⇄server messages: add a Zod schema in `src/shared/protocol.ts`;
   never trust client input. Server-only actions (`join`, `leave`) must not be
   in `clientActionSchema`.
+- If you change what `play`, `playFromDeck`, `move` or `moveInHand` do, or add a new
+  drag, update `src/shared/predict.ts` and its tests too: it repeats that logic in the client.
 - Anything secret must be stripped in `viewFor()` (`src/shared/view.ts`), with
   a test proving it doesn't leak.
 - Components take dependencies via props (`send`, `api`) so they can be tested
@@ -79,4 +81,12 @@ Delete it to wipe all rooms.
   and the `rename` action already exist).
 - Integration tests for `worker/` with `@cloudflare/vitest-plugin`.
 - Long-press zoom on phones (desktop has Alt+hover).
+- Try dragging on a real phone, Firefox and Safari (only tested in Chromium).
+- Drag table cards back to the hand or onto the discard pile (today: buttons only).
+- iPhone: a way to open the pile menu (no `contextmenu` on long press in iOS Safari),
+  e.g. a "Buscar" button next to "Barajar".
+- "Ver las primeras N" in the deck menu, for the Intuición card (look at the top 3
+  and reorder them without seeing the rest of the deck).
+- Smaller ideas: "Cerrar y barajar" in the deck search; show the discard pile's top
+  card first (today the oldest is first).
 - Optional rules helpers (action points, effects) layered on `applyAction`.

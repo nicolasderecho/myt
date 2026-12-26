@@ -91,8 +91,13 @@ src/shared/           Pure game core, shared by server and client (no I/O). Most
   game.ts             GameState + applyAction() reducer
   view.ts             viewFor(): per-player projection that hides secret info
   protocol.ts         Zod schemas for client⇄server messages
+  predict.ts          Optimistic guess of my view after a drag (must match game.ts)
   lobby.ts, rng.ts, names.ts
 src/app/              React client (pages, components, hooks)
+  GameTable.tsx       The game screen; composes Table, Hand, Pile, PileMenu, SearchDialog
+  dnd.ts              Drag and drop: dnd-kit setup + dropAction() (what a drop means)
+  useRoom.ts          WebSocket; roomState.ts holds server view + unanswered actions
+  useCardZoom.ts, useFlipKey.ts   Alt zoom and the F key
 worker/               Cloudflare Worker: HTTP router + GameRoom & Lobby Durable Objects
 e2e/                  Playwright end-to-end specs (+ support/ page objects)
 docs/architecture.md  How it works and why (design decisions)
