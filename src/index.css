@@ -78,6 +78,8 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
   padding: 8px;
 }
 .players { display: flex; align-items: center; gap: 12px; overflow-x: auto; }
+/* On one line always: if it wrapped, the table would move under a card being dragged. */
+.leave { flex-shrink: 0; white-space: nowrap; }
 .players ul { display: flex; gap: 8px; }
 .player { padding: 4px 10px; background: var(--panel); border-radius: 999px; white-space: nowrap; font-size: 0.9em; }
 .player.me { outline: 1px solid var(--accent); }

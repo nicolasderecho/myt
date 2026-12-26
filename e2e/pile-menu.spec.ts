@@ -41,3 +41,14 @@ test('clicking a card on the table with the menu open does not select it', async
   await expect(ana.page.getByRole('menu')).toHaveCount(0)
   await expect(ana.tableCards).toHaveAttribute('aria-pressed', 'false')
 })
+
+// A long name and nobody else: the bar has just enough room until the text appears.
+test('the table does not move when the players bar says that I am searching', async ({ browser }, testInfo) => {
+  const player = await Player.create(browser, testInfo, 'Nigromante')
+  await player.hostGame()
+  const before = await player.table.boundingBox()
+  await player.search(player.deck)
+  await expect(player.page.getByText('buscando en el mazo')).toBeAttached()
+  expect(await player.table.boundingBox()).toEqual(before)
+  await player.close()
+})
