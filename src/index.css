@@ -181,9 +181,10 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 .action-bar strong { margin-right: 8px; color: var(--accent); }
 
 /* ---------- Pile menu and search dialog ---------- */
+.pile-menu-backdrop { position: fixed; inset: 0; z-index: 1799; }
 .pile-menu {
   --menu-w: 140px;
-  --menu-h: 52px;
+  --menu-h: calc(var(--items) * 42px + 10px);
   position: fixed;
   left: min(var(--x), 100vw - var(--menu-w) - 8px);
   top: min(var(--y), 100dvh - var(--menu-h) - 8px);

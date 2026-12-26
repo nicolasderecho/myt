@@ -175,7 +175,14 @@ export class Player {
     const before = await this.tableCards.count()
     await this.drag(this.deck, to)
     await expect(this.tableCards).toHaveCount(before + 1)
-    // `inert` marks the stand-in shown until the server says which card it is.
+    await this.expectCardsConfirmed()
+  }
+
+  /**
+   * A card dragged from the deck is an `inert` stand-in until the server says which
+   * one it is. Its element is then replaced, so wait before measuring or using it.
+   */
+  async expectCardsConfirmed() {
     await expect(this.table.locator('[inert]')).toHaveCount(0)
   }
 

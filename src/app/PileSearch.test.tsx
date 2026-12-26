@@ -33,13 +33,15 @@ function setup(over: Partial<PlayerView> = {}) {
   return { send, user, rightClick }
 }
 const menu = () => screen.queryByRole('menu')
+const menuItems = () => screen.getAllByRole('menuitem').map((i) => i.textContent)
 const dialog = () => screen.queryByRole('dialog')
 
 describe('pile context menu', () => {
   it('right-clicking the deck opens a menu without drawing a card', async () => {
     const { send, rightClick } = setup()
     await rightClick(/^mazo/i)
-    expect(screen.getByRole('menuitem', { name: 'Buscar' })).toHaveFocus()
+    expect(menuItems()).toEqual(['Robar', 'Buscar'])
+    expect(screen.getByRole('menuitem', { name: 'Robar' })).toHaveFocus()
     expect(send).not.toHaveBeenCalled()
   })
 
@@ -51,11 +53,32 @@ describe('pile context menu', () => {
     expect(screen.getByRole('button', { name: /^mazo/i })).toHaveFocus()
   })
 
-  it('closes when pressing elsewhere', async () => {
-    const { user, rightClick } = setup()
-    await rightClick(/^descarte/i)
-    await user.click(screen.getByRole('region', { name: 'Mesa' }))
+  it('draws one card from the menu', async () => {
+    const { send, user, rightClick } = setup()
+    await rightClick(/^mazo/i)
+    await user.click(screen.getByRole('menuitem', { name: 'Robar' }))
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'draw', count: 1 })
     expect(menu()).toBeNull()
+  })
+
+  it('only offers to search the discard pile', async () => {
+    const { rightClick } = setup()
+    await rightClick(/^descarte/i)
+    expect(menuItems()).toEqual(['Buscar'])
+  })
+
+  it('moves between options with the arrow keys, wrapping around', async () => {
+    const { send, user, rightClick } = setup()
+    const item = (name: string) => screen.getByRole('menuitem', { name })
+    await rightClick(/^mazo/i)
+    await user.keyboard('{ArrowDown}')
+    expect(item('Buscar')).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(item('Robar')).toHaveFocus()
+    await user.keyboard('{ArrowUp}')
+    expect(item('Buscar')).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'searchDeck', open: true })
   })
 })
 

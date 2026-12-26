@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test'
+import { Player, centerOf } from './support/player.ts'
+
+let ana: Player
+
+test.beforeEach(async ({ browser }, testInfo) => {
+  ana = await Player.create(browser, testInfo, 'Ana')
+  await ana.hostGame()
+  await ana.draw(1)
+  await expect(ana.hand).toHaveCount(1)
+  await ana.handAction(0, 'Descartar')
+  await expect(ana.discardPile).toHaveAccessibleName('Descarte (1)')
+})
+
+test.afterEach(() => ana.close())
+
+// Real clicks at a position, since the point is what the click lands on.
+// The top left corner of a pile isn't covered by its menu.
+for (const pile of ['deck', 'discardPile'] as const) {
+  test(`with the menu of the ${pile} open, clicking the pile only closes the menu`, async () => {
+    const menu = ana.page.getByRole('menu')
+    await ana[pile].click({ button: 'right' })
+    await expect(menu).toBeVisible()
+    const box = (await ana[pile].boundingBox())!
+    await ana.page.mouse.click(box.x + 5, box.y + 5)
+    await expect(menu).toHaveCount(0)
+
+    // Prove nothing happened by doing something afterwards. Draw 3, not 1: after an
+    // accidental draw the hand would go 1 → 4, so it could never pass by accident.
+    await expect(ana.searchDialog).toHaveCount(0)
+    await ana.draw(3)
+    await expect(ana.hand).toHaveCount(3)
+  })
+}
+
+test('clicking a card on the table with the menu open does not select it', async () => {
+  await ana.dragFromDeck(await ana.tablePoint(0.3, 0.7))
+  await ana.deck.click({ button: 'right' })
+  const card = await centerOf(ana.tableCards)
+  await ana.page.mouse.click(card.x, card.y)
+  await expect(ana.page.getByRole('menu')).toHaveCount(0)
+  await expect(ana.tableCards).toHaveAttribute('aria-pressed', 'false')
+})

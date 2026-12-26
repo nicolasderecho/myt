@@ -4,7 +4,7 @@
  * That makes it easy to test without any network.
  */
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
-import { useCallback, useRef, useState, type MouseEvent } from 'react'
+import { useRef, useState, type MouseEvent } from 'react'
 import { CARD_LABELS } from '../shared/cards'
 import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
@@ -13,7 +13,7 @@ import { CountAction } from './CountAction'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
 import { Hand } from './Hand'
 import { Pile } from './Pile'
-import { PileMenu } from './PileMenu'
+import { PileMenu, type MenuItem } from './PileMenu'
 import { SearchDialog } from './SearchDialog'
 import { Table } from './Table'
 import { useCardZoom } from './useCardZoom'
@@ -60,10 +60,10 @@ export function GameTable({ view, send, onLeave }: Props) {
   })
 
   // --- Searching a pile (right click → "Buscar") ---
-  const closeMenu = useCallback(() => {
+  function closeMenu() {
     menu?.trigger.focus()
     setMenu(null)
-  }, [menu])
+  }
 
   function openMenu(e: MouseEvent<HTMLElement>, pile: PileId) {
     e.preventDefault() // no browser menu
@@ -71,11 +71,17 @@ export function GameTable({ view, send, onLeave }: Props) {
   }
 
   function search(pile: PileId) {
-    closeMenu()
     // The discard pile is public, so we already have its cards. The deck is
     // secret: ask the server, and the dialog opens when `deckSearch` arrives.
     if (pile === 'discard') setSearchingDiscard(true)
     else send({ type: 'searchDeck', open: true })
+  }
+
+  const drawOne = () => send({ type: 'draw', count: 1 })
+
+  function menuItems(pile: PileId): MenuItem[] {
+    const searchItem = { label: 'Buscar', onSelect: () => search(pile) }
+    return pile === 'deck' ? [{ label: 'Robar', onSelect: drawOne }, searchItem] : [searchItem]
   }
 
   const zoomPreview = <ZoomPreview zoom={zoom} />
@@ -147,7 +153,7 @@ export function GameTable({ view, send, onLeave }: Props) {
           zoomPreview
         )}
         {menu && (
-          <PileMenu x={menu.x} y={menu.y} onSearch={() => search(menu.pile)} onClose={closeMenu} />
+          <PileMenu x={menu.x} y={menu.y} items={menuItems(menu.pile)} onClose={closeMenu} />
         )}
         <header className="players">
           <button onClick={onLeave} className="leave">
@@ -201,7 +207,7 @@ export function GameTable({ view, send, onLeave }: Props) {
               top={view.deckCount > 0 ? 'back' : undefined}
               next={view.deckCount > 1 ? 'back' : undefined}
               source={view.deckCount > 0 ? { from: 'deck' } : null}
-              onClick={() => send({ type: 'draw', count: 1 })}
+              onClick={drawOne}
               onContextMenu={(e) => openMenu(e, 'deck')}
               disabled={view.deckCount === 0}
               title="Robar una carta (clic derecho: más opciones)"

@@ -29,7 +29,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   90°, take into your hand, discard, or return to the deck. Keyboard: Tab to a card, Enter to select.
   **F** flips the card under the pointer (or the selected one).
 - **Discard pile** (public): click to browse it and take any card back.
-- **Search**: right-click the deck or the discard pile → "Buscar" to see all its
+- **Pile menu**: right-click the deck to draw or search, or the discard pile to search.
+- **Search**: "Buscar" in that menu lets you see all its
   cards and take, discard or return any of them. The deck is shown in draw
   order (next card first), and the other players see that you are searching it.
 - **Zoom**: hover a card and hold **Alt** for a large preview (desktop).

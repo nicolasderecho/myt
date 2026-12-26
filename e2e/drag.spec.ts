@@ -23,6 +23,7 @@ test.afterEach(async () => {
 /** Within 2% of the table, for whoever is looking. */
 async function expectAt(viewer: Player, card: Locator, { x, y }: Point) {
   await expect(card).toHaveCount(1)
+  await viewer.expectCardsConfirmed()
   await expect.poll(async () => Math.abs((await viewer.tablePosition(card)).x - x)).toBeLessThan(0.02)
   await expect.poll(async () => Math.abs((await viewer.tablePosition(card)).y - y)).toBeLessThan(0.02)
 }
