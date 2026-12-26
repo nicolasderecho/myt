@@ -88,7 +88,11 @@ export function pointerToTablePosition(clientX: number, clientY: number, rect: R
 /** Pixels the pointer must travel before a press becomes a drag (not a click). */
 const distance = new PointerActivationConstraints.Distance({ value: 5 })
 
-export const sensors = [PointerSensor.configure({ activationConstraints: [distance] })]
+/**
+ * Every draggable must name its sensors. One without a list uses all sensors ever
+ * registered, including the hand's keyboard one, and Enter would pick it up.
+ */
+export const pointerSensors = [PointerSensor.configure({ activationConstraints: [distance] })]
 
 /**
  * The hand also scrolls sideways, so on touch a quick swipe scrolls and a short

@@ -1,12 +1,12 @@
 /** The shared table: a drop target, holding cards that can be dragged around. */
 import { pointerIntersection } from '@dnd-kit/collision'
 import { useDraggable, useDroppable } from '@dnd-kit/react'
-import type { CSSProperties, Ref } from 'react'
+import { useEffect, useRef, type CSSProperties, type Ref } from 'react'
 import { CARD_LABELS } from '../shared/cards'
 import type { CardId } from '../shared/game'
 import type { TableCardView } from '../shared/view'
 import { Card } from './Card'
-import { TABLE_ID, type DragSource } from './dnd'
+import { TABLE_ID, pointerSensors, type DragSource } from './dnd'
 
 interface Props {
   ref: Ref<HTMLElement>
@@ -17,9 +17,12 @@ interface Props {
   onSelect: (id: CardId) => void
   onFlip: (id: CardId) => void
   onHover: (id: CardId | null) => void
+  /** The card that should take the focus as soon as it can. */
+  focusId?: CardId
+  onFocused: () => void
 }
 
-export function Table({ ref, cards, justDroppedId, selectedId, onSelect, onFlip, onHover }: Props) {
+export function Table({ ref, cards, justDroppedId, selectedId, onSelect, onFlip, onHover, focusId, onFocused }: Props) {
   const { ref: dropRef, isDropTarget } = useDroppable({
     id: TABLE_ID,
     // Only the pointer counts. By default an overlapping card would be enough.
@@ -38,6 +41,8 @@ export function Table({ ref, cards, justDroppedId, selectedId, onSelect, onFlip,
           onSelect={onSelect}
           onFlip={onFlip}
           onHover={onHover}
+          takeFocus={focusId === c.id}
+          onFocused={onFocused}
         />
       ))}
     </section>
@@ -51,17 +56,33 @@ function TableCard(props: {
   onSelect: (id: CardId) => void
   onFlip: (id: CardId) => void
   onHover: (id: CardId | null) => void
+  takeFocus: boolean
+  onFocused: () => void
 }) {
-  const { card: c, selected } = props
-  const { ref } = useDraggable<DragSource>({
+  const { card: c, selected, takeFocus, onFocused } = props
+  const element = useRef<HTMLDivElement>(null)
+  const { ref, isDragSource } = useDraggable<DragSource>({
     id: `table:${c.id}`,
     data: { from: 'table', cardId: c.id },
+    sensors: pointerSensors,
   })
+
+  useEffect(() => {
+    // Wait for dnd-kit to put the element back in place, which would drop the focus.
+    if (!takeFocus || isDragSource) return
+    // Don't steal it if I have already moved on to something else.
+    if (document.activeElement === document.body) element.current?.focus({ preventScroll: true })
+    onFocused()
+  }, [takeFocus, isDragSource, onFocused])
+
   return (
     // A div with role="button" rather than a <button>: buttons have quirky
     // pointer/drag behavior across browsers. Keyboard support is added by hand.
     <div
-      ref={ref}
+      ref={(el) => {
+        element.current = el
+        ref(el)
+      }}
       role="button"
       inert={c.provisional} // the server wouldn't recognize its id yet
       tabIndex={0}

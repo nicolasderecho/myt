@@ -10,7 +10,7 @@ import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import type { PlayerView } from '../shared/view'
 import { CountAction } from './CountAction'
-import { dropAction, plugins, readDrop, sensors } from './dnd'
+import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
 import { Hand } from './Hand'
 import { Pile } from './Pile'
 import { PileMenu } from './PileMenu'
@@ -35,6 +35,7 @@ export function GameTable({ view, send, onLeave }: Props) {
   const [searchingDiscard, setSearchingDiscard] = useState(false)
   const [menu, setMenu] = useState<Menu>(null)
   const [dropped, setDropped] = useState<{ id: CardId; version: number } | null>(null)
+  const [focusNext, setFocusNext] = useState<{ id?: CardId; x: number; y: number } | null>(null)
   const tableRef = useRef<HTMLElement>(null)
   const { zoom, onPointerOver, onPointerLeave } = useCardZoom()
 
@@ -95,14 +96,27 @@ export function GameTable({ view, send, onLeave }: Props) {
     if (action.type === 'move') {
       setDropped({ id: action.cardId, version: view.version })
     }
+    if ('x' in action) {
+      // It landed on the table: that card gets the focus. Until it can take it, nothing
+      // has it. Otherwise it stays on the pile, where Enter would draw another card.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+      setFocusNext({ id: 'cardId' in action ? action.cardId : undefined, x: action.x, y: action.y })
+    }
     send(action)
   }
+
+  // A card from the deck has no known id at first, so find it by where it was dropped.
+  const toFocus =
+    focusNext &&
+    view.table.findLast((c) =>
+      focusNext.id ? c.id === focusNext.id : c.x === focusNext.x && c.y === focusNext.y,
+    )
 
   const discardTop = view.discard.at(-1)
 
   return (
     <DragDropProvider
-      sensors={sensors}
+      sensors={pointerSensors}
       plugins={plugins}
       onDragStart={() => setSelected(null)} // the action bar would cover the table
       onDragEnd={onDragEnd}
@@ -165,6 +179,8 @@ export function GameTable({ view, send, onLeave }: Props) {
             onSelect={(id) => toggle('table', id)}
             onFlip={flip}
             onHover={setHovered}
+            focusId={toFocus && !toFocus.provisional ? toFocus.id : undefined}
+            onFocused={() => setFocusNext(null)}
           />
           {/* Floats over the bottom of the table so selecting a card never
               shifts the layout. */}

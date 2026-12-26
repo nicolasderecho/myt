@@ -96,3 +96,19 @@ test('if the server says no, the card goes back and I am told', async () => {
   await expect(ana.discardPile).toHaveAccessibleName('Descarte (0)')
   await expect(bob.hand).toHaveCount(1)
 })
+
+test('a key pressed before the server answers does not draw another card', async () => {
+  await ana.drag(ana.deck, await ana.tablePoint(0.3, 0.3))
+  await ana.page.keyboard.press('Enter')
+  await expect(ana.tableCard('Carta boca abajo')).toBeFocused()
+  await expect(ana.deck).toHaveAccessibleName('Mazo (39)')
+  await expect(ana.hand).toHaveCount(0)
+})
+
+test('focus is not stolen if I moved on before the server answered', async () => {
+  await ana.drag(ana.deck, await ana.tablePoint(0.3, 0.3))
+  const input = ana.page.getByLabel('Cartas a robar')
+  await input.focus()
+  await expect(ana.table.locator('[inert]')).toHaveCount(0) // the real card is here
+  await expect(input).toBeFocused()
+})

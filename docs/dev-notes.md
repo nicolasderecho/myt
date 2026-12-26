@@ -32,6 +32,8 @@ Things learned the hard way. Read the relevant section when you hit the topic.
 - While sorting it moves the DOM nodes itself: the sortable element must be the
   `<li>`, with the button as its handle.
 - It takes back our `index` only when `index` or `group` changes, see `Hand.tsx`.
+- A draggable without `sensors` uses every sensor registered by any other one, so
+  always pass a list (`pointerSensors` or `handSensors` in `dnd.ts`).
 - Objects returned by its hooks are read-only proxies.
 
 ## Testing gotchas

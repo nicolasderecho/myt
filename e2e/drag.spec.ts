@@ -150,3 +150,53 @@ test('swiping the hand scrolls it instead of picking up a card', async ({ isMobi
   await expect.poll(() => hand.evaluate((el) => el.scrollLeft)).toBeGreaterThan(50)
   expect(await ana.handNames()).toEqual(names)
 })
+
+test.describe('focus after a drop', () => {
+  test('goes to the dropped card, wherever it came from', async () => {
+    const at = (x: number) => ana.tablePoint(x, 0.4)
+
+    await ana.drag(ana.deck, await at(0.2))
+    const fromDeck = ana.tableCard('Carta boca abajo')
+    await expect(fromDeck).toBeFocused()
+
+    await ana.takeFromDeck('Bomba', 'Hielo')
+    await ana.handAction(0, 'Descartar')
+    await expect(ana.hand).toHaveCount(1)
+    await ana.drag(ana.discardPile, await at(0.4))
+    await expect(ana.tableCard('Bomba')).toBeFocused()
+
+    await ana.drag(ana.hand.first(), await at(0.6))
+    await expect(ana.tableCard('Hielo')).toBeFocused()
+
+    await ana.drag(fromDeck, await at(0.8))
+    await expect(fromDeck).toBeFocused()
+    // Focused, not selected: the action bar would cover the table.
+    await expect(ana.page.getByRole('toolbar')).toHaveCount(0)
+  })
+
+  test('Enter after dragging from the deck selects that card instead of drawing', async () => {
+    await ana.drag(ana.deck, await ana.tablePoint(spot.x, spot.y))
+    await expect(ana.tableCard('Carta boca abajo')).toBeFocused()
+    await ana.page.keyboard.press('Enter')
+    await expect(ana.page.getByRole('toolbar')).toBeVisible()
+    await expect(ana.deck).toHaveAccessibleName('Mazo (39)')
+    await expect(ana.hand).toHaveCount(0)
+  })
+
+  test('Enter selects a table card also while I hold cards', async () => {
+    // The hand's keyboard dragging must not leak to the table cards.
+    await ana.takeFromDeck('Bomba', 'Hielo')
+    await ana.drag(ana.hand.first(), await ana.tablePoint(spot.x, spot.y))
+    await expect(ana.tableCard('Bomba')).toBeFocused()
+    await ana.page.keyboard.press('Enter')
+    await expect(ana.tableCard('Bomba')).toHaveAttribute('aria-pressed', 'true')
+    await expect(ana.page.getByRole('toolbar')).toBeVisible()
+  })
+
+  test('stays put when the drop does nothing', async () => {
+    const hand = await centerOf(ana.page.getByRole('region', { name: 'Mi mano' }))
+    await ana.deck.focus()
+    await ana.drag(ana.deck, hand)
+    await expect(ana.deck).toBeFocused()
+  })
+})

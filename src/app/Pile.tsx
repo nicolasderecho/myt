@@ -2,7 +2,7 @@
 import { useDraggable } from '@dnd-kit/react'
 import type { ComponentProps } from 'react'
 import { Card } from './Card'
-import type { DragSource } from './dnd'
+import { pointerSensors, type DragSource } from './dnd'
 import type { CardFace } from './useCardZoom'
 
 interface Props extends ComponentProps<'button'> {
@@ -19,6 +19,7 @@ export function Pile({ name, count, top, next, source, ...button }: Props) {
     id: `pile:${name}`,
     data: source ?? undefined,
     disabled: !source,
+    sensors: pointerSensors,
   })
   const label = `${name} (${count})`
 

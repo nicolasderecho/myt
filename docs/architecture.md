@@ -161,6 +161,13 @@ what I see = last server view + my unanswered actions, replayed by predict()
   one arrives, since the server wouldn't recognize it.
 - On reconnect, `pending` is dropped: those messages may have been lost.
 
+### 16. Focus follows a dropped card
+A mouse press focuses the pile it starts on, so after dragging from the deck, Enter
+used to draw another card. Now the card that lands on the table takes the focus (it
+is not *selected*: the action bar would cover the table). A card from the deck must
+first get its real id, so until then nothing is focused, and if the player focuses
+something else meanwhile we leave it alone.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |
