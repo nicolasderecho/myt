@@ -197,7 +197,7 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 /* ---------- Pile menu and search dialog ---------- */
 .pile-menu-backdrop { position: fixed; inset: 0; z-index: 1799; }
 .pile-menu {
-  --menu-w: 180px;
+  --menu-w: 260px; /* fits the longest label on one line: --menu-h counts on it */
   --menu-h: calc(var(--items) * 42px + 10px);
   position: fixed;
   left: min(var(--x), 100vw - var(--menu-w) - 8px);

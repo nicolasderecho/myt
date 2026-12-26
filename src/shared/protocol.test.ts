@@ -10,6 +10,11 @@ describe('parseClientMessage — validates untrusted input from the network', ()
     })
   })
 
+  it('accepts recycleDiscard', () => {
+    const raw = JSON.stringify({ type: 'action', action: { type: 'recycleDiscard' } })
+    expect(parseClientMessage(raw)).toMatchObject({ ok: true })
+  })
+
   it('rejects malformed JSON', () => {
     expect(parseClientMessage('{nope').ok).toBe(false)
   })

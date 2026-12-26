@@ -48,6 +48,17 @@ test('the ⋯ button opens the menu of the deck next to it, without drawing', as
   await expect(ana.hand).toHaveCount(0)
 })
 
+test('when the deck runs out, the discard pile becomes the new deck', async () => {
+  await ana.draw(39)
+  await expect(ana.deck).toHaveAccessibleName('Mazo (0)')
+  await ana.page.getByRole('button', { name: 'Opciones del descarte' }).click()
+  await ana.page.getByRole('menuitem', { name: 'Barajar y mandar al mazo' }).click()
+  await expect(ana.deck).toHaveAccessibleName('Mazo (1)')
+  await expect(ana.discardPile).toHaveAccessibleName('Descarte (0)')
+  await ana.draw(1)
+  await expect(ana.hand).toHaveCount(40)
+})
+
 test('clicking a card on the table with the menu open does not select it', async () => {
   await ana.dragFromDeck(await ana.tablePoint(0.3, 0.7))
   await ana.deck.click({ button: 'right' })

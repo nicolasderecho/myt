@@ -225,6 +225,13 @@ function reduce(s: GameState, actor: PlayerId, action: Action, rng: Rng): Action
       return { ok: true, state: { ...taken, deck } }
     }
 
+    case 'recycleDiscard': {
+      if (s.discard.length === 0) return fail('The discard pile is empty')
+      // Shuffled here, not in a second step: everybody knows the order of the discard pile.
+      // Only these cards, so the ones left in the deck stay on top as they were.
+      return { ok: true, state: { ...s, deck: [...shuffle(s.discard, rng), ...s.deck], discard: [] } }
+    }
+
     case 'reset': {
       const hands = Object.fromEntries(Object.keys(s.hands).map((id) => [id, []]))
       return {

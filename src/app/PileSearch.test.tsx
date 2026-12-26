@@ -55,8 +55,8 @@ describe('pile context menu', () => {
     expect(more).toHaveFocus()
   })
 
-  it('has no ⋯ button on an empty deck, nor on the discard pile (a tap opens it)', () => {
-    setup({ deckCount: 0 })
+  it('has no ⋯ button on empty piles', () => {
+    setup({ deckCount: 0, discard: [] })
     expect(screen.queryByRole('button', { name: /^opciones/i })).toBeNull()
   })
 
@@ -76,8 +76,17 @@ describe('pile context menu', () => {
     expect(menu()).toBeNull()
   })
 
-  it('only offers to search the discard pile', async () => {
-    const { rightClick } = setup()
+  it('shuffles the discard pile into the deck, from its ⋯ button', async () => {
+    const { send, user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Opciones del descarte' }))
+    expect(menuItems()).toEqual(['Buscar', 'Barajar y mandar al mazo'])
+    await user.click(screen.getByRole('menuitem', { name: 'Barajar y mandar al mazo' }))
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'recycleDiscard' })
+    expect(menu()).toBeNull()
+  })
+
+  it('only offers to search an empty discard pile', async () => {
+    const { rightClick } = setup({ discard: [] })
     await rightClick(/^descarte/i)
     expect(menuItems()).toEqual(['Buscar'])
   })

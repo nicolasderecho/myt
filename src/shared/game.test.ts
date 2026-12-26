@@ -249,6 +249,38 @@ describe('applyAction', () => {
     })
   })
 
+  describe('recycleDiscard', () => {
+    /** Ana draws `count` cards and discards them all. */
+    function discardSome(count: number) {
+      s = act(s, 'ana', { type: 'draw', count }, rng)
+      for (const cardId of s.hands.ana) s = act(s, 'ana', { type: 'discard', cardId }, rng)
+    }
+
+    it('turns the whole discard pile into a new shuffled deck when the deck is empty', () => {
+      discardSome(40)
+      const pile = s.discard
+      s = act(s, 'bob', { type: 'recycleDiscard' }, rng)
+      expect(s.discard).toEqual([])
+      expect(s.deck.toSorted()).toEqual(pile.toSorted())
+      // The pile was public, so its order must not survive in either direction.
+      expect(s.deck).not.toEqual(pile)
+      expect(s.deck).not.toEqual(pile.toReversed())
+    })
+
+    it('goes below the cards left in the deck, which keep their order', () => {
+      discardSome(10)
+      const { deck: left, discard: pile } = s
+      s = act(s, 'ana', { type: 'recycleDiscard' }, rng)
+      expect(s.deck.slice(pile.length)).toEqual(left) // the top is the end
+      expect(s.deck.slice(0, pile.length).toSorted()).toEqual(pile.toSorted())
+      expect(s.deck.slice(0, pile.length)).not.toEqual(pile)
+    })
+
+    it('fails when the discard pile is empty', () => {
+      expect(applyAction(s, 'ana', { type: 'recycleDiscard' }, rng).ok).toBe(false)
+    })
+  })
+
   describe('reset', () => {
     it('gathers every card back into a shuffled deck, keeping players', () => {
       s = act(s, 'ana', { type: 'deal', count: 4 }, rng)

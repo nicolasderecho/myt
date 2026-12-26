@@ -209,6 +209,17 @@ and/or the bottom. Searching the deck would reveal all of it.
   pressed twice.
 - To *keep* some of the cards, a player puts them first and then draws them.
 
+### 19. The discard pile becomes the new deck
+"Barajar y mandar al mazo" sends one action, `recycleDiscard`.
+- **It moves and shuffles in one step.** The order of the discard pile is public, so with
+  two steps a forgotten "Barajar" (or a draw in between) would make the next draws known.
+- **Only the discarded cards are shuffled, and they go below the deck.** Cards someone placed
+  on top (§18) stay there, and a player who needs more cards than the deck has can
+  recycle first and then draw them all.
+- **It isn't automatic** when the last card is drawn: this is a sandbox, and players may
+  want to look at the discard pile first.
+- It isn't predicted (§15): the client can't know the result of a shuffle.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

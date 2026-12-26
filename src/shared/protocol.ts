@@ -46,6 +46,7 @@ export const clientActionSchema = z.discriminatedUnion('type', [
     top: z.array(cardId).max(MAX_COUNT),
     bottom: z.array(cardId).max(MAX_COUNT),
   }),
+  z.object({ type: z.literal('recycleDiscard') }),
   z.object({ type: z.literal('reset') }),
 ])
 

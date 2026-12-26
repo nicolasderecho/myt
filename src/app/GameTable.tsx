@@ -105,7 +105,13 @@ export function GameTable({ view, send, onLeave }: Props) {
 
   function menuItems(pile: PileId): MenuItem[] {
     const searchItem = { label: 'Buscar', onSelect: () => search(pile) }
-    if (pile === 'discard') return [searchItem]
+    if (pile === 'discard') {
+      if (view.discard.length === 0) return [searchItem]
+      return [
+        searchItem,
+        { label: 'Barajar y mandar al mazo', onSelect: () => send({ type: 'recycleDiscard' }) },
+      ]
+    }
     return [
       { label: 'Robar', onSelect: drawOne },
       { label: 'Ver las primeras…', onSelect: () => setChoosingPeek(true) },
@@ -285,6 +291,7 @@ export function GameTable({ view, send, onLeave }: Props) {
               source={discardTop ? { from: 'discard', cardId: discardTop.id } : null}
               onClick={() => setSearchingDiscard(true)}
               onContextMenu={(e) => openMenu(e, 'discard')}
+              onMore={discardTop ? (e) => openMenuBelow(e, 'discard') : undefined}
               title="Ver el descarte (clic derecho: más opciones)"
             />
 
