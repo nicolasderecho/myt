@@ -45,6 +45,21 @@ describe('pile context menu', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
+  it('also opens from the ⋯ button of the deck, for phones without right click', async () => {
+    const { send, user } = setup()
+    const more = screen.getByRole('button', { name: 'Opciones del mazo' })
+    await user.click(more)
+    expect(menuItems()).toEqual(['Robar', 'Ver las primeras…', 'Buscar'])
+    expect(send).not.toHaveBeenCalled()
+    await user.keyboard('{Escape}')
+    expect(more).toHaveFocus()
+  })
+
+  it('has no ⋯ button on an empty deck, nor on the discard pile (a tap opens it)', () => {
+    setup({ deckCount: 0 })
+    expect(screen.queryByRole('button', { name: /^opciones/i })).toBeNull()
+  })
+
   it('closes with Escape, giving focus back to the pile', async () => {
     const { user, rightClick } = setup()
     await rightClick(/^mazo/i)

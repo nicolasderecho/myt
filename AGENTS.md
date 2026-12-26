@@ -83,8 +83,6 @@ Delete it to wipe all rooms.
 - Long-press zoom on phones (desktop has Alt+hover).
 - Try dragging on a real phone, Firefox and Safari (only tested in Chromium).
 - Drag table cards back to the hand or onto the discard pile (today: buttons only).
-- iPhone: a way to open the pile menu (no `contextmenu` on long press in iOS Safari),
-  e.g. a "Buscar" button next to "Barajar".
 - Smaller ideas: "Cerrar y barajar" in the deck search; show the discard pile's top
   card first (today the oldest is first).
 - Optional rules helpers (action points, effects) layered on `applyAction`.

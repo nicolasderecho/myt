@@ -127,6 +127,17 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 }
 .pile { background: none; border: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; width: var(--card-w); }
 .pile { touch-action: none; user-select: none; -webkit-touch-callout: none; }
+.pile-wrap { position: relative; width: var(--card-w); flex-shrink: 0; }
+.pile-more {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 34px; /* big enough for a finger */
+  height: 34px;
+  padding: 0;
+  line-height: 1;
+  background: rgb(38 41 56 / 0.9);
+}
 .pile-cards { position: relative; width: 100%; }
 .pile-top { position: absolute; inset: 0; }
 .pile-label { font-size: 0.75em; color: var(--muted); }

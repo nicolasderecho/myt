@@ -33,6 +33,21 @@ for (const pile of ['deck', 'discardPile'] as const) {
   })
 }
 
+test('the ⋯ button opens the menu of the deck next to it, without drawing', async () => {
+  const more = ana.page.getByRole('button', { name: 'Opciones del mazo' })
+  // From the keyboard there is no pointer position to open the menu at.
+  await more.press('Enter')
+  const [button, menu] = [(await more.boundingBox())!, (await ana.page.getByRole('menu').boundingBox())!]
+  expect(Math.abs(menu.y - (button.y + button.height))).toBeLessThan(10)
+  await ana.page.keyboard.press('Escape')
+
+  await more.click()
+  await ana.page.getByRole('menuitem', { name: 'Ver las primeras…' }).click()
+  await expect(ana.searchDialog).toBeVisible()
+  await expect(ana.deck).toHaveCount(1)
+  await expect(ana.hand).toHaveCount(0)
+})
+
 test('clicking a card on the table with the menu open does not select it', async () => {
   await ana.dragFromDeck(await ana.tablePoint(0.3, 0.7))
   await ana.deck.click({ button: 'right' })

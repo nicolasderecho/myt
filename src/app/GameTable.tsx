@@ -88,6 +88,12 @@ export function GameTable({ view, send, onLeave }: Props) {
     setMenu({ pile, x: e.clientX, y: e.clientY, trigger: e.currentTarget })
   }
 
+  /** From the ⋯ button: below it, because a key press has no pointer position. */
+  function openMenuBelow(e: MouseEvent<HTMLElement>, pile: PileId) {
+    const { left, bottom } = e.currentTarget.getBoundingClientRect()
+    setMenu({ pile, x: left, y: bottom + 4, trigger: e.currentTarget })
+  }
+
   function search(pile: PileId) {
     // The discard pile is public, so we already have its cards. The deck is
     // secret: ask the server, and the dialog opens when `deckSearch` arrives.
@@ -266,6 +272,7 @@ export function GameTable({ view, send, onLeave }: Props) {
               source={view.deckCount > 0 ? { from: 'deck' } : null}
               onClick={drawOne}
               onContextMenu={(e) => openMenu(e, 'deck')}
+              onMore={view.deckCount > 0 ? (e) => openMenuBelow(e, 'deck') : undefined}
               disabled={view.deckCount === 0}
               title="Robar una carta (clic derecho: más opciones)"
             />

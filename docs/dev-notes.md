@@ -74,8 +74,8 @@ Do this after any visual change; it has caught real layout bugs.
 - Alt+hover zoom was verified in Chromium only. Firefox may still focus its
   menu bar on Alt despite `preventDefault`.
 - The pile menu relies on the `contextmenu` event: right click, the Menu key, or
-  long press on Android. iOS Safari doesn't fire it on long press, so the deck
-  can't be searched there yet (the discard pile opens with a tap).
+  long press on Android. iOS Safari doesn't fire it on long press, so the deck also
+  has a ⋯ button (the discard pile opens with a tap). Not tried on a real iPhone.
 - Lobby list uses polling (3 s), not push.
 - Rooms opened by direct URL (not via "Crear partida") don't appear in the lobby.
 - Not deployed yet: everything has only run locally.
