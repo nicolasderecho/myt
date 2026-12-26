@@ -11,11 +11,14 @@ import { cardImage } from '../shared/cards'
 import type { PlayerView } from '../shared/view'
 import { cardsTaken, type Take } from './takes'
 
-const FLIGHT_MS = 550
+/** A card that goes far takes this long... */
+const MAX_FLIGHT_MS = 330
+/** ...and a nearby one less, but enough for everyone to notice it. */
+const MIN_FLIGHT_MS = 200
 /** Between one card and the next when several are taken at once... */
-const STAGGER_MS = 90
+const STAGGER_MS = 55
 /** ...but all of them leave within this time, however many there are. */
-const MAX_STAGGER_MS = 700
+const MAX_STAGGER_MS = 420
 
 interface Spot {
   /** Center, in screen pixels. */
@@ -37,6 +40,15 @@ export function useCardFlights(view: PlayerView, root: RefObject<HTMLElement | n
     const stagger = Math.min(STAGGER_MS, MAX_STAGGER_MS / takes.length)
     for (const [i, take] of takes.entries()) fly(root.current, take, i * stagger)
   }, [view, root])
+}
+
+/**
+ * Time in proportion to distance, so nearby cards don't look slower than far ones.
+ * Distance counts relative to the screen: half its diagonal or more takes the maximum.
+ */
+export function flightMs(distance: number, screenDiagonal: number) {
+  const ms = (MAX_FLIGHT_MS * distance) / (screenDiagonal / 2)
+  return Math.min(MAX_FLIGHT_MS, Math.max(MIN_FLIGHT_MS, ms))
 }
 
 function canAnimate() {
@@ -67,6 +79,7 @@ function fly(root: HTMLElement, take: Take, delay: number) {
     img.showPopover()
   }
 
+  const duration = flightMs(Math.hypot(to.x - from.x, to.y - from.y), Math.hypot(innerWidth, innerHeight))
   const turn = take.from === 'table' && take.card.rotated ? 90 : 0
   const move = `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${to.width / from.width})`
   const flight = img.animate(
@@ -74,12 +87,12 @@ function fly(root: HTMLElement, take: Take, delay: number) {
       { transform: `translate(-50%, -50%) rotate(${turn}deg)` },
       { transform: `translate(-50%, -50%) ${move}` },
     ],
-    { duration: FLIGHT_MS, delay, easing: 'ease-in-out', fill: 'both' },
+    { duration, delay, easing: 'ease-in-out', fill: 'both' },
   )
   flight.onfinish = flight.oncancel = () => img.remove()
 
   // My card is already in my hand: hide it until the flying one gets there.
-  to.card?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + FLIGHT_MS })
+  to.card?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + duration })
 }
 
 function startOf(root: HTMLElement, take: Take): Spot | null {

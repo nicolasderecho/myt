@@ -186,6 +186,9 @@ card and from where.
   React, as nothing depends on it. The image is a *popover*, to be in the top layer
   above the search dialog. The real card is in my hand from the start, but transparent
   until the flight lands.
+- Flight time grows with distance (`flightMs()`, 200 to 330 ms). With a fixed time, a card
+  taken from nearby looked slower than one from the deck. Distance is relative to the
+  screen's diagonal, so phones and large monitors feel alike.
 - With `prefers-reduced-motion` nothing flies.
 
 ## Testing strategy
