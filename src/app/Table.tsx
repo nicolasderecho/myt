@@ -68,7 +68,7 @@ function TableCard(props: {
       aria-label={c.kind ? CARD_LABELS[c.kind] : 'Carta boca abajo'}
       aria-pressed={selected}
       data-card-id={c.id}
-      data-zoom-kind={c.faceUp ? c.kind : undefined}
+      data-zoom-face={c.kind ?? 'back'}
       className={`table-card${props.justDropped ? ' just-dropped' : ''}`}
       style={{ '--x': `${c.x * 100}%`, '--y': `${c.y * 100}%` } as CSSProperties}
       onClick={() => props.onSelect(c.id)}

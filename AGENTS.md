@@ -29,6 +29,9 @@ sandbox: it enforces physical card consistency, not the game's rules.
 - **TDD**: write or adjust a failing test first, then implement, then refactor.
   Tests: `*.test.ts(x)` next to the code (Vitest); multiplayer/browser flows in
   `e2e/*.spec.ts` (Playwright). **Read `docs/testing.md` before writing tests.**
+- **Bug reports start with a spec**: before fixing, write a unit or E2E test (whichever
+  can show the problem) that reproduces the bug and check that it fails. The fix makes it
+  pass, and it stays in the suite so the bug can't come back unnoticed.
 - Before finishing a change, run: `npm test && npm run typecheck && npm run lint`,
   plus `npm run test:e2e` if UI or server behavior changed.
 - Keep game logic **pure** in `src/shared/` (no I/O, no `Math.random`, no

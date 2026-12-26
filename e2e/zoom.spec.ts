@@ -23,16 +23,25 @@ test.describe('Alt + hover zoom', () => {
     await ana.close()
   })
 
-  test('a face-down card on the table cannot be zoomed', async ({ browser }, testInfo) => {
+  test('follows a flip without moving the mouse', async ({ browser }, testInfo) => {
     const ana = await Player.create(browser, testInfo, 'Ana')
     await ana.hostGame()
-    await ana.draw(1)
+    await ana.takeFromDeck('Bomba')
     await ana.handAction(0, 'Jugar boca abajo')
+    const { keyboard } = ana.page
 
     await ana.tableCard('Carta boca abajo').hover()
-    await ana.page.keyboard.down('Alt')
-    await expect(ana.zoomPreview).toHaveCount(0)
-    await ana.page.keyboard.up('Alt')
+    await keyboard.press('f')
+    await expect(ana.tableCard('Bomba')).toBeVisible()
+    await keyboard.down('Alt')
+    await expect(ana.zoomPreview).toHaveAccessibleName('Bomba (ampliada)')
+    await keyboard.up('Alt')
+
+    await keyboard.press('f')
+    await expect(ana.tableCard('Carta boca abajo')).toBeVisible()
+    await keyboard.down('Alt')
+    await expect(ana.zoomPreview).toHaveAccessibleName('Carta boca abajo (ampliada)')
+    await keyboard.up('Alt')
     await ana.close()
   })
 })

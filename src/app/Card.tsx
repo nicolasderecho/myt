@@ -25,8 +25,8 @@ export function Card({ kind, faceUp, rotated = false, selected = false, decorati
     .filter(Boolean)
     .join(' ')
   return (
-    // data-zoom-kind opts this card into the Alt+hover zoom (face-up only).
-    <div className={className} data-zoom-kind={showFront ? kind : undefined}>
+    // data-zoom-face: what the Alt+hover zoom should show (see useCardZoom).
+    <div className={className} data-zoom-face={showFront ? kind : 'back'}>
       <div className="card-inner" onTransitionEnd={() => setFrontKind(kind)}>
         {frontKind && (
           <img

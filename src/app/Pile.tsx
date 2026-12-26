@@ -1,19 +1,16 @@
 /** The deck or the discard pile: click, right-click, or drag its top card away. */
 import { useDraggable } from '@dnd-kit/react'
 import type { ComponentProps } from 'react'
-import type { CardKind } from '../shared/cards'
 import { Card } from './Card'
 import type { DragSource } from './dnd'
-
-/** How a card in the pile looks: its kind, or 'back' when face down. */
-type Face = CardKind | 'back'
+import type { CardFace } from './useCardZoom'
 
 interface Props extends ComponentProps<'button'> {
   name: string
   count: number
-  top?: Face
+  top?: CardFace
   /** The card below the top one, uncovered while the top one is dragged. */
-  next?: Face
+  next?: CardFace
   source: DragSource | null
 }
 
@@ -40,7 +37,7 @@ export function Pile({ name, count, top, next, source, ...button }: Props) {
   )
 }
 
-function PileFace({ face }: { face?: Face }) {
+function PileFace({ face }: { face?: CardFace }) {
   if (!face) return <div className="pile-empty" />
   return face === 'back' ? <Card faceUp={false} decorative /> : <Card kind={face} faceUp decorative />
 }

@@ -95,9 +95,11 @@ Components receive their dependencies as props. `LobbyPage` gets a
 ### 11. Alt + hover zoom without leaking secrets
 `useCardZoom` combines two independent states, "Alt is held" (window key
 events) and "which card is under the pointer" (one delegated `pointerover`
-on the game root), so the order doesn't matter. Cards opt in by rendering
-`data-zoom-kind`, and only face-up cards do. A face-down card can't be zoomed,
-and the client doesn't even know its kind. `blur` resets Alt because Alt+Tab
+on the game root), so the order doesn't matter. Every card renders
+`data-zoom-face`: its kind, or `back` when face down, so zooming a hidden card
+shows only its back (the client doesn't even know its kind). The hook remembers the
+hovered *element* and re-reads that attribute after each render, because a card can
+flip under a still pointer without any pointer event. `blur` resets Alt because Alt+Tab
 swallows the keyup. The preview loads a separate 800 px image
 (`public/cards/large/`) only on demand, keeping the normal deck light.
 
