@@ -1,0 +1,56 @@
+/**
+ * Works out which cards just entered someone's hand, and from where, by
+ * comparing my view before and after an action.
+ *
+ * No server message is needed: my view already holds everything I may know, so
+ * this can't leak anything either. (See docs/architecture.md, §17.)
+ */
+import type { CardKind } from '../shared/cards'
+import type { CardId, PlayerId } from '../shared/game'
+import type { PlayerView, TableCardView } from '../shared/view'
+
+export type Take = {
+  by: PlayerId
+  /** Only for my own cards: I'm not told what others hold. */
+  cardId?: CardId
+} & (
+  | { from: 'deck' }
+  | { from: 'discard'; kind: CardKind }
+  /** `kind` is absent if the card was face down. */
+  | { from: 'table'; card: TableCardView; kind?: CardKind }
+)
+
+export function cardsTaken(before: PlayerView, after: PlayerView): Take[] {
+  // One action = one version. With a gap (I was reconnecting) we can't tell what
+  // happened, and with the same version it's only my own guess that changed.
+  if (after.version !== before.version + 1) return []
+
+  const source = sourceOf(before, after)
+  const myNewCards = after.hand.filter((c) => !before.hand.some((b) => b.id === c.id))
+  const gains = after.players.map((p) => {
+    const had = before.players.find((b) => b.id === p.id)?.handCount ?? 0
+    return { by: p.id, count: p.handCount - had }
+  })
+
+  // One card per player and round, the way cards are dealt.
+  const takes: Take[] = []
+  const rounds = Math.max(0, ...gains.map((g) => g.count))
+  for (let round = 0; round < rounds; round++) {
+    for (const { by, count } of gains) {
+      if (round >= count) continue
+      const cardId = by === after.me ? myNewCards[round]?.id : undefined
+      takes.push({ by, ...(cardId && { cardId }), ...source })
+    }
+  }
+  return takes
+}
+
+/** An action takes cards from one place only: the one that is missing a card. */
+function sourceOf(before: PlayerView, after: PlayerView) {
+  // A provisional card disappears when it gets its real id. Nobody took it.
+  const card = before.table.find((c) => !c.provisional && !after.table.some((a) => a.id === c.id))
+  if (card) return { from: 'table', card, kind: card.kind } as const
+  const discarded = before.discard.find((c) => !after.discard.some((a) => a.id === c.id))
+  if (discarded) return { from: 'discard', kind: discarded.kind } as const
+  return { from: 'deck' } as const
+}

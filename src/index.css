@@ -244,6 +244,23 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
   .zoom-preview { animation: none; }
 }
 
+/* ---------- Card flying to a hand (see useCardFlights) ---------- */
+.card-flight {
+  position: fixed;
+  inset: auto; /* undo the browser's popover styles; left/top are set per card */
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  overflow: visible;
+  height: auto;
+  aspect-ratio: var(--card-ratio);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.6);
+  pointer-events: none;
+  z-index: 2500; /* only for browsers without popover */
+}
+
 /* ---------- Misc ---------- */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hint { margin: 0; color: var(--muted); font-size: 0.75em; }

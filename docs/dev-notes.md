@@ -51,6 +51,8 @@ Things learned the hard way. Read the relevant section when you hit the topic.
   Escape, backdrop and focus behavior need Playwright.
 - The deck is random in E2E. Call `takeFromDeck('Bomba')` before anything else draws:
   most kinds have few copies, and the one you want may already be gone.
+- Animations are too short to catch with assertions. `e2e/flights.spec.ts` records them with
+  a MutationObserver and moves `currentTime` to read where they start and end.
 - `Player.create(..., { lagMs })` simulates a slow connection. Locally the server
   answers in a few ms, which hides flicker; `e2e/optimistic.spec.ts` uses it.
 

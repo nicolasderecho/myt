@@ -16,6 +16,7 @@ import { Pile } from './Pile'
 import { PileMenu, type MenuItem } from './PileMenu'
 import { SearchDialog } from './SearchDialog'
 import { Table } from './Table'
+import { useCardFlights } from './useCardFlights'
 import { useCardZoom } from './useCardZoom'
 import { useFlipKey } from './useFlipKey'
 import { ZoomPreview } from './ZoomPreview'
@@ -37,6 +38,8 @@ export function GameTable({ view, send, onLeave }: Props) {
   const [dropped, setDropped] = useState<{ id: CardId; version: number } | null>(null)
   const [focusNext, setFocusNext] = useState<{ id?: CardId; x: number; y: number } | null>(null)
   const tableRef = useRef<HTMLElement>(null)
+  const gameRef = useRef<HTMLDivElement>(null)
+  useCardFlights(view, gameRef)
   const { zoom, onPointerOver, onPointerLeave } = useCardZoom()
 
   // Which cards of my hand I turned face down. Only my screen needs to know: others
@@ -140,7 +143,7 @@ export function GameTable({ view, send, onLeave }: Props) {
       onDragStart={() => setSelected(null)} // the action bar would cover the table
       onDragEnd={onDragEnd}
     >
-      <div className="game" onPointerOver={onPointerOver} onPointerLeave={onPointerLeave}>
+      <div ref={gameRef} className="game" onPointerOver={onPointerOver} onPointerLeave={onPointerLeave}>
         {view.deckSearch ? (
           <SearchDialog
             key="deck"
@@ -176,6 +179,7 @@ export function GameTable({ view, send, onLeave }: Props) {
             {view.players.map((p) => (
               <li
                 key={p.id}
+                data-player-id={p.id}
                 className={['player', p.id === view.me ? 'me' : '', p.connected ? '' : 'offline']
                   .filter(Boolean)
                   .join(' ')}
@@ -224,6 +228,7 @@ export function GameTable({ view, send, onLeave }: Props) {
           <aside className="piles">
             <Pile
               name="Mazo"
+              data-pile="deck"
               count={view.deckCount}
               top={view.deckCount > 0 ? 'back' : undefined}
               next={view.deckCount > 1 ? 'back' : undefined}
@@ -235,6 +240,7 @@ export function GameTable({ view, send, onLeave }: Props) {
             />
             <Pile
               name="Descarte"
+              data-pile="discard"
               count={view.discard.length}
               top={discardTop?.kind}
               next={view.discard.at(-2)?.kind}

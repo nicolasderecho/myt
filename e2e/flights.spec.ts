@@ -1,0 +1,122 @@
+import { expect, test, type Locator } from '@playwright/test'
+import { centerOf, Player, type Point } from './support/player.ts'
+
+/** Cards that enter a hand fly there, on everyone's screen. */
+let ana: Player
+let bob: Player
+
+interface Flight {
+  face: string
+  start: Point
+  end: Point
+}
+
+test.beforeEach(async ({ browser }, testInfo) => {
+  ana = await Player.create(browser, testInfo, 'Ana')
+  await ana.hostGame()
+  bob = await Player.create(browser, testInfo, 'Bob')
+  await bob.joinGame(ana)
+})
+
+test.afterEach(async () => {
+  await ana.close()
+  await bob.close()
+})
+
+/** Flights last half a second, so record them instead of trying to catch one. */
+async function recordFlights(player: Player) {
+  await player.page.evaluate(`
+    window.flights_ = []
+    window.observer_?.disconnect()
+    window.observer_ = new MutationObserver((records) => {
+      for (const el of records.flatMap((r) => [...r.addedNodes])) {
+        if (!el.matches?.('.card-flight')) continue
+        const [animation] = el.getAnimations()
+        const centerAt = (time) => {
+          animation.currentTime = time
+          const r = el.getBoundingClientRect()
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+        }
+        const end = centerAt(animation.effect.getComputedTiming().endTime - 0.01)
+        window.flights_.push({ face: el.getAttribute('src'), end, start: centerAt(0) })
+      }
+    })
+    window.observer_.observe(document.body, { childList: true })
+  `)
+}
+
+async function flightsOf(player: Player, count = 1) {
+  const read = () => player.page.evaluate<Flight[]>('window.flights_')
+  await expect.poll(async () => (await read()).length).toBe(count)
+  return read()
+}
+
+const near = (a: Point, b: Point, px = 12) => {
+  expect(Math.abs(a.x - b.x)).toBeLessThan(px)
+  expect(Math.abs(a.y - b.y)).toBeLessThan(px)
+}
+
+const pileCards = (pile: Locator) => pile.locator('.pile-cards')
+
+test('a drawn card flies from the deck to my hand, and to my name for others', async () => {
+  await recordFlights(ana)
+  await recordFlights(bob)
+  await ana.deck.click()
+
+  const [mine] = await flightsOf(ana)
+  near(mine.start, await centerOf(pileCards(ana.deck)))
+  near(mine.end, await centerOf(ana.hand.first()))
+
+  const [seen] = await flightsOf(bob)
+  near(seen.start, await centerOf(pileCards(bob.deck)))
+  near(seen.end, await centerOf(bob.seat(ana)))
+  expect(seen.face).toContain('back')
+
+  // Nothing is left behind.
+  await expect(ana.page.locator('.card-flight')).toHaveCount(0)
+  await expect(bob.page.locator('.card-flight')).toHaveCount(0)
+})
+
+test('dealing sends one card per player and round', async () => {
+  await recordFlights(bob)
+  await ana.deal(2)
+  await flightsOf(bob, 4)
+})
+
+test('taking a table card flies from where it lay', async () => {
+  await ana.draw(1)
+  await expect(ana.hand).toHaveCount(1)
+  await ana.handAction(0, 'Jugar boca arriba')
+  await expect(bob.tableCards).toHaveCount(1)
+  const from = await centerOf(bob.tableCards.first())
+
+  await recordFlights(bob)
+  await ana.tableAction(ana.tableCards.first(), 'A mi mano')
+  const [seen] = await flightsOf(bob)
+  near(seen.start, from)
+  near(seen.end, await centerOf(bob.seat(ana)))
+  expect(seen.face).not.toContain('back')
+})
+
+test('taking from the discard pile flies above the open search dialog', async () => {
+  await ana.draw(1)
+  await expect(ana.hand).toHaveCount(1)
+  await ana.handAction(0, 'Descartar')
+  await expect(ana.discardPile).toHaveAccessibleName('Descarte (1)')
+  await ana.discardPile.click()
+
+  await recordFlights(ana)
+  await ana.searchCards.first().click()
+  await ana.searchDialog.getByRole('button', { name: 'A mi mano' }).click()
+  const [mine] = await flightsOf(ana)
+  near(mine.start, await centerOf(pileCards(ana.discardPile)))
+  expect(mine.face).not.toContain('back')
+})
+
+test('nothing flies for people who prefer reduced motion', async () => {
+  await ana.page.emulateMedia({ reducedMotion: 'reduce' })
+  await recordFlights(ana)
+  await ana.deck.click()
+  await expect(ana.hand).toHaveCount(1)
+  await flightsOf(ana, 0)
+})

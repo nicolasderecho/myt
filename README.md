@@ -30,6 +30,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   90°, take into your hand, discard, or return to the deck. Keyboard: Tab to a card, Enter to select.
   **F** flips the card under the pointer (or the selected one).
 - **Discard pile** (public): click to browse it and take any card back.
+- **Animations**: a card drawn or taken flies from where it was to your hand, or to the
+  player's name if someone else took it, so everybody sees where it came from.
 - **Pile menu**: right-click the deck to draw or search, or the discard pile to search.
 - **Search**: "Buscar" in that menu lets you see all its
   cards and take, discard or return any of them. The deck is shown in draw
@@ -98,6 +100,7 @@ src/app/              React client (pages, components, hooks)
   dnd.ts              Drag and drop: dnd-kit setup + dropAction() (what a drop means)
   useRoom.ts          WebSocket; roomState.ts holds server view + unanswered actions
   useCardZoom.ts, useFlipKey.ts   Alt zoom and the F key
+  useCardFlights.ts   Cards flying to a hand; takes.ts finds out who took what
 worker/               Cloudflare Worker: HTTP router + GameRoom & Lobby Durable Objects
 e2e/                  Playwright end-to-end specs (+ support/ page objects)
 docs/architecture.md  How it works and why (design decisions)

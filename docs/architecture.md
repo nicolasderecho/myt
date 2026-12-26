@@ -171,6 +171,23 @@ is not *selected*: the action bar would cover the table). A card from the deck m
 first get its real id, so until then nothing is focused, and if the player focuses
 something else meanwhile we leave it alone.
 
+### 17. Cards fly to the hand they go to
+When a card enters a hand it flies there from the deck, the discard pile or its place on
+the table: to my hand, or to the player's name in the top bar. So everybody sees who took a
+card and from where.
+- **The client works it out by comparing views.** The server sends one view per action, so
+  the difference between two of them says who gained cards and which place lost
+  them (`cardsTaken()` in `src/app/takes.ts`, pure). No event had to be added to the
+  protocol, and nothing can leak: the view is all it uses. A card from the deck always
+  flies face down, even mine.
+- If the `version` jumps (updates missed while reconnecting, or two rendered at once)
+  nothing flies. The state on screen is still right.
+- `useCardFlights` moves a throwaway `<img>` with the Web Animations API, outside
+  React, as nothing depends on it. The image is a *popover*, to be in the top layer
+  above the search dialog. The real card is in my hand from the start, but transparent
+  until the flight lands.
+- With `prefers-reduced-motion` nothing flies.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |
