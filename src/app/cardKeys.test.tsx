@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PlayerView } from '../shared/view'
 import { GameTable } from './GameTable'
 
@@ -88,13 +88,6 @@ describe('E and R rotate a table card', () => {
     expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'rotate', cardId: 'c9', by })
   })
 
-  it('one press is one step, even if the key is held down', async () => {
-    const { send, user } = setup()
-    await user.hover(hidden())
-    await user.keyboard('{r>5/}')
-    expect(send).toHaveBeenCalledOnce()
-  })
-
   it('does nothing over a card in my hand, or with Ctrl (browser reload)', async () => {
     const { send, user } = setup()
     await user.hover(screen.getByRole('button', { name: /fuego/i }))
@@ -102,5 +95,66 @@ describe('E and R rotate a table card', () => {
     await user.hover(hidden())
     await user.keyboard('{Control>}r{/Control}')
     expect(send).not.toHaveBeenCalled()
+  })
+})
+
+describe('holding a key down', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  // fireEvent, not user-event: these tests control when each repeat arrives.
+  const press = (key: string) => fireEvent.keyDown(document.body, { key })
+  /** What the browser does while a key is held: a repeated keydown every ~33 ms. */
+  function hold(key: string, ms: number) {
+    for (let t = 0; t < ms; t += 33) {
+      vi.advanceTimersByTime(33)
+      fireEvent.keyDown(document.body, { key, repeat: true })
+    }
+  }
+
+  it('keeps rotating, but slower than the keyboard repeats', () => {
+    const { send } = setup()
+    fireEvent.pointerEnter(hidden())
+    press('r')
+    hold('r', 990) // 30 repeats
+    expect(send.mock.calls.length).toBeGreaterThanOrEqual(7)
+    expect(send.mock.calls.length).toBeLessThanOrEqual(11)
+    expect(send).toHaveBeenLastCalledWith({ type: 'rotate', cardId: 'c9', by: 15 })
+  })
+
+  it('does not slow down separate quick presses', () => {
+    const { send } = setup()
+    fireEvent.pointerEnter(hidden())
+    press('r')
+    press('r')
+    press('r')
+    expect(send).toHaveBeenCalledTimes(3)
+  })
+
+  it('stays on the card it started on when the pointer moves to another', () => {
+    const { send } = setup()
+    fireEvent.pointerEnter(hidden())
+    press('r')
+    fireEvent.pointerLeave(hidden())
+    fireEvent.pointerEnter(bomba())
+    hold('r', 330)
+    expect(send.mock.calls.length).toBeGreaterThan(1)
+    expect(send.mock.calls.every(([action]) => action.cardId === 'c9')).toBe(true)
+  })
+
+  it('does not grab a card the pointer reaches with the key already down', () => {
+    const { send } = setup()
+    press('r')
+    fireEvent.pointerEnter(hidden())
+    hold('r', 330)
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('flips only once with F', () => {
+    const { send } = setup()
+    fireEvent.pointerEnter(hidden())
+    press('f')
+    hold('f', 990)
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'flip', cardId: 'c9' })
   })
 })

@@ -65,3 +65,16 @@ test('E and R turn the card under the pointer, which keeps its angle when moved'
   await expect.poll(async () => (await bob.tablePosition(bob.tableCards)).x).toBeCloseTo(0.7, 1)
   await expectAngle(30)
 })
+
+test('holding R keeps turning the card until it is released', async ({ isMobile }) => {
+  test.skip(isMobile, 'no keyboard or hover on phones')
+  await ana.tableCards.hover()
+  // Playwright doesn't repeat by itself: each extra `down` is one repeated keydown.
+  await ana.page.keyboard.down('r')
+  for (let i = 0; i < 3; i++) {
+    await ana.page.waitForTimeout(150) // longer than the limit between steps
+    await ana.page.keyboard.down('r')
+  }
+  await ana.page.keyboard.up('r')
+  await expectAngle(60)
+})

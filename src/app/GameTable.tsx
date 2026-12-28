@@ -85,6 +85,7 @@ export function GameTable({ view, send, onLeave }: Props) {
       e: rotateKey(-ROTATION_STEP),
       r: rotateKey(ROTATION_STEP),
     },
+    repeatable: ['e', 'r'], // not F: the card would flicker between its faces
   })
 
   // --- Searching a pile (right click → "Buscar") ---

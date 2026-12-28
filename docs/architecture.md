@@ -230,9 +230,13 @@ and for other projects.
 
 ### 21. Rotating table cards in 15° steps
 E / R, or ↺ / ↻ in the action bar, send `rotate {cardId, by}`.
-- **Fixed steps instead of free rotation.** One press is one message, and 15 divides 90, so a
+- **Fixed steps instead of free rotation.** One step is one message, and 15 divides 90, so a
   card can always be straightened (the protocol only accepts multiples). Turning freely while
   a key is held would need an animation loop and a separate "send it when released" step.
+- **Holding E / R repeats the step**, at most every 100 ms (`useCardKeys.ts`). It uses the browser's own
+  repeated `keydown` instead of a timer: a timer would keep turning the card if the `keyup` were lost
+  (switching windows). The limit makes it possible to stop at an angle and saves messages. A hold
+  stays on the card it started on, even if the pointer moves to another. F doesn't repeat.
 - **`by` is relative**, so quick presses, and two players turning the same card, add up.
 - **The angle isn't wrapped at 360.** The CSS transition on `.card` goes from the old number to the
   new one: 345 → 360 turns 15°, but 345 → 0 would spin all the way back.

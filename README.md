@@ -29,7 +29,7 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 - **Table** (shared): drag cards, double-click to flip, select to flip, rotate,
   take into your hand, discard, or return to the deck. Keyboard: Tab to a card, Enter to select.
   **F** flips the card under the pointer (or the selected one), and **E** / **R** rotate it 15° to the
-  left / right. On a phone, select the card and use ↺ / ↻; "Girar" goes to the next right angle. A card
+  left / right (hold to keep turning). On a phone, select the card and use ↺ / ↻; "Girar" goes to the next right angle. A card
   is straight again once it leaves the table.
 - **Discard pile** (public): click to browse it and take any card back.
 - **Animations**: a card drawn or taken flies from where it was to your hand, or to the
