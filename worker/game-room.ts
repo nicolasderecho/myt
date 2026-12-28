@@ -15,7 +15,7 @@
  * constructor, and why per-socket data lives in "attachments".
  */
 import { DurableObject, exports } from 'cloudflare:workers'
-import { applyAction, createGame, type Action, type GameState, type PlayerId } from '../src/shared/game'
+import { applyAction, createGame, dropMissing, type Action, type GameState, type PlayerId } from '../src/shared/game'
 import { playerNameSchema, type ServerMessage } from '../src/shared/protocol'
 import { randomRng } from '../src/shared/rng'
 import { viewFor } from '../src/shared/view'
@@ -33,6 +33,8 @@ interface Answering {
 
 const STATE_KEY = 'state'
 const ROOM_ID_KEY = 'roomId'
+/** How often a room with players checks that they are still there. Each check is a billed request. */
+const CHECK_PLAYERS_MS = 5 * 60_000
 
 export class GameRoom extends DurableObject<Env> {
   private game: GameState | undefined
@@ -46,7 +48,17 @@ export class GameRoom extends DurableObject<Env> {
     ctx.blockConcurrencyWhile(async () => {
       this.game = await ctx.storage.get<GameState>(STATE_KEY)
       this.roomId = await ctx.storage.get<string>(ROOM_ID_KEY)
+      await this.dropMissingPlayers()
     })
+  }
+
+  /**
+   * Runs every CHECK_PLAYERS_MS while there are players. Alarms are saved in storage, so
+   * after a crash this also wakes up a room that nobody opens again.
+   */
+  async alarm() {
+    await this.dropMissingPlayers()
+    if (this.sockets().length > 0) await this.scheduleCheck()
   }
 
   /** Called by the Worker with a WebSocket upgrade request. */
@@ -67,6 +79,7 @@ export class GameRoom extends DurableObject<Env> {
     this.ctx.acceptWebSocket(server)
     server.serializeAttachment({ playerId } satisfies Attachment)
 
+    if ((await this.ctx.storage.getAlarm()) === null) await this.scheduleCheck()
     await this.commit(playerId, { type: 'join', name: name.data })
     return new Response(null, { status: 101, webSocket: client })
   }
@@ -105,12 +118,31 @@ export class GameRoom extends DurableObject<Env> {
     if (!stillHere) await this.commit(playerId, { type: 'leave' })
   }
 
+  /**
+   * `connected` is saved, and only `webSocketClose` turns it off. If the server stops
+   * first, that never runs. The open sockets are the truth: they survive hibernation,
+   * but not a restart.
+   */
+  private async dropMissingPlayers() {
+    if (!this.game) return
+    const present = new Set(this.sockets().map((ws) => attachment(ws).playerId))
+    const game = dropMissing(this.game, present)
+    if (game === this.game) return
+    // The lobby first: if that fails nothing is saved, so the next check tries again.
+    await this.reportToLobby(game)
+    await this.save(game)
+  }
+
+  private scheduleCheck() {
+    return this.ctx.storage.setAlarm(Date.now() + CHECK_PLAYERS_MS)
+  }
+
   /** Apply a server-originated action (join/leave), then persist + broadcast. */
   private async commit(playerId: PlayerId, action: Action) {
     this.game ??= createGame(this.rng)
     const result = applyAction(this.game, playerId, action, this.rng)
     if (result.ok) await this.save(result.state)
-    await this.reportToLobby()
+    await this.reportToLobby(this.game)
   }
 
   /** `answering`: the socket whose action caused this, and its sequence number. */
@@ -133,9 +165,9 @@ export class GameRoom extends DurableObject<Env> {
     return this.ctx.getWebSockets().filter((ws) => ws.readyState === WebSocket.OPEN)
   }
 
-  private async reportToLobby() {
-    if (!this.roomId || !this.game) return
-    const players = this.game.players.filter((p) => p.connected).length
+  private async reportToLobby(game: GameState) {
+    if (!this.roomId) return
+    const players = game.players.filter((p) => p.connected).length
     // RPC call to another Durable Object (typed via the Lobby class).
     await exports.Lobby.getByName(LOBBY_NAME).setPlayers(this.roomId, players)
   }

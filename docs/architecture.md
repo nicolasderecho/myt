@@ -246,6 +246,20 @@ E / R, or ↺ / ↻ in the action bar, send `rotate {cardId, by}`.
 - Phones use the buttons. A handle on the card's corner was considered, but it is hard to
   tell apart from dragging the card on such a small target.
 
+### 22. Players who vanish when the server stops
+`connected` is saved with the game, and only the socket's close event turns it off. If the server
+stops first (Ctrl+C in dev, a crash), that event never comes: the room stayed in the lobby
+forever and "Repartir" dealt cards to someone who wasn't there.
+- **The open sockets are the truth.** `GameRoom` compares them with the saved players and
+  `dropMissing()` makes the others leave. Sockets survive hibernation, so sleeping rooms are safe.
+- **It runs when the room starts**, so whoever enters sees the right players, **and every 5
+  minutes** while there are players, for rooms nobody opens again.
+- **An alarm, not `setInterval`**: alarms are saved, so they still fire after a restart, and the room
+  can hibernate in between. Each one costs a request and a written row (288 a day per open room; the
+  free plan has 100,000 of each).
+- Not covered: a connection that dies without closing (Wi-Fi lost) still counts as open until
+  Cloudflare notices. That would need a ping from the client.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

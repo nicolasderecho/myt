@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { applyAction, createGame, type GameState } from './game'
+import { applyAction, createGame, dropMissing, type GameState } from './game'
 import { createRng, type Rng } from './rng'
 
 // Test helper: apply an action and assert it succeeded.
@@ -72,6 +72,34 @@ describe('applyAction', () => {
       expect(s.players).toHaveLength(2)
       expect(s.players[0]).toMatchObject({ connected: true, name: 'Ana 2' })
       expect(s.hands.ana).toHaveLength(2)
+    })
+
+    describe('dropMissing (the server restarted and saw nobody leave)', () => {
+      const connected = (state: GameState) => state.players.filter((p) => p.connected).map((p) => p.id)
+
+      it('disconnects players without an open socket, so they are not dealt cards', () => {
+        s = act(s, 'bob', { type: 'draw', count: 1 }, rng)
+        s = dropMissing(s, new Set(['ana']))
+        expect(connected(s)).toEqual(['ana'])
+        s = act(s, 'ana', { type: 'deal', count: 1 }, rng)
+        expect(s.hands.ana).toHaveLength(1)
+        expect(s.hands.bob).toHaveLength(1) // keeps the hand they had
+      })
+
+      it('gives back the cards they were looking at', () => {
+        const deck = [...s.deck]
+        s = act(s, 'ana', { type: 'peekDeck', count: 3 }, rng)
+        s = dropMissing(s, new Set())
+        expect(s.deck).toEqual(deck)
+        expect(connected(s)).toEqual([])
+      })
+
+      it('returns the same state if nobody is missing, so nothing has to be saved', () => {
+        expect(dropMissing(s, new Set(['ana', 'bob']))).toBe(s)
+        const gone = dropMissing(s, new Set(['ana']))
+        expect(gone.version).toBe(s.version + 1)
+        expect(dropMissing(gone, new Set(['ana']))).toBe(gone)
+      })
     })
 
     it('renames a player', () => {

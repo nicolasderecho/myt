@@ -108,11 +108,8 @@ function reduce(s: GameState, actor: PlayerId, action: Action, rng: Rng): Action
     case 'join':
       return { ok: true, state: join(s, actor, action.name) }
 
-    case 'leave': {
-      // Nobody else could give back the cards they were looking at.
-      const state = putBack(s, actor, s.peeks?.[actor] ?? [], [])
-      return { ok: true, state: updatePlayer(state, actor, { connected: false, searchingDeck: false }) }
-    }
+    case 'leave':
+      return { ok: true, state: leave(s, actor) }
 
     case 'rename':
       return { ok: true, state: updatePlayer(s, actor, { name: action.name }) }
@@ -252,6 +249,22 @@ function join(s: GameState, id: PlayerId, name: string): GameState {
     players: [...s.players, { id, name, connected: true }],
     hands: { ...s.hands, [id]: [] },
   }
+}
+
+function leave(s: GameState, id: PlayerId): GameState {
+  // Nobody else could give back the cards they were looking at.
+  const state = putBack(s, id, s.peeks?.[id] ?? [], [])
+  return updatePlayer(state, id, { connected: false, searchingDeck: false })
+}
+
+/**
+ * Everyone marked as connected who isn't in `present` leaves. For when the server stopped
+ * without seeing them go. Returns the same object if nobody is missing.
+ */
+export function dropMissing(s: GameState, present: ReadonlySet<PlayerId>): GameState {
+  const missing = s.players.filter((p) => p.connected && !present.has(p.id))
+  if (missing.length === 0) return s
+  return { ...missing.reduce((state, p) => leave(state, p.id), s), version: s.version + 1 }
 }
 
 function updatePlayer(s: GameState, id: PlayerId, patch: Partial<Player>): GameState {
