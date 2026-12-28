@@ -67,6 +67,7 @@ To play from your phone on the same Wi-Fi: `npm run dev -- --host` and open
 | Command | What it does |
 |---|---|
 | `npm run dev` | Dev server with hot reload; runs the Worker & Durable Objects locally (workerd) |
+| `npm run clear-rooms` | Delete all local rooms and their games (stop `npm run dev` first) |
 | `npm test` | Run all tests once (Vitest) |
 | `npm run test:watch` | Tests in watch mode, which is what you want while doing TDD |
 | `npm run test:coverage` | Tests + coverage report (`coverage/`) |

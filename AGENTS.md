@@ -74,7 +74,7 @@ sandbox: it enforces physical card consistency, not the game's rules.
 ## Local development
 `npm run dev` runs everything locally, including Durable Objects, with no
 Cloudflare account. Local DO state persists in `.cloudflare/` (gitignored).
-Delete it to wipe all rooms.
+To wipe all rooms, stop the dev server and run `npm run clear-rooms`.
 
 ## Roadmap / ideas (not done yet)
 - First deploy to Cloudflare (owner hasn't created the account yet; app is local-only).

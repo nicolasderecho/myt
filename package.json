@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "clear-rooms": "rm -rf .cloudflare/state",
     "build": "tsc -b && vite build",
     "preview": "npm run build && vite preview",
     "test": "vitest run",
