@@ -26,9 +26,11 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 - **Drag and drop**: drag from the deck (lands face down), the discard pile (face up)
   or your hand (on the side it shows) onto the table; drag within your hand to reorder it. On touch,
   press a hand card briefly before dragging (a swipe scrolls the hand).
-- **Table** (shared): drag cards, double-click to flip, select to flip, rotate
-  90°, take into your hand, discard, or return to the deck. Keyboard: Tab to a card, Enter to select.
-  **F** flips the card under the pointer (or the selected one).
+- **Table** (shared): drag cards, double-click to flip, select to flip, rotate,
+  take into your hand, discard, or return to the deck. Keyboard: Tab to a card, Enter to select.
+  **F** flips the card under the pointer (or the selected one), and **E** / **R** rotate it 15° to the
+  left / right. On a phone, select the card and use ↺ / ↻; "Girar" goes to the next right angle. A card
+  is straight again once it leaves the table.
 - **Discard pile** (public): click to browse it and take any card back.
 - **Animations**: a card drawn or taken flies from where it was to your hand, or to the
   player's name if someone else took it, so everybody sees where it came from.
@@ -104,7 +106,7 @@ src/app/              React client (pages, components, hooks)
   GameTable.tsx       The game screen; composes Table, Hand, Pile, PileMenu, SearchDialog, PeekDialog
   dnd.ts              Drag and drop: dnd-kit setup + dropAction() (what a drop means)
   useRoom.ts          WebSocket; roomState.ts holds server view + unanswered actions
-  useCardZoom.ts, useFlipKey.ts   Alt zoom and the F key
+  useCardZoom.ts, useCardKeys.ts  Alt zoom and the F, E and R keys
   useCardFlights.ts   Cards flying to a hand; takes.ts finds out who took what
 worker/               Cloudflare Worker: HTTP router + GameRoom & Lobby Durable Objects
 e2e/                  Playwright end-to-end specs (+ support/ page objects)

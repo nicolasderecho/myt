@@ -68,7 +68,12 @@ describe('parseClientMessage — validates untrusted input from the network', ()
     [{ type: 'returnPeeked', top: Array(41).fill('c1'), bottom: [] }, false],
     [{ type: 'moveInHand', cardId: 'c1', index: -1 }, false],
     [{ type: 'moveInHand', cardId: 'c1', index: 0.5 }, false],
-  ])('validates drag actions: %j → %s', (action, ok) => {
+    [{ type: 'rotate', cardId: 'c1', by: -15 }, true],
+    [{ type: 'rotate', cardId: 'c1', by: 90 }, true],
+    [{ type: 'rotate', cardId: 'c1', by: 7 }, false], // could never be straightened again
+    [{ type: 'rotate', cardId: 'c1', by: 36000 }, false],
+    [{ type: 'rotate', cardId: 'c1' }, false],
+  ])('validates table and hand actions: %j → %s', (action, ok) => {
     expect(parseClientMessage(JSON.stringify({ type: 'action', action })).ok).toBe(ok)
   })
 })

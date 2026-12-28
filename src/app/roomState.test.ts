@@ -10,7 +10,7 @@ const serverView = (x: number, version = 1): PlayerView => ({
   hand: [],
   deckCount: 0,
   discard: [],
-  table: [{ id: 'c1', x, y: 0, faceUp: false, rotated: false }],
+  table: [{ id: 'c1', x, y: 0, faceUp: false, rotation: 0 }],
 })
 const move = (x: number): ClientAction => ({ type: 'move', cardId: 'c1', x, y: 0 })
 

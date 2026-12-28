@@ -5,7 +5,8 @@ interface Props {
   /** Undefined = we are not allowed to know what this card is. */
   kind?: CardKind
   faceUp: boolean
-  rotated?: boolean
+  /** Degrees, clockwise. */
+  rotation?: number
   selected?: boolean
   /** The surrounding control already has a label (e.g. the deck button). */
   decorative?: boolean
@@ -15,18 +16,22 @@ interface Props {
  * A card with two faces and a CSS 3D flip (`rotateY` + `backface-visibility`).
  * Pure DOM/CSS: runs on the GPU compositor, cheap even on old phones.
  */
-export function Card({ kind, faceUp, rotated = false, selected = false, decorative = false }: Props) {
+export function Card({ kind, faceUp, rotation = 0, selected = false, decorative = false }: Props) {
   const showFront = faceUp && kind
   // Turning face down also takes the kind away (it's secret again), but the front
   // must stay visible for the first half of the turn. Keep it until that ends.
   const [frontKind, setFrontKind] = useState(kind)
   if (kind && kind !== frontKind) setFrontKind(kind)
-  const className = ['card', showFront ? '' : 'flipped', rotated ? 'rotated' : '', selected ? 'selected' : '']
+  const className = ['card', showFront ? '' : 'flipped', selected ? 'selected' : '']
     .filter(Boolean)
     .join(' ')
   return (
     // data-zoom-face: what the Alt+hover zoom should show (see useCardZoom).
-    <div className={className} data-zoom-face={showFront ? kind : 'back'}>
+    <div
+      className={className}
+      style={rotation ? { transform: `rotate(${rotation}deg)` } : undefined}
+      data-zoom-face={showFront ? kind : 'back'}
+    >
       <div className="card-inner" onTransitionEnd={() => setFrontKind(kind)}>
         {frontKind && (
           <img

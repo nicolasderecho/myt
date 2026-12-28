@@ -8,6 +8,7 @@ import { useRef, useState, type MouseEvent } from 'react'
 import { CARD_LABELS } from '../shared/cards'
 import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
+import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
 import type { PlayerView } from '../shared/view'
 import { CountAction } from './CountAction'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
@@ -18,8 +19,8 @@ import { PileMenu, type MenuItem } from './PileMenu'
 import { SearchDialog } from './SearchDialog'
 import { Table } from './Table'
 import { useCardFlights } from './useCardFlights'
+import { useCardKeys } from './useCardKeys'
 import { useCardZoom } from './useCardZoom'
-import { useFlipKey } from './useFlipKey'
 import { ZoomPreview } from './ZoomPreview'
 
 type Selection = { zone: 'hand' | 'table'; id: CardId } | null
@@ -70,11 +71,20 @@ export function GameTable({ view, send, onLeave }: Props) {
       if (!next.delete(id)) next.add(id)
       return next
     })
-  const setHovered = useFlipKey({
+  const rotateOnTable = (cardId: CardId, by: number) => send({ type: 'rotate', cardId, by })
+  /** Only on the table: cards in a hand are always straight. */
+  const rotateKey = (by: number) => (id: CardId) => {
+    if (view.table.some((c) => c.id === id)) rotateOnTable(id, by)
+  }
+  const setHovered = useCardKeys({
     ids: [...view.table, ...view.hand].map((c) => c.id),
     selectedId: sel?.id,
     disabled: !!view.deckSearch || !!view.peek || searchingDiscard || choosingPeek,
-    onFlip: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
+    keys: {
+      f: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
+      e: rotateKey(-ROTATION_STEP),
+      r: rotateKey(ROTATION_STEP),
+    },
   })
 
   // --- Searching a pile (right click → "Buscar") ---
@@ -263,6 +273,9 @@ export function GameTable({ view, send, onLeave }: Props) {
                   setSelected(null)
                 }}
               act={act}
+              // Not act(): the card stays selected, to go on turning it.
+              onRotate={(by) => rotateOnTable(sel.id, by)}
+              rotation={'rotation' in selectedCard ? selectedCard.rotation : 0}
               playAt={nextPlayPosition()}
             />
           )}
@@ -314,6 +327,7 @@ export function GameTable({ view, send, onLeave }: Props) {
               />
               <p className="hint">Alt + pasar el mouse: ampliar carta</p>
               <p className="hint">F: voltear carta</p>
+              <p className="hint">E / R: girar carta en la mesa</p>
               <button
                 className="danger"
                 onClick={() => confirm('¿Juntar todas las cartas y barajar?') && send({ type: 'reset' })}
@@ -343,8 +357,10 @@ function ActionBar(props: {
   act: (a: ClientAction) => void
   playAt: { x: number; y: number }
   onFlipInHand: () => void
+  onRotate: (by: number) => void
+  rotation: number
 }) {
-  const { selection, act, playAt } = props
+  const { selection, act, playAt, onRotate } = props
   const cardId = selection.id
   return (
     <div className="action-bar" role="toolbar" aria-label={`Acciones: ${props.label}`}>
@@ -364,7 +380,15 @@ function ActionBar(props: {
       {selection.zone === 'table' && (
         <>
           <button onClick={() => act({ type: 'flip', cardId })}>Voltear</button>
-          <button onClick={() => act({ type: 'rotate', cardId })}>Girar</button>
+          <button aria-label="Girar a la izquierda" title="Girar a la izquierda (E)" onClick={() => onRotate(-ROTATION_STEP)}>
+            ↺
+          </button>
+          <button aria-label="Girar a la derecha" title="Girar a la derecha (R)" onClick={() => onRotate(ROTATION_STEP)}>
+            ↻
+          </button>
+          <button title="Girar hasta el próximo ángulo recto" onClick={() => onRotate(toNextRightAngle(props.rotation))}>
+            Girar
+          </button>
           <button onClick={() => act({ type: 'takeToHand', cardId })}>A mi mano</button>
           <button onClick={() => act({ type: 'discard', cardId })}>Descartar</button>
         </>

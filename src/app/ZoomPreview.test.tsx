@@ -12,8 +12,8 @@ const view: PlayerView = {
   deckCount: 30,
   discard: [],
   table: [
-    { id: 'c8', x: 0.2, y: 0.5, faceUp: true, rotated: false, kind: 'bomba' },
-    { id: 'c9', x: 0.6, y: 0.5, faceUp: false, rotated: false },
+    { id: 'c8', x: 0.2, y: 0.5, faceUp: true, rotation: 0, kind: 'bomba' },
+    { id: 'c9', x: 0.6, y: 0.5, faceUp: false, rotation: 0 },
   ],
 }
 

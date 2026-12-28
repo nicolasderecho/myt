@@ -34,8 +34,11 @@ export interface TableCard {
   x: number
   y: number
   faceUp: boolean
-  /** "Tapped"/rotated 90°, handy to mark a card as used. */
-  rotated: boolean
+  /**
+   * Degrees, clockwise. Not wrapped at 360: from 345 to 360 a CSS transition turns 15°,
+   * but from 345 to 0 it would spin all the way back.
+   */
+  rotation: number
 }
 
 export interface GameState {
@@ -170,14 +173,14 @@ function reduce(s: GameState, actor: PlayerId, action: Action, rng: Rng): Action
       if (!taken) return fail('You cannot play that card')
       return {
         ok: true,
-        state: { ...taken, table: [...taken.table, { id: cardId, x, y, faceUp, rotated: false }] },
+        state: { ...taken, table: [...taken.table, { id: cardId, x, y, faceUp, rotation: 0 }] },
       }
     }
 
     case 'playFromDeck': {
       const top = s.deck.at(-1)
       if (!top) return fail('The deck is empty')
-      const card = { id: top, x: action.x, y: action.y, faceUp: false, rotated: false }
+      const card = { id: top, x: action.x, y: action.y, faceUp: false, rotation: 0 }
       return { ok: true, state: { ...s, deck: s.deck.slice(0, -1), table: [...s.table, card] } }
     }
 
@@ -200,7 +203,7 @@ function reduce(s: GameState, actor: PlayerId, action: Action, rng: Rng): Action
       return updateTableCard(s, action.cardId, (c) => ({ ...c, faceUp: !c.faceUp }))
 
     case 'rotate':
-      return updateTableCard(s, action.cardId, (c) => ({ ...c, rotated: !c.rotated }))
+      return updateTableCard(s, action.cardId, (c) => ({ ...c, rotation: c.rotation + action.by }))
 
     case 'discard': {
       const taken = takeCard(s, actor, action.cardId, ['hand', 'table', 'deck'])

@@ -103,7 +103,7 @@ function TableCard(props: {
         }
       }}
     >
-      <Card kind={c.kind} faceUp={c.faceUp} rotated={c.rotated} selected={selected} />
+      <Card kind={c.kind} faceUp={c.faceUp} rotation={c.rotation} selected={selected} />
     </div>
   )
 }

@@ -47,7 +47,7 @@ describe('viewFor — what each player is allowed to see', () => {
     s = act(s, 'ana', { type: 'play', cardId, x: 0.5, y: 0.5, faceUp: false })
     for (const who of ['ana', 'bob']) {
       const [card] = viewFor(s, who).table
-      expect(card).toEqual({ id: cardId, x: 0.5, y: 0.5, faceUp: false, rotated: false })
+      expect(card).toEqual({ id: cardId, x: 0.5, y: 0.5, faceUp: false, rotation: 0 })
       expect(card).not.toHaveProperty('kind')
     }
   })
@@ -116,7 +116,7 @@ describe('viewFor — what each player is allowed to see', () => {
     const top = s.deck.at(-1)!
     s = act(s, 'ana', { type: 'playFromDeck', x: 0.5, y: 0.5 })
     for (const who of ['ana', 'bob']) {
-      expect(viewFor(s, who).table[0]).toEqual({ id: top, x: 0.5, y: 0.5, faceUp: false, rotated: false })
+      expect(viewFor(s, who).table[0]).toEqual({ id: top, x: 0.5, y: 0.5, faceUp: false, rotation: 0 })
     }
   })
 })

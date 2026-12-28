@@ -66,18 +66,46 @@ describe('GameTable', () => {
   })
 
   it('renders face-down table cards as the card back', () => {
-    setup(makeView({ table: [{ id: 'c9', x: 0.5, y: 0.5, faceUp: false, rotated: false }] }))
+    setup(makeView({ table: [{ id: 'c9', x: 0.5, y: 0.5, faceUp: false, rotation: 0 }] }))
     const table = screen.getByRole('region', { name: /mesa/i })
     expect(within(table).getByAltText('Carta boca abajo')).toBeInTheDocument()
   })
 
   it('flips a selected table card', async () => {
     const { send, user } = setup(
-      makeView({ table: [{ id: 'c9', x: 0.5, y: 0.5, faceUp: false, rotated: false }] }),
+      makeView({ table: [{ id: 'c9', x: 0.5, y: 0.5, faceUp: false, rotation: 0 }] }),
     )
     await user.click(screen.getByAltText('Carta boca abajo'))
     await user.click(screen.getByRole('button', { name: /voltear/i }))
     expect(send).toHaveBeenCalledWith({ type: 'flip', cardId: 'c9' })
+  })
+
+  describe('rotating a selected table card', () => {
+    const rotated = (rotation: number) =>
+      makeView({ table: [{ id: 'c9', x: 0.5, y: 0.5, faceUp: false, rotation }] })
+
+    it('turns it 15° per click and keeps it selected, to go on turning', async () => {
+      const { send, user } = setup(rotated(0))
+      await user.click(screen.getByRole('button', { name: 'Carta boca abajo' }))
+      await user.click(screen.getByRole('button', { name: 'Girar a la izquierda' }))
+      await user.click(screen.getByRole('button', { name: 'Girar a la derecha' }))
+      expect(send.mock.calls).toEqual([
+        [{ type: 'rotate', cardId: 'c9', by: -15 }],
+        [{ type: 'rotate', cardId: 'c9', by: 15 }],
+      ])
+    })
+
+    it.each([
+      [0, 90],
+      [30, 60],
+      [-15, 15],
+      [450, 90],
+    ])('"Girar" goes to the next right angle: from %i° by %i°', async (rotation, by) => {
+      const { send, user } = setup(rotated(rotation))
+      await user.click(screen.getByRole('button', { name: 'Carta boca abajo' }))
+      await user.click(screen.getByRole('button', { name: 'Girar' }))
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'rotate', cardId: 'c9', by })
+    })
   })
 
   describe('draw control', () => {
@@ -121,8 +149,8 @@ describe('GameTable', () => {
     setup(
       makeView({
         table: [
-          { id: 'c8', x: 0.2, y: 0.5, faceUp: true, rotated: false, kind: 'bomba' },
-          { id: 'c9', x: 0.5, y: 0.5, faceUp: false, rotated: false },
+          { id: 'c8', x: 0.2, y: 0.5, faceUp: true, rotation: 0, kind: 'bomba' },
+          { id: 'c9', x: 0.5, y: 0.5, faceUp: false, rotation: 0 },
         ],
       }),
     )
@@ -133,7 +161,7 @@ describe('GameTable', () => {
 
   it('selects a table card with the keyboard', async () => {
     const { send, user } = setup(
-      makeView({ table: [{ id: 'c9', x: 0.5, y: 0.5, faceUp: false, rotated: false }] }),
+      makeView({ table: [{ id: 'c9', x: 0.5, y: 0.5, faceUp: false, rotation: 0 }] }),
     )
     const card = screen.getByRole('button', { name: 'Carta boca abajo' })
     card.focus()
@@ -163,7 +191,7 @@ describe('GameTable', () => {
   })
 
   it('does not let me touch a card until the server has said which one it is', () => {
-    const card = { id: 'deck-40', x: 0.5, y: 0.5, faceUp: false, rotated: false }
+    const card = { id: 'deck-40', x: 0.5, y: 0.5, faceUp: false, rotation: 0 }
     setup(makeView({ table: [{ ...card, provisional: true }] }))
     expect(screen.getByLabelText('Carta boca abajo')).toHaveAttribute('inert')
   })

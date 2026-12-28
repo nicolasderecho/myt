@@ -12,8 +12,8 @@ const view: PlayerView = {
   deckCount: 30,
   discard: [{ id: 'c2', kind: 'gema' }],
   table: [
-    { id: 'c8', x: 0.2, y: 0.5, faceUp: true, rotated: false, kind: 'bomba' },
-    { id: 'c9', x: 0.6, y: 0.5, faceUp: false, rotated: false },
+    { id: 'c8', x: 0.2, y: 0.5, faceUp: true, rotation: 0, kind: 'bomba' },
+    { id: 'c9', x: 0.6, y: 0.5, faceUp: false, rotation: 0 },
   ],
 }
 
@@ -72,6 +72,35 @@ describe('F flips a table card', () => {
     await user.click(screen.getByRole('button', { name: /^descarte/i }))
     bomba().focus()
     await user.keyboard('f')
+    expect(send).not.toHaveBeenCalled()
+  })
+})
+
+describe('E and R rotate a table card', () => {
+  it.each([
+    ['e', -15],
+    ['r', 15],
+    ['R', 15],
+  ])('%s turns the card under the pointer by %i°', async (key, by) => {
+    const { send, user } = setup()
+    await user.hover(hidden())
+    await user.keyboard(key)
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'rotate', cardId: 'c9', by })
+  })
+
+  it('one press is one step, even if the key is held down', async () => {
+    const { send, user } = setup()
+    await user.hover(hidden())
+    await user.keyboard('{r>5/}')
+    expect(send).toHaveBeenCalledOnce()
+  })
+
+  it('does nothing over a card in my hand, or with Ctrl (browser reload)', async () => {
+    const { send, user } = setup()
+    await user.hover(screen.getByRole('button', { name: /fuego/i }))
+    await user.keyboard('r')
+    await user.hover(hidden())
+    await user.keyboard('{Control>}r{/Control}')
     expect(send).not.toHaveBeenCalled()
   })
 })

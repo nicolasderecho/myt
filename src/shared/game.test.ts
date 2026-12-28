@@ -170,7 +170,7 @@ describe('applyAction', () => {
     it('plays a card from hand to the table at a position, face up or down', () => {
       s = act(s, 'ana', { type: 'play', cardId, x: 0.5, y: 0.25, faceUp: false }, rng)
       expect(s.hands.ana).toEqual([])
-      expect(s.table).toEqual([{ id: cardId, x: 0.5, y: 0.25, faceUp: false, rotated: false }])
+      expect(s.table).toEqual([{ id: cardId, x: 0.5, y: 0.25, faceUp: false, rotation: 0 }])
     })
 
     it("cannot play a card that is not in the actor's hand", () => {
@@ -193,10 +193,30 @@ describe('applyAction', () => {
       expect(s.table[0].faceUp).toBe(true)
     })
 
-    it('rotates (taps) a table card', () => {
+    it('adds up the turns of a table card, whoever makes them', () => {
       s = act(s, 'ana', { type: 'play', cardId, x: 0, y: 0, faceUp: true }, rng)
-      s = act(s, 'ana', { type: 'rotate', cardId }, rng)
-      expect(s.table[0].rotated).toBe(true)
+      s = act(s, 'ana', { type: 'rotate', cardId, by: 90 }, rng)
+      s = act(s, 'bob', { type: 'rotate', cardId, by: -15 }, rng)
+      expect(s.table[0].rotation).toBe(75)
+    })
+
+    it('keeps counting past a full turn, so the client never animates the long way back', () => {
+      s = act(s, 'ana', { type: 'play', cardId, x: 0, y: 0, faceUp: true }, rng)
+      for (let i = 0; i < 5; i++) s = act(s, 'ana', { type: 'rotate', cardId, by: 90 }, rng)
+      expect(s.table[0].rotation).toBe(450)
+    })
+
+    it('forgets the rotation when the card leaves the table', () => {
+      const play = { type: 'play', cardId, x: 0, y: 0, faceUp: true } as const
+      s = act(s, 'ana', play, rng)
+      s = act(s, 'ana', { type: 'rotate', cardId, by: 45 }, rng)
+      s = act(s, 'ana', { type: 'takeToHand', cardId }, rng)
+      s = act(s, 'ana', play, rng)
+      expect(s.table[0].rotation).toBe(0)
+    })
+
+    it('does not rotate a card that is not on the table', () => {
+      expect(applyAction(s, 'ana', { type: 'rotate', cardId, by: 15 }, rng).ok).toBe(false)
     })
   })
 
@@ -390,7 +410,7 @@ describe('dragging cards', () => {
       s = act(s, 'ana', { type: 'discard', cardId }, rng)
       s = act(s, 'bob', { type: 'play', cardId, ...at, faceUp: true }, rng)
       expect(s.discard).toEqual([])
-      expect(s.table).toEqual([{ id: cardId, ...at, faceUp: true, rotated: false }])
+      expect(s.table).toEqual([{ id: cardId, ...at, faceUp: true, rotation: 0 }])
     })
 
     it("still cannot play a card from another player's hand or from the deck", () => {
@@ -406,7 +426,7 @@ describe('dragging cards', () => {
     it('plays the top card, face down', () => {
       const top = s.deck.at(-1)!
       s = act(s, 'ana', { type: 'playFromDeck', ...at }, rng)
-      expect(s.table).toEqual([{ id: top, ...at, faceUp: false, rotated: false }])
+      expect(s.table).toEqual([{ id: top, ...at, faceUp: false, rotation: 0 }])
       expect(s.deck).toHaveLength(39)
       expect(s.deck).not.toContain(top)
     })

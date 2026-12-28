@@ -2,9 +2,11 @@
  * Optimistic updates: guess my own view after an action, without the server.
  *
  * It works on the *view*, not the GameState, because the view is all the
- * client has. Only drags are predicted (they are what looks broken when a card
- * waits for the server), and returning cards to the deck, to close its dialog at once. Anything that can't be known here (what a shuffle does,
- * what a face-down card is) returns the same view, and simply waits.
+ * client has. Only these are predicted: drags (they are what looks broken when a card
+ * waits for the server), rotating (a key pressed several times in a row must feel
+ * immediate), and returning cards to the deck, to close its dialog at once. Anything that
+ * can't be known here (what a shuffle does, what a face-down card is) returns the same
+ * view, and simply waits.
  */
 import type { ClientAction } from './protocol'
 import type { PlayerView, TableCardView } from './view'
@@ -18,11 +20,20 @@ export function predict(view: PlayerView, action: ClientAction): PlayerView {
       return { ...view, table: [...view.table.filter((c) => c !== card), moved] }
     }
 
+    case 'rotate': {
+      const { cardId, by } = action
+      if (!view.table.some((c) => c.id === cardId)) return view
+      return {
+        ...view,
+        table: view.table.map((c) => (c.id === cardId ? { ...c, rotation: c.rotation + by } : c)),
+      }
+    }
+
     case 'play': {
       const { cardId, x, y, faceUp } = action
       const card = [...view.hand, ...view.discard].find((c) => c.id === cardId)
       if (!card) return view
-      const played: TableCardView = { id: cardId, x, y, faceUp, rotated: false }
+      const played: TableCardView = { id: cardId, x, y, faceUp, rotation: 0 }
       if (faceUp) played.kind = card.kind
       const hand = view.hand.filter((c) => c !== card)
       return {
@@ -42,7 +53,7 @@ export function predict(view: PlayerView, action: ClientAction): PlayerView {
         x: action.x,
         y: action.y,
         faceUp: false,
-        rotated: false,
+        rotation: 0,
         provisional: true,
       }
       return { ...view, deckCount: view.deckCount - 1, table: [...view.table, card] }

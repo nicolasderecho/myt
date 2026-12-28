@@ -158,7 +158,7 @@ what I see = last server view + my unanswered actions, replayed by predict()
   **rollback**: if it was rejected, the server view without it is the truth.
 - `predict()` (`src/shared/predict.ts`) works on the `PlayerView`, as that is all the
   client has. Its tests check that the guess equals what the server really sends.
-- Only drags (and returning cards, §18) are predicted. Some results can't be known here (a shuffle, the face of
+- Only drags, rotating (§21) and returning cards (§18) are predicted. Some results can't be known here (a shuffle, the face of
   a hidden card), and buttons don't look broken when they wait a moment.
 - A card dragged from the deck gets a stand-in id and is `inert` until the real
   one arrives, since the server wouldn't recognize it.
@@ -227,6 +227,20 @@ and for other projects.
   prompt. Embeddings could be generated from these files later.
 - **It doesn't depend on the app**, so it can be moved. Card ids match `CardKind`.
 - Format, sources and which one wins: [`knowledge/README.md`](../knowledge/README.md).
+
+### 21. Rotating table cards in 15° steps
+E / R, or ↺ / ↻ in the action bar, send `rotate {cardId, by}`.
+- **Fixed steps instead of free rotation.** One press is one message, and 15 divides 90, so a
+  card can always be straightened (the protocol only accepts multiples). Turning freely while
+  a key is held would need an animation loop and a separate "send it when released" step.
+- **`by` is relative**, so quick presses, and two players turning the same card, add up.
+- **The angle isn't wrapped at 360.** The CSS transition on `.card` goes from the old number to the
+  new one: 345 → 360 turns 15°, but 345 → 0 would spin all the way back.
+- **It is stored in the table card**, so a card that leaves the table forgets it.
+- **Only the picture turns** (`.card`), not the button around it (`.table-card`): dnd-kit measures that
+  one, and a tilted card would be dropped in the wrong place.
+- Phones use the buttons. A handle on the card's corner was considered, but it is hard to
+  tell apart from dragging the card on such a small target.
 
 ## Testing strategy
 

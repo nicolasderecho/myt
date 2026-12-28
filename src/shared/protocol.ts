@@ -7,6 +7,7 @@
  * before it can touch game state.
  */
 import { z } from 'zod'
+import { ROTATION_STEP } from './rotation'
 import type { PlayerView } from './view'
 
 export const MAX_NAME_LENGTH = 24
@@ -30,7 +31,12 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('moveInHand'), cardId, index: z.number().int().min(0).max(MAX_COUNT) }),
   z.object({ type: z.literal('move'), cardId, x: coord, y: coord }),
   z.object({ type: z.literal('flip'), cardId }),
-  z.object({ type: z.literal('rotate'), cardId }),
+  // Relative, so quick presses and two players turning the same card add up.
+  z.object({
+    type: z.literal('rotate'),
+    cardId,
+    by: z.number().multipleOf(ROTATION_STEP).min(-180).max(180),
+  }),
   z.object({ type: z.literal('discard'), cardId }),
   z.object({ type: z.literal('takeToHand'), cardId }),
   z.object({

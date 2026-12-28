@@ -80,7 +80,7 @@ function fly(root: HTMLElement, take: Take, delay: number) {
   }
 
   const duration = flightMs(Math.hypot(to.x - from.x, to.y - from.y), Math.hypot(innerWidth, innerHeight))
-  const turn = take.from === 'table' && take.card.rotated ? 90 : 0
+  const turn = take.from === 'table' ? take.card.rotation : 0
   const move = `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${to.width / from.width})`
   const flight = img.animate(
     [

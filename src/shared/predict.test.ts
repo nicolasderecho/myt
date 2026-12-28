@@ -32,6 +32,7 @@ describe('predict: what my view will look like once the server accepts my action
     ['play from hand, face down', () => ({ type: 'play', cardId: s.hands.ana[0], ...at, faceUp: false })],
     ['play from discard', () => ({ type: 'play', cardId: s.discard[0], ...at, faceUp: true })],
     ['move on the table', () => ({ type: 'move', cardId: s.table[0].id, ...at })],
+    ['rotate on the table', () => ({ type: 'rotate', cardId: s.table[0].id, by: -15 })],
     ['reorder the hand', () => ({ type: 'moveInHand', cardId: s.hands.ana[0], index: 1 })],
   ])('matches the server: %s', (_, makeAction) => {
     const action = makeAction()
@@ -67,6 +68,7 @@ describe('predict: what my view will look like once the server accepts my action
     { type: 'shuffle' }, // not predictable
     { type: 'play', cardId: 'nope', ...at, faceUp: true },
     { type: 'move', cardId: 'nope', ...at },
+    { type: 'rotate', cardId: 'nope', by: 15 },
     { type: 'moveInHand', cardId: 'nope', index: 0 },
     { type: 'returnPeeked', top: [], bottom: [] },
   ])('changes nothing when it cannot know the result: %j', (action) => {
