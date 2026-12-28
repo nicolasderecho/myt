@@ -220,6 +220,14 @@ and/or the bottom. Searching the deck would reveal all of it.
   want to look at the discard pile first.
 - It isn't predicted (§15): the client can't know the result of a shuffle.
 
+### 20. The rules live in a self-contained `knowledge/` folder
+The manual, FAQ and card texts are written as Markdown with frontmatter, for a future MCP
+and for other projects.
+- **No RAG or vector database**: everything together is about 45k characters (roughly 15k tokens), so it fits in one
+  prompt. Embeddings could be generated from these files later.
+- **It doesn't depend on the app**, so it can be moved. Card ids match `CardKind`.
+- Format, sources and which one wins: [`knowledge/README.md`](../knowledge/README.md).
+
 ## Testing strategy
 
 | Level | Where | Tool | What |
