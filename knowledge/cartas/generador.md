@@ -24,7 +24,8 @@ expansion: false
 
 - Al consumirlo se rompe y se pierde el efecto pasivo. (manual, p. 8)
 - Si se queda sin [gema de vida], se destruye. (manual, p. 8)
-- El [orbe] del comienzo del turno no gasta el punto de acción. (deducido del texto de la carta)
+- El [orbe] del comienzo del turno no gasta el punto de acción. (confirmado)
+- Lo sigue dando aunque un rival tenga el Agujero Negro, porque no viene de la acción de pedir un orbe. (confirmado)
 
 ## Conflictos
 

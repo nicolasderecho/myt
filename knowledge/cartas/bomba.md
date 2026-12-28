@@ -25,4 +25,5 @@ expansion: false
 
 - No se puede consumir, y por eso tampoco se puede jugar con Flash: explota sola si sigue en la mesa después de 2 turnos de quien la bajó. (confirmado)
 - La explosión no se puede anular ni con Anulador ni con Interrupción. (confirmado)
+- Si la destruyen antes de que explote, va al descarte sin explotar: los demás objetos no se destruyen y nadie obtiene el [orbe]. Se puede hacer con Destruir, o quitándole la [gema de vida], por ejemplo con Fuego. (confirmado)
 - Si se queda sin [gema de vida], se destruye. (manual, p. 8)

@@ -21,3 +21,8 @@ expansion: false
 > No puede copiar el efecto de un *Objeto* que está siendo *bajado*. Sólo copia el efecto del *Objeto* cuando éste fue *consumido*.
 
 (manual, p. 10)
+
+## Aclaraciones
+
+- Plagiar es como jugar uno mismo la carta copiada. Si es un objeto, lo que se usa es su efecto de consumo. (confirmado)
+- Quien plagia elige sus propios objetivos: no tienen que ser los de la carta original. (confirmado)

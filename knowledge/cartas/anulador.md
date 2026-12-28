@@ -27,7 +27,7 @@ expansion: false
 ## Aclaraciones
 
 - Tiene que estar bajada en la mesa para poder consumirla. (manual, p. 7)
-- Una vez bajada, se puede consumir también en el turno de otro jugador, porque no cuesta puntos de acción. (deducido del texto de la carta)
+- Una vez bajada, se puede consumir también en el turno de otro jugador, porque no cuesta puntos de acción. (confirmado)
 
 ## Conflictos
 

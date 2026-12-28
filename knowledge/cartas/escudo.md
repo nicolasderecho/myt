@@ -24,4 +24,8 @@ expansion: false
 
 - "Romper" es lo mismo que "consumir". (deducido: el manual, p. 8, dice que al consumir un objeto con gema se rompe)
 - Al romperlo se pierde el efecto pasivo. (manual, p. 8)
+- El jugador se elige al bajar el Escudo. (confirmado)
+- Una vez elegido el jugador, no se puede cambiar. (confirmado)
+- Sólo frena al jugador elegido. Si se eligió a Ana, y Carla plagia un Fuego de Ana, Carla sí puede destruir una [gema] del dueño del Escudo. (confirmado)
+- Protege las [gema] y [gema de vida], no las cartas: el jugador elegido puede usar Destruir sobre el Escudo, porque Destruir destruye la carta directamente. (confirmado)
 - Si se queda sin [gema de vida], se destruye. (manual, p. 8)
