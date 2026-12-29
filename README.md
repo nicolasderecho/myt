@@ -14,6 +14,8 @@ Built to be light: plain DOM + CSS (no game engine, no WebGL), so it runs fine o
 old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 40 card images take about 0.8 MB.
 
+**Address:** <https://myt.openworkshop.workers.dev> (not deployed yet)
+
 ## What you can do (current features)
 
 - **Lobby**: you get a random name (saved in the browser). Create a game or join
@@ -78,7 +80,22 @@ To play from your phone on the same Wi-Fi: `npm run dev -- --host` and open
 | `npm run build` | Type-check + production build |
 | `npm run types` | Regenerate Cloudflare types after editing `cloudflare.config.ts` |
 | `npm run cards` | Re-generate `public/cards/*.webp` from the original art in `cartas/` |
-| `npm run deploy` | Build and deploy to Cloudflare (needs a free account; log in via `npx cf auth`) |
+| `npm run deploy` | Build and deploy to Cloudflare (see [Deploying](#deploying)) |
+
+## Deploying
+
+The game runs on Cloudflare's free plan, at `https://<name>.<subdomain>.workers.dev`: `name` (`myt`)
+is in `cloudflare.config.ts`, and the subdomain (`openworkshop`) belongs to the Cloudflare account
+(dashboard → Workers & Pages → Subdomain).
+
+```bash
+npx cf auth login  # once: approve the access in the browser
+npm run deploy     # type-check, build and upload
+```
+
+- No `.env` file is needed: the app has no secrets, and `cf` keeps its login outside the project.
+- Pushing to GitHub doesn't deploy anything.
+- Deploying may disconnect players for a moment. They reconnect by themselves, and rooms are saved.
 
 ## Tech stack
 
@@ -119,3 +136,8 @@ AGENTS.md             Working conventions for AI assistants / contributors
 
 Read [`docs/architecture.md`](docs/architecture.md) for the design and the
 reasoning behind it.
+
+## License
+
+The code is under the [MIT license](LICENSE). The license doesn't cover the card art (`cartas/`,
+`public/cards/`) or the game's texts and manual (`knowledge/`), which belong to their authors.
