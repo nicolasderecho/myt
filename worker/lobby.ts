@@ -13,8 +13,10 @@ const ROOMS_KEY = 'rooms'
 
 export class Lobby extends DurableObject<Env> {
   async list(): Promise<RoomSummary[]> {
-    const rooms = visibleRooms(await this.rooms(), Date.now())
-    await this.ctx.storage.put(ROOMS_KEY, rooms) // drops abandoned rooms
+    const saved = await this.rooms()
+    const rooms = visibleRooms(saved, Date.now())
+    // Drop abandoned rooms. Only if there are any: every write counts towards the daily limit.
+    if (rooms.length < saved.length) await this.ctx.storage.put(ROOMS_KEY, rooms)
     return rooms
   }
 

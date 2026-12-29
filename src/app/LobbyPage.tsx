@@ -1,45 +1,29 @@
-import { useEffect, useState } from 'react'
-import type { RoomSummary } from '../shared/lobby'
+import { useState } from 'react'
 import type { LobbyApi } from './api'
 import type { Identity } from './identity'
-
-const POLL_MS = 3000
+import { useRooms } from './useRooms'
 
 interface Props {
   me: Identity
   api: LobbyApi
   onJoin: (roomId: string) => void
+  /** Wait before loading the rooms the first time. */
+  loadDelayMs?: number
 }
 
 /** Landing page: host a new game or join an open one. */
-export function LobbyPage({ me, api, onJoin }: Props) {
-  const [rooms, setRooms] = useState<RoomSummary[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+export function LobbyPage({ me, api, onJoin, loadDelayMs = 0 }: Props) {
+  const { rooms, failed, loading, secondsLeft, refresh } = useRooms(api, loadDelayMs)
+  const [hostFailed, setHostFailed] = useState(false)
   const [creating, setCreating] = useState(false)
-
-  // Polling is the simplest thing that works for a lobby list. A push
-  // channel (WebSocket) would be the upgrade if this ever needs to be instant.
-  useEffect(() => {
-    let cancelled = false
-    const load = () =>
-      api
-        .listRooms()
-        .then((r) => !cancelled && (setRooms(r), setError(null)))
-        .catch(() => !cancelled && setError('No se pudo cargar la lista de partidas'))
-    load()
-    const timer = setInterval(load, POLL_MS)
-    return () => {
-      cancelled = true
-      clearInterval(timer)
-    }
-  }, [api])
 
   async function host() {
     setCreating(true)
+    setHostFailed(false)
     try {
       onJoin(await api.createRoom(me.name))
     } catch {
-      setError('No se pudo crear la partida')
+      setHostFailed(true)
       setCreating(false)
     }
   }
@@ -56,11 +40,17 @@ export function LobbyPage({ me, api, onJoin }: Props) {
       <button className="primary big" onClick={host} disabled={creating}>
         Crear partida
       </button>
+      {hostFailed && <p role="alert">No se pudo crear la partida</p>}
 
       <section aria-labelledby="rooms-title" className="rooms">
-        <h2 id="rooms-title">Partidas disponibles</h2>
-        {error && <p role="alert">{error}</p>}
-        {rooms === null && !error && <p>Cargando…</p>}
+        <div className="rooms-header">
+          <h2 id="rooms-title">Partidas disponibles</h2>
+          <button onClick={refresh} disabled={loading || secondsLeft > 0}>
+            {loading ? 'Actualizando…' : secondsLeft > 0 ? `Actualizar (${secondsLeft} s)` : 'Actualizar'}
+          </button>
+        </div>
+        {failed && <p role="alert">No se pudo cargar la lista de partidas</p>}
+        {rooms === null && !failed && <p>Cargando…</p>}
         {rooms?.length === 0 && <p>No hay partidas abiertas todavía.</p>}
         <ul>
           {rooms?.map((room) => (

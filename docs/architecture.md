@@ -14,7 +14,7 @@
                                                                 └───────────────────┘
 ```
 
-1. The landing page lists rooms (`GET /api/rooms`, polled every 3 s) and can
+1. The landing page lists rooms (`GET /api/rooms`, see §23) and can
    create one (`POST /api/rooms`).
 2. Entering `/room/:id` opens a WebSocket to `/api/rooms/:id/ws`. The Worker
    forwards it to the **GameRoom Durable Object** with that name.
@@ -259,6 +259,19 @@ forever and "Repartir" dealt cards to someone who wasn't there.
   free plan has 100,000 of each).
 - Not covered: a connection that dies without closing (Wi-Fi lost) still counts as open until
   Cloudflare notices. That would need a ping from the client.
+
+### 23. The lobby refreshes on request
+The room list loads when the page opens, with "Actualizar", and when the player comes back to
+the tab (`src/app/useRooms.ts`).
+- **It used to poll every 3 s.** A lobby left open all day made about 28,800 requests, 29% of
+  Cloudflare's free daily limit, for a page that people look at for a few seconds.
+- **At most one load every 10 s**, with a countdown on the button. This is a courtesy, not
+  protection (reloading the page skips it). After an error there is no wait.
+- **Coming from a room, the first load waits 0.5 s** (`App.tsx`), so the server has seen the player
+  leave. Otherwise the list still counted them, and nothing would correct it.
+- **`Lobby.list()` only writes when it drops an abandoned room**: written rows are limited too.
+  Player counts are saved by `setPlayers()` when they change.
+- Pushing changes over a WebSocket would be instant, but it isn't worth the extra connection handling.
 
 ## Testing strategy
 

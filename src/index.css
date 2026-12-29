@@ -56,6 +56,9 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 .lobby-header p { margin: 0; color: var(--muted); }
 .lobby-header strong { color: var(--text); }
 .rooms { display: flex; flex-direction: column; gap: 12px; }
+.rooms-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+/* Fixed width: the text changes every second. */
+.rooms-header button { min-width: 10.5em; font-variant-numeric: tabular-nums; }
 .rooms ul { display: flex; flex-direction: column; gap: 8px; }
 .room {
   display: grid;

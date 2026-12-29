@@ -76,6 +76,6 @@ Do this after any visual change; it has caught real layout bugs.
 - The pile menu relies on the `contextmenu` event: right click, the Menu key, or
   long press on Android. iOS Safari doesn't fire it on long press, so both
   piles also have a ⋯ button. Not tried on a real iPhone.
-- Lobby list uses polling (3 s), not push.
+- The lobby list doesn't update by itself: "Actualizar" or coming back to the tab (architecture §23).
 - Rooms opened by direct URL (not via "Crear partida") don't appear in the lobby.
 - Not deployed yet: everything has only run locally.
