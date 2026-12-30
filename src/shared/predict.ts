@@ -4,7 +4,8 @@
  * It works on the *view*, not the GameState, because the view is all the
  * client has. Only these are predicted: drags (they are what looks broken when a card
  * waits for the server), rotating (a key pressed several times in a row must feel
- * immediate), and returning cards to the deck, to close its dialog at once. Anything that
+ * immediate), and returning cards to the deck or ending a search, to close the dialog at once
+ * (the F, E and R keys don't work while one is open). Anything that
  * can't be known here (what a shuffle does, what a face-down card is) returns the same
  * view, and simply waits.
  */
@@ -78,6 +79,16 @@ export function predict(view: PlayerView, action: ClientAction): PlayerView {
           const { peekCount: _, ...me } = p
           return me
         }),
+      }
+    }
+
+    case 'searchDeck': {
+      // Opening has to wait: the cards of the deck are secret.
+      if (action.open || !view.deckSearch) return view
+      const { deckSearch: _, ...rest } = view
+      return {
+        ...rest,
+        players: view.players.map((p) => (p.id === view.me ? { ...p, searchingDeck: false } : p)),
       }
     }
 

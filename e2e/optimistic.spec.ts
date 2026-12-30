@@ -112,3 +112,13 @@ test('focus is not stolen if I moved on before the server answered', async () =>
   await expect(ana.table.locator('[inert]')).toHaveCount(0) // the real card is here
   await expect(input).toBeFocused()
 })
+
+test('the keys work as soon as I close the deck search, without waiting for the server', async ({ isMobile }) => {
+  test.skip(isMobile, 'phones have no keyboard')
+  await ana.dragFromDeck(await ana.tablePoint(0.5, 0.5))
+  await ana.search(ana.deck)
+  await ana.searchDialog.getByRole('button', { name: 'Cerrar' }).click()
+  await ana.tableCards.hover()
+  await ana.page.keyboard.press('r')
+  await expect(bob.tableCards.locator('.card')).toHaveAttribute('style', /15deg/)
+})

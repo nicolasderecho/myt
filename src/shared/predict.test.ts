@@ -50,6 +50,13 @@ describe('predict: what my view will look like once the server accepts my action
     expect({ ...guess, version: s.version }).toEqual(viewFor(s, 'ana'))
   })
 
+  it('matches the server: stop searching the deck', () => {
+    act('ana', { type: 'searchDeck', open: true })
+    const guess = predict(viewFor(s, 'ana'), { type: 'searchDeck', open: false })
+    act('ana', { type: 'searchDeck', open: false })
+    expect({ ...guess, version: s.version }).toEqual(viewFor(s, 'ana'))
+  })
+
   it('plays from the deck as an unknown face-down card', () => {
     const guess = predict(viewFor(s, 'ana'), { type: 'playFromDeck', ...at })
     act('ana', { type: 'playFromDeck', ...at })
@@ -66,6 +73,8 @@ describe('predict: what my view will look like once the server accepts my action
 
   it.each<ClientAction>([
     { type: 'shuffle' }, // not predictable
+    { type: 'searchDeck', open: true }, // the deck is secret
+    { type: 'searchDeck', open: false }, // not searching
     { type: 'play', cardId: 'nope', ...at, faceUp: true },
     { type: 'move', cardId: 'nope', ...at },
     { type: 'rotate', cardId: 'nope', by: 15 },
