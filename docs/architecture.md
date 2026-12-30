@@ -171,7 +171,7 @@ is not *selected*: the action bar would cover the table). A card from the deck m
 first get its real id, so until then nothing is focused, and if the player focuses
 something else meanwhile we leave it alone.
 
-### 17. Cards fly to the hand they go to
+### 17. Cards fly to and from hands
 When a card enters a hand it flies there from the deck, the discard pile or its place on
 the table: to my hand, or to the player's name in the top bar. So everybody sees who took a
 card and from where.
@@ -190,6 +190,12 @@ card and from where.
   taken from nearby looked slower than one from the deck. Distance is relative to the
   screen's diagonal, so phones and large monitors feel alike.
 - With `prefers-reduced-motion` nothing flies.
+- **Played and discarded cards fly the other way**, from the hand (or the player's name) or the table
+  (`cardsPutDown()` in `src/app/plays.ts`). They show the side they land on, so a card played face down
+  never shows its face to anyone.
+- **My own dragged cards don't fly**: I have already carried them. A drag and a button send the same
+  action, so the button says where the card was (`leavesMyHand()`), and without that there is no flight. It
+  has to be measured before sending anyway, because the card then leaves the page.
 
 ### 18. Looking at the first N cards (Intuición)
 "Ver las primeras…" shows only the top N cards, to put them back in any order on the top

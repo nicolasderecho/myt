@@ -1,15 +1,17 @@
 /**
- * Flies a card from the deck, discard pile or table to the hand it went to: my
- * hand, or the player's name for everyone else's.
+ * Flies cards between a hand (mine, or the name of another player) and the deck, discard pile
+ * or table, in both directions. Also from the table to the discard pile.
  *
  * The flying card is a throwaway <img> outside React, moved with the Web
  * Animations API. It is decoration that nothing depends on, so it needs no state
  * and no re-renders, and `transform` animations are cheap on slow devices.
  */
 import { useLayoutEffect, useRef, type RefObject } from 'react'
-import { cardImage } from '../shared/cards'
+import { cardImage, type CardKind } from '../shared/cards'
+import type { CardId, PlayerId } from '../shared/game'
 import { seenFrom } from '../shared/seats'
-import { mySeat, type PlayerView } from '../shared/view'
+import { mySeat, type PlayerView, type TableCardView } from '../shared/view'
+import { cardsPutDown, type PutDown } from './plays'
 import { cardsTaken, type Take } from './takes'
 
 /** A card that goes far takes this long... */
@@ -31,16 +33,37 @@ interface Spot {
 /** `root` is the game screen, where the piles, the players and my hand are. */
 export function useCardFlights(view: PlayerView, root: RefObject<HTMLElement | null>) {
   const previous = useRef(view)
+  /** Where my cards were when I played them. By the time they move, they are gone from my hand. */
+  const origins = useRef(new Map<CardId, Spot>())
 
   // A layout effect runs before the browser paints, so a card that just entered my
   // hand can be hidden until it "arrives" without showing for a frame.
   useLayoutEffect(() => {
     const takes = cardsTaken(previous.current, view)
+    const puts = cardsPutDown(previous.current, view)
     previous.current = view
-    if (!root.current || takes.length === 0 || !canAnimate()) return
+    if (!root.current || !canAnimate()) return
+
+    for (const put of puts) {
+      const flight = putDownFlight(root.current, put, view, origins.current.get(put.cardId))
+      origins.current.delete(put.cardId)
+      if (flight) fly(flight)
+    }
     const stagger = Math.min(STAGGER_MS, MAX_STAGGER_MS / takes.length)
-    for (const [i, take] of takes.entries()) fly(root.current, take, i * stagger, mySeat(view))
+    for (const [i, take] of takes.entries()) {
+      const flight = takeFlight(root.current, take, mySeat(view))
+      if (flight) fly(flight, i * stagger)
+    }
   }, [view, root])
+
+  /**
+   * Call it just before playing or discarding a card of my hand with a button. A card I drag
+   * needs no flight, since I have already carried it there: without this call it has none.
+   */
+  return function leavesMyHand(cardId: CardId) {
+    const spot = root.current && handSpot(root.current, cardId)
+    if (spot) origins.current.set(cardId, spot)
+  }
 }
 
 /**
@@ -60,14 +83,20 @@ function canAnimate() {
   )
 }
 
-function fly(root: HTMLElement, take: Take, delay: number, seat: number) {
-  const from = startOf(root, take, seat)
-  const to = endOf(root, take)
-  if (!from || !to) return
+interface Flight {
+  from: Spot
+  /** `card`: the real one, already there. Hidden until the flying one arrives. */
+  to: Spot & { card?: Element }
+  /** What the flying card shows. Without it, the back. */
+  kind?: CardKind
+  /** Degrees at the start. It always lands straight. */
+  turn?: number
+}
 
+function fly({ from, to, kind, turn = 0 }: Flight, delay = 0) {
   const img = document.createElement('img')
   img.className = 'card-flight'
-  img.src = cardImage(take.from === 'deck' ? null : take.kind)
+  img.src = cardImage(kind ?? null)
   img.alt = '' // decorative: the counts and my hand already say it
   img.style.left = `${from.x}px`
   img.style.top = `${from.y}px`
@@ -81,7 +110,6 @@ function fly(root: HTMLElement, take: Take, delay: number, seat: number) {
   }
 
   const duration = flightMs(Math.hypot(to.x - from.x, to.y - from.y), Math.hypot(innerWidth, innerHeight))
-  const turn = take.from === 'table' ? take.card.rotation : 0
   const move = `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${to.width / from.width})`
   const flight = img.animate(
     [
@@ -92,30 +120,61 @@ function fly(root: HTMLElement, take: Take, delay: number, seat: number) {
   )
   flight.onfinish = flight.oncancel = () => img.remove()
 
-  // My card is already in my hand: hide it until the flying one gets there.
   to.card?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + duration })
 }
 
-function startOf(root: HTMLElement, take: Take, seat: number): Spot | null {
-  // Every card on the board is as wide as a pile.
-  const pile = root.querySelector(`[data-pile="${take.from === 'discard' ? 'discard' : 'deck'}"] .pile-cards`)
-  if (!pile) return null
-  const spot = spotOf(pile)
-  if (take.from !== 'table') return spot
-  // The card is gone from the page, but we know where it was.
-  const table = root.querySelector('.table')?.getBoundingClientRect()
-  if (!table) return null
-  const { x, y } = seenFrom(seat, take.card)
-  return { x: table.left + x * table.width, y: table.top + y * table.height, width: spot.width }
+/** To a hand. */
+function takeFlight(root: HTMLElement, take: Take, seat: number): Flight | null {
+  const from = take.from === 'table' ? tableSpot(root, take.card, seat) : pileSpot(root, take.from)
+  const to = take.cardId ? handSpot(root, take.cardId) : playerSpot(root, take.by)
+  if (!from || !to) return null
+  return {
+    from,
+    to,
+    kind: take.from === 'deck' ? undefined : take.kind,
+    turn: take.from === 'table' ? take.card.rotation : 0,
+  }
 }
 
-function endOf(root: HTMLElement, take: Take): (Spot & { card?: Element }) | null {
-  if (take.cardId) {
-    const card = root.querySelector(`.hand [data-card-id="${take.cardId}"]`)
-    return card && { ...visibleSpot(card, '.hand'), card }
-  }
-  const player = root.querySelector(`[data-player-id="${take.by}"]`)
-  // Shrink to about the height of the name, so it seems to go into it.
+/** To the table or the discard pile. `origin`: where my card was, if I didn't drag it. */
+function putDownFlight(root: HTMLElement, put: PutDown, view: PlayerView, origin?: Spot): Flight | null {
+  const from =
+    put.from === 'table'
+      ? tableSpot(root, put.card, mySeat(view))
+      : put.by === view.me
+        ? origin
+        : playerSpot(root, put.by)
+  const card = root.querySelector(
+    put.to === 'table' ? `.table [data-card-id="${put.cardId}"]` : '[data-pile="discard"] .pile-top',
+  )
+  if (!from || !card) return null
+  return { from, to: { ...spotOf(card), card }, kind: put.kind, turn: put.from === 'table' ? put.card.rotation : 0 }
+}
+
+// --- Places on the screen ---
+
+function pileSpot(root: HTMLElement, pile: 'deck' | 'discard'): Spot | null {
+  const element = root.querySelector(`[data-pile="${pile}"] .pile-cards`)
+  return element && spotOf(element)
+}
+
+/** Where a card was on the table. It is gone from the page, but we know its position. */
+function tableSpot(root: HTMLElement, card: TableCardView, seat: number): Spot | null {
+  const table = root.querySelector('.table')?.getBoundingClientRect()
+  const pile = pileSpot(root, 'deck') // every card on the board is as wide as a pile
+  if (!table || !pile) return null
+  const { x, y } = seenFrom(seat, card)
+  return { x: table.left + x * table.width, y: table.top + y * table.height, width: pile.width }
+}
+
+function handSpot(root: HTMLElement, cardId: CardId): (Spot & { card: Element }) | null {
+  const card = root.querySelector(`.hand [data-card-id="${cardId}"]`)
+  return card && { ...visibleSpot(card, '.hand'), card }
+}
+
+function playerSpot(root: HTMLElement, id: PlayerId): Spot | null {
+  const player = root.querySelector(`[data-player-id="${id}"]`)
+  // About the height of the name, so the card seems to go into it, or come out of it.
   return player && { ...visibleSpot(player, '.players'), width: player.clientHeight }
 }
 

@@ -45,7 +45,7 @@ export function GameTable({ view, send, onLeave }: Props) {
   const [focusNext, setFocusNext] = useState<{ id?: CardId; x: number; y: number } | null>(null)
   const tableRef = useRef<HTMLElement>(null)
   const gameRef = useRef<HTMLDivElement>(null)
-  useCardFlights(view, gameRef)
+  const leavesMyHand = useCardFlights(view, gameRef)
   const { zoom, onPointerOver, onPointerLeave } = useCardZoom()
 
   // Which cards of my hand I turned face down. Only my screen needs to know: others
@@ -83,6 +83,7 @@ export function GameTable({ view, send, onLeave }: Props) {
   }
 
   function act(action: ClientAction) {
+    if (sel?.zone === 'hand' && (action.type === 'play' || action.type === 'discard')) leavesMyHand(sel.id)
     send(action)
     setSelected(null)
   }

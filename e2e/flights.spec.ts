@@ -113,6 +113,60 @@ test('taking from the discard pile flies above the open search dialog', async ()
   expect(mine.face).not.toContain('back')
 })
 
+for (const [action, isFaceUp] of [['Jugar boca arriba', true], ['Jugar boca abajo', false]] as const) {
+  test(`"${action}" flies from my hand to the table, and from my name for others`, async () => {
+    await ana.draw(2)
+    await expect(ana.hand).toHaveCount(2)
+    const from = await centerOf(ana.hand.first())
+    await recordFlights(ana)
+    await recordFlights(bob)
+    await ana.handAction(0, action)
+
+    const [mine] = await flightsOf(ana)
+    near(mine.start, from)
+    near(mine.end, await centerOf(ana.tableCards))
+    const [seen] = await flightsOf(bob)
+    near(seen.start, await centerOf(bob.seat(ana)))
+    near(seen.end, await centerOf(bob.tableCards))
+    for (const { face } of [mine, seen]) expect(face.includes('back')).toBe(!isFaceUp)
+  })
+}
+
+test('discarding flies to the discard pile, from my hand and from the table', async () => {
+  await ana.draw(2)
+  await expect(ana.hand).toHaveCount(2)
+  await ana.handAction(0, 'Jugar boca abajo')
+  await expect(bob.tableCards).toHaveCount(1)
+  const [onAnas, onBobs] = [await centerOf(ana.tableCards), await centerOf(bob.tableCards)]
+  const inHand = await centerOf(ana.hand)
+
+  await recordFlights(ana)
+  await recordFlights(bob)
+  await ana.handAction(0, 'Descartar')
+  const [mine] = await flightsOf(ana)
+  near(mine.start, inHand)
+  near(mine.end, await centerOf(pileCards(ana.discardPile)))
+  const [seen] = await flightsOf(bob)
+  near(seen.start, await centerOf(bob.seat(ana)))
+  near(seen.end, await centerOf(pileCards(bob.discardPile)))
+
+  await ana.tableAction(ana.tableCards, 'Descartar')
+  near((await flightsOf(ana, 2))[1].start, onAnas)
+  near((await flightsOf(bob, 2))[1].start, onBobs)
+  await expect(ana.page.locator('.card-flight')).toHaveCount(0)
+})
+
+test('a card I drag does not fly on my screen, only for the others', async () => {
+  await ana.draw(1)
+  await expect(ana.hand).toHaveCount(1)
+  await recordFlights(ana)
+  await recordFlights(bob)
+  await ana.drag(ana.hand, await ana.tablePoint(0.5, 0.3))
+  await flightsOf(bob, 1)
+  await expect(ana.tableCards).toHaveCount(1)
+  await flightsOf(ana, 0)
+})
+
 test('nothing flies for people who prefer reduced motion', async () => {
   await ana.page.emulateMedia({ reducedMotion: 'reduce' })
   await recordFlights(ana)
