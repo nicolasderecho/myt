@@ -32,7 +32,7 @@ const ADJECTIVES: ReadonlyArray<Record<Gender, string>> = [
 
 const pick = <T>(list: readonly T[], rng: Rng): T => list[Math.floor(rng() * list.length)]
 
-/** A random display name like "Mago Veloz" or "Bruja Helada". Placeholder until a settings screen exists. */
+/** A random display name like "Mago Veloz" or "Bruja Helada". Used until the player chooses one. */
 export function randomPlayerName(rng: Rng): string {
   const [title, gender] = pick(TITLES, rng)
   return `${title} ${pick(ADJECTIVES, rng)[gender]}`

@@ -25,7 +25,7 @@ function makeView(over: Partial<PlayerView> = {}): PlayerView {
 
 function setup(view = makeView()) {
   const send = vi.fn()
-  render(<GameTable view={view} send={send} onLeave={vi.fn()} />)
+  render(<GameTable view={view} send={send} onLeave={vi.fn()} onRename={vi.fn()} />)
   return { send, user: userEvent.setup() }
 }
 
@@ -48,7 +48,7 @@ describe('GameTable', () => {
     const leaveWith = async (view: PlayerView, answer: boolean) => {
       const confirm = vi.spyOn(window, 'confirm').mockReturnValue(answer)
       const onLeave = vi.fn()
-      render(<GameTable view={view} send={vi.fn()} onLeave={onLeave} />)
+      render(<GameTable view={view} send={vi.fn()} onLeave={onLeave} onRename={vi.fn()} />)
       await userEvent.click(screen.getByRole('button', { name: /salir/i }))
       return { confirm, onLeave }
     }

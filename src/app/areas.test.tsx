@@ -20,7 +20,7 @@ const view: PlayerView = {
 
 function setup() {
   const send = vi.fn()
-  render(<GameTable view={view} send={send} onLeave={vi.fn()} />)
+  render(<GameTable view={view} send={send} onLeave={vi.fn()} onRename={vi.fn()} />)
   return { send, user: userEvent.setup() }
 }
 const inBobsArea = () => {

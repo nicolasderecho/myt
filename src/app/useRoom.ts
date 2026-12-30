@@ -22,11 +22,21 @@ export function useRoom(roomId: string, me: Identity) {
   const lastSeq = useRef(0)
   const socket = useRef<ReconnectingWebSocket | null>(null)
 
+  // Read each time it connects. The server takes my name from the URL, so an old one would undo a
+  // rename. As a dependency of the effect below, a rename would cut the connection.
+  const name = useRef(me.name)
+  useEffect(() => {
+    name.current = me.name
+  }, [me.name])
+
   useEffect(() => {
     const protocol = location.protocol === 'https:' ? 'wss' : 'ws'
-    const params = new URLSearchParams({ playerId: me.id, name: me.name })
+    const url = () => {
+      const params = new URLSearchParams({ playerId: me.id, name: name.current })
+      return `${protocol}://${location.host}/api/rooms/${roomId}/ws?${params}`
+    }
     const ws = new ReconnectingWebSocket(
-      `${protocol}://${location.host}/api/rooms/${roomId}/ws?${params}`,
+      url,
       [],
       { shouldReconnectOnClose: (e) => e.code !== ROOM_FULL_CODE }, // trying again wouldn't help
     )
@@ -47,7 +57,7 @@ export function useRoom(roomId: string, me: Identity) {
       ws.close()
       socket.current = null
     }
-  }, [roomId, me.id, me.name])
+  }, [roomId, me.id])
 
   const send = useCallback((action: ClientAction) => {
     const seq = ++lastSeq.current

@@ -2,21 +2,24 @@ import { useState } from 'react'
 import { MAX_PLAYERS } from '../shared/seats'
 import type { LobbyApi } from './api'
 import type { Identity } from './identity'
+import { NameDialog } from './NameDialog'
 import { useRooms } from './useRooms'
 
 interface Props {
   me: Identity
   api: LobbyApi
   onJoin: (roomId: string) => void
+  onRename: (name: string) => void
   /** Wait before loading the rooms the first time. */
   loadDelayMs?: number
 }
 
 /** Landing page: host a new game or join an open one. */
-export function LobbyPage({ me, api, onJoin, loadDelayMs = 0 }: Props) {
+export function LobbyPage({ me, api, onJoin, onRename, loadDelayMs = 0 }: Props) {
   const { rooms, failed, loading, secondsLeft, refresh } = useRooms(api, loadDelayMs)
   const [hostFailed, setHostFailed] = useState(false)
   const [creating, setCreating] = useState(false)
+  const [renaming, setRenaming] = useState(false)
 
   async function host() {
     setCreating(true)
@@ -34,9 +37,13 @@ export function LobbyPage({ me, api, onJoin, loadDelayMs = 0 }: Props) {
       <header className="lobby-header">
         <h1>MyT</h1>
         <p>
-          Jugando como <strong>{me.name}</strong>
+          Jugando como <strong>{me.name}</strong>{' '}
+          <button aria-label="Cambiar mi nombre" onClick={() => setRenaming(true)}>
+            Cambiar
+          </button>
         </p>
       </header>
+      {renaming && <NameDialog name={me.name} onRename={onRename} onClose={() => setRenaming(false)} />}
 
       <button className="primary big" onClick={host} disabled={creating}>
         Crear partida

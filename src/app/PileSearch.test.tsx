@@ -26,7 +26,7 @@ const deckSearch: PlayerView['deckSearch'] = [
 
 function setup(over: Partial<PlayerView> = {}) {
   const send = vi.fn()
-  render(<GameTable view={{ ...baseView, ...over }} send={send} onLeave={vi.fn()} />)
+  render(<GameTable view={{ ...baseView, ...over }} send={send} onLeave={vi.fn()} onRename={vi.fn()} />)
   const user = userEvent.setup()
   const rightClick = (name: RegExp) =>
     user.pointer({ keys: '[MouseRight]', target: screen.getByRole('button', { name }) })

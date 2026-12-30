@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { httpLobbyApi } from './app/api'
-import { loadIdentity } from './app/identity'
+import { loadIdentity, saveIdentity } from './app/identity'
 import { LobbyPage } from './app/LobbyPage'
 import { RoomPage } from './app/RoomPage'
 import { navigate, roomPath, useRoute } from './app/router'
@@ -13,12 +13,26 @@ import { randomRng } from './shared/rng'
 const AFTER_ROOM_DELAY_MS = 500
 
 export default function App() {
-  const [me] = useState(() => loadIdentity(localStorage, randomRng()))
+  const [me, setMe] = useState(() => loadIdentity(localStorage, randomRng()))
   const route = useRoute()
   const [visitedRoom, setVisitedRoom] = useState(route.page === 'room')
 
+  function rename(name: string) {
+    const renamed = { ...me, name }
+    saveIdentity(localStorage, renamed)
+    setMe(renamed)
+  }
+
   if (route.page === 'room') {
-    return <RoomPage key={route.roomId} roomId={route.roomId} me={me} onLeave={() => navigate('/')} />
+    return (
+      <RoomPage
+        key={route.roomId}
+        roomId={route.roomId}
+        me={me}
+        onRename={rename}
+        onLeave={() => navigate('/')}
+      />
+    )
   }
 
   function enterRoom(id: string) {
@@ -26,6 +40,12 @@ export default function App() {
     navigate(roomPath(id))
   }
   return (
-    <LobbyPage me={me} api={httpLobbyApi} onJoin={enterRoom} loadDelayMs={visitedRoom ? AFTER_ROOM_DELAY_MS : 0} />
+    <LobbyPage
+      me={me}
+      api={httpLobbyApi}
+      onJoin={enterRoom}
+      onRename={rename}
+      loadDelayMs={visitedRoom ? AFTER_ROOM_DELAY_MS : 0}
+    />
   )
 }

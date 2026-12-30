@@ -16,26 +16,26 @@ function fakeApi(rooms: RoomSummary[] = []): LobbyApi {
 
 describe('LobbyPage', () => {
   it('shows who I am playing as', async () => {
-    render(<LobbyPage me={me} api={fakeApi()} onJoin={vi.fn()} />)
+    render(<LobbyPage me={me} api={fakeApi()} onJoin={vi.fn()} onRename={vi.fn()} />)
     expect(screen.getByText('Mago Veloz')).toBeInTheDocument()
   })
 
   it('lists available rooms with their player count', async () => {
     const api = fakeApi([{ id: 'r1', name: 'Mesa de Ana', players: 2, createdAt: 1 }])
-    render(<LobbyPage me={me} api={api} onJoin={vi.fn()} />)
+    render(<LobbyPage me={me} api={api} onJoin={vi.fn()} onRename={vi.fn()} />)
     expect(await screen.findByText('Mesa de Ana')).toBeInTheDocument()
     expect(screen.getByText('2/4 jugadores')).toBeInTheDocument()
   })
 
   it('shows an empty state when there are no rooms', async () => {
-    render(<LobbyPage me={me} api={fakeApi()} onJoin={vi.fn()} />)
+    render(<LobbyPage me={me} api={fakeApi()} onJoin={vi.fn()} onRename={vi.fn()} />)
     expect(await screen.findByText(/no hay partidas abiertas/i)).toBeInTheDocument()
   })
 
   it('hosting creates a room with my name and joins it', async () => {
     const api = fakeApi()
     const onJoin = vi.fn()
-    render(<LobbyPage me={me} api={api} onJoin={onJoin} />)
+    render(<LobbyPage me={me} api={api} onJoin={onJoin} onRename={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: /crear partida/i }))
     expect(api.createRoom).toHaveBeenCalledWith('Mago Veloz')
     expect(onJoin).toHaveBeenCalledWith('new-room')
@@ -44,14 +44,14 @@ describe('LobbyPage', () => {
   it('joins an existing room', async () => {
     const onJoin = vi.fn()
     const api = fakeApi([{ id: 'r1', name: 'Mesa de Ana', players: 1, createdAt: 1 }])
-    render(<LobbyPage me={me} api={api} onJoin={onJoin} />)
+    render(<LobbyPage me={me} api={api} onJoin={onJoin} onRename={vi.fn()} />)
     await userEvent.click(await screen.findByRole('button', { name: /unirse/i }))
     expect(onJoin).toHaveBeenCalledWith('r1')
   })
 
   it('does not let me join a full room', async () => {
     const api = fakeApi([{ id: 'r1', name: 'Mesa de Ana', players: 4, createdAt: 1 }])
-    render(<LobbyPage me={me} api={api} onJoin={vi.fn()} />)
+    render(<LobbyPage me={me} api={api} onJoin={vi.fn()} onRename={vi.fn()} />)
     expect(await screen.findByRole('button', { name: 'Llena' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: /unirse/i })).toBeNull()
   })
@@ -70,7 +70,7 @@ describe('refreshing the list of rooms', () => {
   const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
   async function open(api: LobbyApi) {
-    render(<LobbyPage me={me} api={api} onJoin={vi.fn()} />)
+    render(<LobbyPage me={me} api={api} onJoin={vi.fn()} onRename={vi.fn()} />)
     await pass(0)
   }
 
@@ -88,7 +88,7 @@ describe('refreshing the list of rooms', () => {
 
   it('can wait before the first load, for the server to see me leave a room', async () => {
     const api = fakeApi()
-    render(<LobbyPage me={me} api={api} onJoin={vi.fn()} loadDelayMs={500} />)
+    render(<LobbyPage me={me} api={api} onJoin={vi.fn()} onRename={vi.fn()} loadDelayMs={500} />)
     await pass(499)
     expect(api.listRooms).not.toHaveBeenCalled()
     expect(button()).toBeDisabled()

@@ -17,15 +17,8 @@ export function loadIdentity(storage: Storage, rng: Rng): Identity {
   const stored = read(storage)
   if (stored) return stored
   const fresh = { id: newId(), name: randomPlayerName(rng) }
-  write(storage, fresh)
+  saveIdentity(storage, fresh)
   return fresh
-}
-
-/** For the future settings screen. */
-export function saveName(storage: Storage, name: string): Identity {
-  const updated = { ...(read(storage) ?? { id: newId() }), name }
-  write(storage, updated)
-  return updated
 }
 
 /** Not crypto.randomUUID(): browsers only offer it over HTTPS, and a phone on my Wi-Fi uses plain http. */
@@ -44,7 +37,7 @@ function read(storage: Storage): Identity | null {
   return null
 }
 
-function write(storage: Storage, identity: Identity) {
+export function saveIdentity(storage: Storage, identity: Identity) {
   try {
     storage.setItem(KEY, JSON.stringify(identity))
   } catch {

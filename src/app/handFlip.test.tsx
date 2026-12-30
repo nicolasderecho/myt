@@ -19,7 +19,7 @@ const view: PlayerView = {
 
 function setup() {
   const send = vi.fn()
-  const ui = (v: PlayerView) => <GameTable view={v} send={send} onLeave={vi.fn()} />
+  const ui = (v: PlayerView) => <GameTable view={v} send={send} onLeave={vi.fn()} onRename={vi.fn()} />
   const { rerender } = render(ui(view))
   return { send, user: userEvent.setup(), show: (v: PlayerView) => rerender(ui(v)) }
 }

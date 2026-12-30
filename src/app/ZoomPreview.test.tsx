@@ -20,7 +20,7 @@ const view: PlayerView = {
 const zoom = () => screen.queryByRole('img', { name: /ampliada/i })
 
 function setup() {
-  render(<GameTable view={view} send={vi.fn()} onLeave={vi.fn()} />)
+  render(<GameTable view={view} send={vi.fn()} onLeave={vi.fn()} onRename={vi.fn()} />)
   return userEvent.setup()
 }
 
@@ -65,7 +65,7 @@ describe('Alt + hover zooms a card', () => {
 
   describe('when the card changes under a still pointer', () => {
     const withTable = (table: PlayerView['table']) => (
-      <GameTable view={{ ...view, version: 2, table }} send={vi.fn()} onLeave={vi.fn()} />
+      <GameTable view={{ ...view, version: 2, table }} send={vi.fn()} onLeave={vi.fn()} onRename={vi.fn()} />
     )
     const [bomba, hidden] = view.table
 

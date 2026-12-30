@@ -103,6 +103,8 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 .player.offline > span { opacity: 0.45; }
 /* Big enough for a finger. The negative margin keeps the bar as high as without it, so the table doesn't move. */
 .player-remove { width: 34px; height: 34px; margin: -8px -8px -8px 4px; padding: 0; border-color: transparent; background: none; vertical-align: middle; }
+/* My own name is a button. The same trick, for the same reason. */
+button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transparent; background: none; }
 .player-count { color: var(--muted); margin-left: 6px; }
 .player-searching { color: var(--accent); margin-left: 6px; }
 
@@ -278,7 +280,11 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 /* The places are renumbered on drop. Until then they would be wrong. */
 .peek-row:has([data-dnd-dragging]) .peek-place { visibility: hidden; }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 12px; }
-.count-dialog { width: min(320px, 100vw - 16px); }
+.count-dialog, .name-dialog { width: min(320px, 100vw - 16px); }
+.name-field { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; }
+.name-field label { color: var(--muted); font-size: 0.85em; }
+/* At least 16px: with less, iPhones zoom the page in when typing. */
+.name-field input { font: inherit; font-size: 16px; padding: 8px; background: var(--bg); color: var(--text); border: 1px solid #3a3e52; border-radius: 6px; }
 
 /* ---------- Zoom preview (Alt + hover) ---------- */
 .zoom-preview {

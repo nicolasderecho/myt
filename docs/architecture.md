@@ -375,6 +375,16 @@ not time**: a finger that moves drags (or scrolls), and one that stays still for
 - **Not for face-down cards** (nothing to read) **or the piles**, where Android's long press opens their menu.
 - If it feels wrong on real phones, plan B is a "Ver" button in the action bar, which is already crowded.
 
+### 32. Changing my name
+The name lives in the browser (§9), and each room keeps a copy. In a room a change does two things: `App` saves
+it for the next time, and `rename` tells the server, so everybody sees it at once.
+- **It doesn't reconnect.** Connecting also sends the name, so reconnecting would work, but everybody
+  would see me leave and come back. `useRoom` reads the name each time it connects instead; otherwise a
+  reconnection hours later would bring the old one back.
+- **"Mesa de Ana" keeps its name** if Ana changes hers: it is the room's name, given when it was created.
+- Another tab of mine in a room keeps the old name in memory, and brings it back if it reconnects. Reloading it
+  is enough.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

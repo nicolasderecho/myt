@@ -14,6 +14,7 @@ import { mySeat, type PlayerSummary, type PlayerView } from '../shared/view'
 import { CountAction } from './CountAction'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
 import { Hand } from './Hand'
+import { NameDialog } from './NameDialog'
 import { PeekCountDialog, PeekDialog } from './PeekDialog'
 import { Pile } from './Pile'
 import { PileMenu, type MenuItem } from './PileMenu'
@@ -35,12 +36,14 @@ interface Props {
   send: (action: ClientAction) => void
   /** Give up my seat and go to the lobby. */
   onLeave: () => void
+  onRename: (name: string) => void
 }
 
-export function GameTable({ view, send, onLeave }: Props) {
+export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [selected, setSelected] = useState<Selection>(null)
   const [searchingDiscard, setSearchingDiscard] = useState(false)
   const [choosingPeek, setChoosingPeek] = useState(false)
+  const [renaming, setRenaming] = useState(false)
   const [menu, setMenu] = useState<Menu>(null)
   const [dropped, setDropped] = useState<{ id: CardId; version: number } | null>(null)
   const [focusNext, setFocusNext] = useState<{ id?: CardId; x: number; y: number } | null>(null)
@@ -113,7 +116,7 @@ export function GameTable({ view, send, onLeave }: Props) {
   const setHovered = useCardKeys({
     ids: [...view.table, ...view.hand].map((c) => c.id),
     selectedId: sel?.id,
-    disabled: !!view.deckSearch || !!view.peek || searchingDiscard || choosingPeek,
+    disabled: !!view.deckSearch || !!view.peek || searchingDiscard || choosingPeek || renaming,
     keys: {
       f: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
       e: rotateKey(-ROTATION_STEP),
@@ -218,6 +221,13 @@ export function GameTable({ view, send, onLeave }: Props) {
         onPointerLeave={onPointerLeave}
         onClick={deselectOutside}
       >
+        {renaming && (
+          <NameDialog
+            name={view.players.find((p) => p.id === view.me)?.name ?? ''}
+            onRename={onRename}
+            onClose={() => setRenaming(false)}
+          />
+        )}
         {choosingPeek && (
           <PeekCountDialog
             deckCount={view.deckCount}
@@ -279,7 +289,18 @@ export function GameTable({ view, send, onLeave }: Props) {
                   .join(' ')}
               >
                 <span className="seat-dot" />
-                <span className="player-name">{p.name}</span>
+                {p.id === view.me ? (
+                  <button
+                    className="player-name"
+                    aria-label={`Cambiar mi nombre (${p.name})`}
+                    title="Cambiar mi nombre"
+                    onClick={() => setRenaming(true)}
+                  >
+                    {p.name} <span aria-hidden="true">✎</span>
+                  </button>
+                ) : (
+                  <span className="player-name">{p.name}</span>
+                )}
                 <span className="player-count">{p.handCount} cartas</span>
                 {p.peekCount && (
                   <span className="player-searching">

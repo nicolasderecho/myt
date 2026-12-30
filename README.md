@@ -18,7 +18,9 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 
 ## What you can do (current features)
 
-- **Lobby**: you get a random name (saved in the browser). Create a game or join
+- **Name**: you get a random one. Change it with "Cambiar" in the lobby or by clicking it in the top bar during
+  a game; it is saved in the browser.
+- **Lobby**: Create a game or join
   an open one (up to 4 players); "Actualizar" (or coming back to the tab) refreshes the list, at most every 10 s.
 - **Deck**: click it to draw 1, or draw N with "Cartas a robar". Deal N
   to every connected player ("Cartas por jugador"), shuffle ("Barajar", in its ⋯ menu), and reset (gather and reshuffle all cards).

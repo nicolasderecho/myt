@@ -78,8 +78,6 @@ Cloudflare account. Local DO state persists in `.cloudflare/` (gitignored).
 To wipe all rooms, stop the dev server and run `npm run clear-rooms`.
 
 ## Roadmap / ideas (not done yet)
-- Settings screen to change the player name (`saveName` in `src/app/identity.ts`
-  and the `rename` action already exist).
 - Integration tests for `worker/` with `@cloudflare/vitest-plugin`.
 - Try dragging on a real phone, Firefox and Safari (only tested in Chromium).
 - Drag table cards back to the hand or onto the discard pile (today: buttons only).

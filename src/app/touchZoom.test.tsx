@@ -32,7 +32,7 @@ describe('holding a finger still on a card zooms it', () => {
   beforeEach(() => {
     document.addEventListener('pointerdown', noDrag, true)
     vi.useFakeTimers()
-    render(<GameTable view={view} send={vi.fn()} onLeave={vi.fn()} />)
+    render(<GameTable view={view} send={vi.fn()} onLeave={vi.fn()} onRename={vi.fn()} />)
   })
   afterEach(() => {
     vi.useRealTimers()

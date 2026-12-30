@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRng } from '../shared/rng'
-import { loadIdentity, saveName } from './identity'
+import { loadIdentity, saveIdentity } from './identity'
 
 describe('identity (who am I?) persisted in localStorage', () => {
   beforeEach(() => localStorage.clear())
@@ -19,8 +19,8 @@ describe('identity (who am I?) persisted in localStorage', () => {
 
   it('saves a new name, keeping the id', () => {
     const me = loadIdentity(localStorage, createRng(1))
-    expect(saveName(localStorage, 'Nico')).toEqual({ id: me.id, name: 'Nico' })
-    expect(loadIdentity(localStorage, createRng(1)).name).toBe('Nico')
+    saveIdentity(localStorage, { ...me, name: 'Nico' })
+    expect(loadIdentity(localStorage, createRng(1))).toEqual({ id: me.id, name: 'Nico' })
   })
 
   // http://192.168.x.x, as when trying the app from a phone. Browsers hide randomUUID there.

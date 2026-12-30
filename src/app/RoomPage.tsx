@@ -5,7 +5,13 @@ import type { Identity } from './identity'
 import { useRoom } from './useRoom'
 
 /** Container: wires the network hook to the presentational GameTable. */
-export function RoomPage({ roomId, me, onLeave }: { roomId: string; me: Identity; onLeave: () => void }) {
+export function RoomPage({ roomId, me, onRename, onLeave }: {
+  roomId: string
+  me: Identity
+  /** Remembers my new name for later. */
+  onRename: (name: string) => void
+  onLeave: () => void
+}) {
   const { view, status, error, send } = useRoom(roomId, me)
 
   // The server confirmed that I gave up my seat, here or in another tab.
@@ -15,6 +21,11 @@ export function RoomPage({ roomId, me, onLeave }: { roomId: string; me: Identity
 
   /** Without a connection the server can't be told, so I leave but my seat stays mine. */
   const leave = () => (status === 'open' ? send({ type: 'giveUpSeat' }) : onLeave())
+
+  function rename(name: string) {
+    onRename(name)
+    send({ type: 'rename', name })
+  }
 
   if (status === 'full') {
     return (
@@ -40,7 +51,7 @@ export function RoomPage({ roomId, me, onLeave }: { roomId: string; me: Identity
           {error}
         </div>
       )}
-      <GameTable view={view} send={send} onLeave={leave} />
+      <GameTable view={view} send={send} onLeave={leave} onRename={rename} />
     </>
   )
 }
