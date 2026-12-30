@@ -10,7 +10,7 @@ import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
 import { playPosition } from '../shared/seats'
-import type { PlayerView } from '../shared/view'
+import { mySeat, type PlayerView } from '../shared/view'
 import { CountAction } from './CountAction'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
 import { Hand } from './Hand'
@@ -150,14 +150,14 @@ export function GameTable({ view, send, onLeave }: Props) {
 
   const zoomPreview = <ZoomPreview zoom={zoom} />
 
-  const mySeat = view.players.find((p) => p.id === view.me)?.seat ?? 0
-  const playAt = playPosition(mySeat, view.table)
+  const seat = mySeat(view)
+  const playAt = playPosition(seat, view.table)
 
   /** dnd-kit reports a drop; see dnd.ts for what each drop means. */
   function onDragEnd(event: DragEndEvent) {
     if (!tableRef.current) return
     const handIds = view.hand.map((c) => c.id)
-    const result = readDrop(event, tableRef.current.getBoundingClientRect(), handIds)
+    const result = readDrop(event, tableRef.current.getBoundingClientRect(), handIds, seat)
     const action = result && dropAction(result.source, result.drop)
     if (!action) return
     if (action.type === 'move') {
@@ -276,6 +276,7 @@ export function GameTable({ view, send, onLeave }: Props) {
             cards={view.table}
             players={view.players}
             me={view.me}
+            seat={seat}
             justDroppedId={dropped?.version === view.version ? dropped.id : undefined}
             selectedId={sel?.zone === 'table' ? sel.id : undefined}
             onSelect={(id) => toggle('table', id)}

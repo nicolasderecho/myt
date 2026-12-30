@@ -4,7 +4,7 @@ import { useDraggable, useDroppable } from '@dnd-kit/react'
 import { useEffect, useRef, type CSSProperties, type Ref } from 'react'
 import { CARD_LABELS } from '../shared/cards'
 import type { CardId, PlayerId } from '../shared/game'
-import { AREA_SIZE, areaOf } from '../shared/seats'
+import { AREA_SIZE, areaOf, seenFrom } from '../shared/seats'
 import type { PlayerSummary, TableCardView } from '../shared/view'
 import { Card } from './Card'
 import { TABLE_ID, pointerSensors, type DragSource } from './dnd'
@@ -14,6 +14,8 @@ interface Props {
   cards: TableCardView[]
   players: PlayerSummary[]
   me: PlayerId
+  /** Mine: it decides which side I see the table from. */
+  seat: number
   /** Already where I dropped it, so it must not glide there from its old place. */
   justDroppedId?: CardId
   selectedId?: CardId
@@ -25,7 +27,7 @@ interface Props {
   onFocused: () => void
 }
 
-export function Table({ ref, cards, players, me, justDroppedId, selectedId, onSelect, onFlip, onHover, focusId, onFocused }: Props) {
+export function Table({ ref, cards, players, me, seat, justDroppedId, selectedId, onSelect, onFlip, onHover, focusId, onFocused }: Props) {
   const { ref: dropRef, isDropTarget } = useDroppable({
     id: TABLE_ID,
     // Only the pointer counts. By default an overlapping card would be enough.
@@ -36,12 +38,13 @@ export function Table({ ref, cards, players, me, justDroppedId, selectedId, onSe
       {/* Fills the table. Separate because the section's ref belongs to our parent. */}
       <div className="table-drop-area" ref={dropRef} />
       {players.map((p) => (
-        <PlayerArea key={p.id} player={p} isMe={p.id === me} />
+        <PlayerArea key={p.id} player={p} isMe={p.id === me} mySeat={seat} />
       ))}
       {cards.map((c) => (
         <TableCard
           key={c.id}
           card={c}
+          position={seenFrom(seat, c)}
           justDropped={justDroppedId === c.id}
           selected={selectedId === c.id}
           onSelect={onSelect}
@@ -56,15 +59,17 @@ export function Table({ ref, cards, players, me, justDroppedId, selectedId, onSe
 }
 
 /** A player's corner of the table. Just drawn: it doesn't limit where cards can go. */
-function PlayerArea({ player, isMe }: { player: PlayerSummary; isMe: boolean }) {
+function PlayerArea({ player, isMe, mySeat }: { player: PlayerSummary; isMe: boolean; mySeat: number }) {
   const { x, y } = areaOf(player.seat)
+  const half = AREA_SIZE / 2
+  const top = seenFrom(mySeat, { x, y: y + half }).y - half // flip its center, not its corner
   return (
     <div
       role="group"
       aria-label={`Zona de ${player.name}${isMe ? ' (yo)' : ''}`}
       data-seat={player.seat}
-      className={['player-area', y === 0 ? 'top' : 'bottom', player.connected ? '' : 'offline'].join(' ').trim()}
-      style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${AREA_SIZE * 100}%`, height: `${AREA_SIZE * 100}%` }}
+      className={['player-area', top === 0 ? 'top' : 'bottom', player.connected ? '' : 'offline'].join(' ').trim()}
+      style={{ left: `${x * 100}%`, top: `${top * 100}%`, width: `${AREA_SIZE * 100}%`, height: `${AREA_SIZE * 100}%` }}
     >
       <span className="seat-dot" />
       <span className="area-name">{player.name}</span>
@@ -75,6 +80,8 @@ function PlayerArea({ player, isMe }: { player: PlayerSummary; isMe: boolean }) 
 
 function TableCard(props: {
   card: TableCardView
+  /** On my screen. */
+  position: { x: number; y: number }
   justDropped: boolean
   selected: boolean
   onSelect: (id: CardId) => void
@@ -83,7 +90,7 @@ function TableCard(props: {
   takeFocus: boolean
   onFocused: () => void
 }) {
-  const { card: c, selected, takeFocus, onFocused } = props
+  const { card: c, position, selected, takeFocus, onFocused } = props
   const element = useRef<HTMLDivElement>(null)
   const { ref, isDragSource } = useDraggable<DragSource>({
     id: `table:${c.id}`,
@@ -115,7 +122,7 @@ function TableCard(props: {
       data-card-id={c.id}
       data-zoom-face={c.kind ?? 'back'}
       className={`table-card${props.justDropped ? ' just-dropped' : ''}`}
-      style={{ '--x': `${c.x * 100}%`, '--y': `${c.y * 100}%` } as CSSProperties}
+      style={{ '--x': `${position.x * 100}%`, '--y': `${position.y * 100}%` } as CSSProperties}
       onClick={() => props.onSelect(c.id)}
       onDoubleClick={() => props.onFlip(c.id)}
       onPointerEnter={() => props.onHover(c.id)}

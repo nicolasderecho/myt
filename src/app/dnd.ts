@@ -9,6 +9,7 @@ import { isSortable } from '@dnd-kit/react/sortable'
 import { Accessibility, AutoScroller, Feedback, PointerActivationConstraints, defaultPreset } from '@dnd-kit/dom'
 import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
+import { seenFrom } from '../shared/seats'
 
 export const TABLE_ID = 'table'
 
@@ -20,7 +21,7 @@ export type DragSource =
 
 export interface Drop {
   onTable: boolean
-  /** Center of the dropped card, normalized (0..1) and clamped to the table. */
+  /** Center of the dropped card on the shared table, normalized (0..1) and clamped to it. */
   at: { x: number; y: number }
   /** For hand cards: where the card started and where it is now. */
   hand?: { from: number; to: number }
@@ -50,6 +51,7 @@ export function readDrop(
   event: DragEndEvent,
   tableRect: Rect,
   handIds: CardId[],
+  mySeat: number,
 ): { source: DragSource; drop: Drop } | null {
   const { source, target, shape } = event.operation
   if (event.canceled || !source || !shape) return null
@@ -59,7 +61,7 @@ export function readDrop(
     source: data,
     drop: {
       onTable: target?.id === TABLE_ID,
-      at: pointerToTablePosition(x, y, tableRect),
+      at: seenFrom(mySeat, pointerToTablePosition(x, y, tableRect)),
       hand:
         data.from === 'hand' && isSortable(source)
           ? { from: handIds.indexOf(data.cardId), to: source.index }
@@ -75,7 +77,7 @@ interface Rect {
   height: number
 }
 
-/** Screen pixels → normalized (0..1) table coordinates, clamped to the table. */
+/** Screen pixels → normalized (0..1) coordinates of the table as I see it, clamped to it. */
 export function pointerToTablePosition(clientX: number, clientY: number, rect: Rect) {
   const clamp = (n: number) => Math.min(1, Math.max(0, n))
   return {

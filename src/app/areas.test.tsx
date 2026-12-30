@@ -60,4 +60,11 @@ describe('player areas', () => {
     await user.click(screen.getByRole('button', { name: 'Jugar en la mesa' }))
     expect(send).toHaveBeenCalledWith(inBobsArea())
   })
+
+  // Bob's seat is at the top of the table (see `view`).
+  it('shows my own area at the bottom of my screen', () => {
+    setup()
+    expect(screen.getByRole('group', { name: 'Zona de Bob (yo)' })).toHaveStyle({ top: '50%' })
+    expect(screen.getByRole('group', { name: 'Zona de Ana' })).toHaveStyle({ top: '0%' })
+  })
 })

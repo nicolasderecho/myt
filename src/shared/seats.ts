@@ -27,6 +27,14 @@ export const AREA_SIZE = 0.5
 /** The modulo is for old rooms, which could have more players. */
 export const areaOf = (seat: number): Point => AREAS[seat % MAX_PLAYERS]
 
+/**
+ * Converts a position between the shared table and the screen of whoever sits in `seat`, in
+ * either direction. Players at the top see the table flipped, so their area is next to their hand.
+ */
+export function seenFrom(seat: number, { x, y }: Point): Point {
+  return { x, y: areaOf(seat).y === 0 ? 1 - y : y }
+}
+
 /** Places for cards in an area, from its corner. 3 × 2 cards fit side by side on a phone. */
 const COLUMNS = [0.09, 0.25, 0.41]
 /**

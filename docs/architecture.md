@@ -312,6 +312,17 @@ spot. Now each seat has a color and a quarter of the table (`areaOf()` in `src/s
 - **Color comes from the seat** (`data-seat` in CSS), and always next to a name: not everyone can tell the
   colors apart. No green (the table) and no yellow (what is selected).
 
+### 27. My area is always at the bottom
+Players in the top seats see the table flipped vertically. Otherwise they would have to drag every card
+from their hand across someone else's area.
+- **Only the client knows.** The server, the saved positions and the actions use one shared table.
+  `seenFrom()` converts in the four places that touch the screen: cards, areas, drops (`readDrop()`)
+  and the start of a card's flight. The rest of the code never sees a flipped position.
+- **A mirror, not a half turn.** Left and right are the same for everyone, and cards stay upright, so
+  everybody can read them.
+- **Not a swap of the two halves**, which would send a card in the middle of the table to an edge.
+- The price: "the card at the top" isn't the same for everyone. Colors and names are.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

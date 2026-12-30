@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areaOf, playPosition } from './seats'
+import { areaOf, playPosition, seenFrom } from './seats'
 
 type Point = { x: number; y: number }
 const isInside = (seat: number, { x, y }: Point) => {
@@ -21,6 +21,19 @@ describe('areas of the table', () => {
       { x: 0.5, y: 0.5 },
       { x: 0.5, y: 0 },
     ])
+  })
+})
+
+describe('seenFrom', () => {
+  const card = { x: 0.3, y: 0.9 }
+
+  it('changes nothing for the seats at the bottom, and flips the table for those at the top', () => {
+    expect([0, 1, 2, 3].map((seat) => seenFrom(seat, card).y)).toEqual([0.9, 1 - 0.9, 0.9, 1 - 0.9])
+    expect([0, 1, 2, 3].map((seat) => seenFrom(seat, card).x)).toEqual([0.3, 0.3, 0.3, 0.3])
+  })
+
+  it.each([0, 1, 2, 3])('puts the cards I play in the lower half of my screen (seat %i)', (seat) => {
+    expect(seenFrom(seat, playPosition(seat, [])).y).toBeGreaterThan(0.5)
   })
 })
 

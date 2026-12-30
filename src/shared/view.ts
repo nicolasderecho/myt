@@ -52,6 +52,10 @@ export interface PlayerView {
   table: TableCardView[]
 }
 
+export function mySeat(view: PlayerView): number {
+  return view.players.find((p) => p.id === view.me)?.seat ?? 0
+}
+
 export function viewFor(s: GameState, me: PlayerId): PlayerView {
   const reveal = (id: CardId): VisibleCard => ({ id, kind: s.cards[id] })
   return {

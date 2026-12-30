@@ -46,7 +46,8 @@ sandbox: it enforces physical card consistency, not the game's rules.
   a test proving it doesn't leak.
 - Components take dependencies via props (`send`, `api`) so they can be tested
   without a network. Query by role, label or alt text in tests (accessible UI).
-- Table coordinates are normalized `0..1`. The top of the deck and discard is the
+- Table coordinates are normalized `0..1` and shared by everyone. To put them on a screen, or read them from
+  one, use `seenFrom()` (`src/shared/seats.ts`): players at the top see the table flipped. The top of the deck and discard is the
   **end** of the array.
 - After editing `cloudflare.config.ts`, run `npm run types`.
 - Card art: originals in `cartas/`; run `npm run cards` to regenerate
@@ -77,9 +78,7 @@ Cloudflare account. Local DO state persists in `.cloudflare/` (gitignored).
 To wipe all rooms, stop the dev server and run `npm run clear-rooms`.
 
 ## Roadmap / ideas (not done yet)
-- Table areas, agreed with the owner (architecture §25 and §26): show my own corner always at the bottom, by
-  flipping the table vertically (cards stay upright) for the players at the top.
-- After that: "Salir" leaves for good (asking first). The hand goes face down to the player's area and the
+- "Salir" leaves for good (asking first). The hand goes face down to the player's area and the
   seat is freed. Losing the connection, closing the tab or Android's back button keep the seat.
 - Settings screen to change the player name (`saveName` in `src/app/identity.ts`
   and the `rename` action already exist).

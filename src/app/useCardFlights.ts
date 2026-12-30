@@ -8,7 +8,8 @@
  */
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { cardImage } from '../shared/cards'
-import type { PlayerView } from '../shared/view'
+import { seenFrom } from '../shared/seats'
+import { mySeat, type PlayerView } from '../shared/view'
 import { cardsTaken, type Take } from './takes'
 
 /** A card that goes far takes this long... */
@@ -38,7 +39,7 @@ export function useCardFlights(view: PlayerView, root: RefObject<HTMLElement | n
     previous.current = view
     if (!root.current || takes.length === 0 || !canAnimate()) return
     const stagger = Math.min(STAGGER_MS, MAX_STAGGER_MS / takes.length)
-    for (const [i, take] of takes.entries()) fly(root.current, take, i * stagger)
+    for (const [i, take] of takes.entries()) fly(root.current, take, i * stagger, mySeat(view))
   }, [view, root])
 }
 
@@ -59,8 +60,8 @@ function canAnimate() {
   )
 }
 
-function fly(root: HTMLElement, take: Take, delay: number) {
-  const from = startOf(root, take)
+function fly(root: HTMLElement, take: Take, delay: number, seat: number) {
+  const from = startOf(root, take, seat)
   const to = endOf(root, take)
   if (!from || !to) return
 
@@ -95,7 +96,7 @@ function fly(root: HTMLElement, take: Take, delay: number) {
   to.card?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + duration })
 }
 
-function startOf(root: HTMLElement, take: Take): Spot | null {
+function startOf(root: HTMLElement, take: Take, seat: number): Spot | null {
   // Every card on the board is as wide as a pile.
   const pile = root.querySelector(`[data-pile="${take.from === 'discard' ? 'discard' : 'deck'}"] .pile-cards`)
   if (!pile) return null
@@ -104,7 +105,7 @@ function startOf(root: HTMLElement, take: Take): Spot | null {
   // The card is gone from the page, but we know where it was.
   const table = root.querySelector('.table')?.getBoundingClientRect()
   if (!table) return null
-  const { x, y } = take.card
+  const { x, y } = seenFrom(seat, take.card)
   return { x: table.left + x * table.width, y: table.top + y * table.height, width: spot.width }
 }
 
