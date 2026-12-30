@@ -24,6 +24,12 @@ Things learned the hard way. Read the relevant section when you hit the topic.
 - **Zod 4**: `z.prettifyError(err)` for readable messages.
 - `partysocket`: the reconnecting socket is the default export of `partysocket/ws`.
 
+## Durable Objects gotchas
+- With hibernation, `ws.close()` from the server isn't noticed by a client that has never sent a message
+  (seen locally with `cf` 1.4, in `vite dev` and `vite preview`; not checked in production). Messages do
+  arrive. So `giveUpSeat` is answered with a message, and the page closes the socket. The full room code
+  isn't affected: that socket is accepted with `accept()`, without hibernation.
+
 ## dnd-kit (0.x: versions are pinned, upgrade all `@dnd-kit/*` together)
 - Its measurements ignored our `translate(-50%, -50%)`, so cards landed half a card
   off. Center draggables with `calc()` on left/top instead.

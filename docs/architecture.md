@@ -323,6 +323,18 @@ from their hand across someone else's area.
 - **Not a swap of the two halves**, which would send a card in the middle of the table to an edge.
 - The price: "the card at the top" isn't the same for everyone. Colors and names are.
 
+### 28. Leaving for good
+"Salir" sends `giveUpSeat`: the hand goes face down to the player's area and the seat is free. Any other
+way out (closing the tab, Android's back button, losing the connection) only closes the socket, and the
+player keeps their seat and hand (`leave`).
+- **An action, not a side effect of closing**, because the server can't know why a socket closed.
+- **The page waits for the answer** (`left`) before it goes to the lobby and closes the socket. If it left
+  at once, a message lost on the way would go unnoticed.
+- **All the tabs of that player get it.** Another tab would reconnect later and take a seat again.
+- **Without a connection "Salir" still leaves**, but the server never hears about it, so the seat is kept.
+- **Face down on the table, not on the discard pile**, which is public: a hand stays secret.
+- It asks only if there are cards to lose. Without them, coming back is one tap.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

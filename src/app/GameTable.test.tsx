@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PlayerView } from '../shared/view'
 import { GameTable } from './GameTable'
 
@@ -41,6 +41,29 @@ describe('GameTable', () => {
     setup()
     expect(within(screen.getByRole('banner')).getByText('Bob')).toBeInTheDocument()
     expect(screen.getByText('5 cartas')).toBeInTheDocument()
+  })
+
+  describe('leaving', () => {
+    afterEach(() => vi.restoreAllMocks())
+    const leaveWith = async (view: PlayerView, answer: boolean) => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(answer)
+      const onLeave = vi.fn()
+      render(<GameTable view={view} send={vi.fn()} onLeave={onLeave} />)
+      await userEvent.click(screen.getByRole('button', { name: /salir/i }))
+      return { confirm, onLeave }
+    }
+
+    it.each([true, false])('asks first when I have cards, because I would lose them (answer: %s)', async (answer) => {
+      const { confirm, onLeave } = await leaveWith(makeView(), answer)
+      expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('2 cartas'))
+      expect(onLeave).toHaveBeenCalledTimes(answer ? 1 : 0)
+    })
+
+    it('does not ask when I have no cards', async () => {
+      const { confirm, onLeave } = await leaveWith(makeView({ hand: [] }), false)
+      expect(confirm).not.toHaveBeenCalled()
+      expect(onLeave).toHaveBeenCalledOnce()
+    })
   })
 
   it('draws a card when clicking the deck', async () => {

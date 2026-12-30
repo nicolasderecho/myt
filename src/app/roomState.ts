@@ -19,7 +19,7 @@ export interface RoomState {
 }
 
 export type RoomEvent =
-  | ServerMessage
+  | Exclude<ServerMessage, { type: 'left' }> // that one changes the page, not the game
   | { type: 'sent'; seq: number; action: ClientAction }
   | { type: 'connected' }
 

@@ -40,20 +40,6 @@ test.describe('Lobby', () => {
     await bob.close()
   })
 
-  test('leaving returns to the lobby and marks me as disconnected', async ({ browser }, testInfo) => {
-    const ana = await Player.create(browser, testInfo, 'Ana')
-    await ana.hostGame()
-    const bob = await Player.create(browser, testInfo, 'Bob')
-    await bob.joinGame(ana)
-
-    await bob.page.getByRole('button', { name: /salir/i }).click()
-    await expect(bob.page.getByRole('button', { name: 'Crear partida' })).toBeVisible()
-    await expect(ana.seat(bob)).toHaveClass(/offline/)
-    await expect(bob.lobbyRoom(ana.roomName)).toContainText('1/4 jugadores') // not still counting me
-    await ana.close()
-    await bob.close()
-  })
-
   test('a room takes 4 players, and a fifth is told that it is full', async ({ browser }, testInfo) => {
     const ana = await Player.create(browser, testInfo, 'Ana')
     await ana.hostGame()
@@ -71,7 +57,7 @@ test.describe('Lobby', () => {
     const [bob] = others
     await bob.page.reload()
     await expect(bob.table).toBeVisible()
-    await bob.page.getByRole('button', { name: /salir/i }).click()
+    await bob.page.goto('about:blank') // like closing the tab
     await expect(ana.seat(bob)).toHaveClass(/offline/)
     await eva.page.reload()
     await expect(eva.table).toBeVisible()

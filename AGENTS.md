@@ -78,8 +78,8 @@ Cloudflare account. Local DO state persists in `.cloudflare/` (gitignored).
 To wipe all rooms, stop the dev server and run `npm run clear-rooms`.
 
 ## Roadmap / ideas (not done yet)
-- "Salir" leaves for good (asking first). The hand goes face down to the player's area and the
-  seat is freed. Losing the connection, closing the tab or Android's back button keep the seat.
+- A way to free the seat of someone who closed the tab with cards in hand and never came back (today:
+  "Reiniciar"). They can't be told apart from someone who lost the connection.
 - Settings screen to change the player name (`saveName` in `src/app/identity.ts`
   and the `rename` action already exist).
 - Integration tests for `worker/` with `@cloudflare/vitest-plugin`.

@@ -32,6 +32,7 @@ type Menu = { pile: PileId; x: number; y: number; trigger: HTMLElement } | null
 interface Props {
   view: PlayerView
   send: (action: ClientAction) => void
+  /** Give up my seat and go to the lobby. */
   onLeave: () => void
 }
 
@@ -73,6 +74,12 @@ export function GameTable({ view, send, onLeave }: Props) {
    */
   function deselectOutside(e: MouseEvent<HTMLElement>) {
     if (!(e.target as Element).closest('[data-card-id], .action-bar')) setSelected(null)
+  }
+
+  function leave() {
+    const n = view.hand.length
+    const cards = n === 1 ? 'Tu carta quedará' : `Tus ${n} cartas quedarán`
+    if (n === 0 || confirm(`¿Salir de la partida? ${cards} boca abajo en la mesa y se liberará tu lugar.`)) onLeave()
   }
 
   function act(action: ClientAction) {
@@ -242,7 +249,7 @@ export function GameTable({ view, send, onLeave }: Props) {
           <PileMenu x={menu.x} y={menu.y} items={menuItems(menu.pile)} onClose={closeMenu} />
         )}
         <header className="players">
-          <button onClick={onLeave} className="leave">
+          <button onClick={leave} className="leave">
             ← Salir
           </button>
           <ul>

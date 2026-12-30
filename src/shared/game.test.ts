@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { assignSeats, applyAction, createGame, dropMissing, type GameState } from './game'
 import { createRng, type Rng } from './rng'
+import { AREA_SIZE, areaOf } from './seats'
 
 // Test helper: apply an action and assert it succeeded.
 function act(state: GameState, actor: string, action: Parameters<typeof applyAction>[2], rng: Rng) {
@@ -127,6 +128,41 @@ describe('applyAction', () => {
         s = assignSeats({ ...s, players })
         expect(seats()).toEqual({ ana: 0, bob: 1 })
         expect(assignSeats(s)).toBe(s) // nothing to do
+      })
+    })
+
+    describe('giveUpSeat (leaving for good)', () => {
+      it('frees the seat, and leaves the hand face down in the area of the player', () => {
+        s = act(s, 'bob', { type: 'draw', count: 8 }, rng)
+        const hand = [...s.hands.bob]
+        s = act(s, 'bob', { type: 'giveUpSeat' }, rng)
+        expect(s.players.map((p) => p.id)).toEqual(['ana'])
+        expect(s.hands).not.toHaveProperty('bob')
+        expect(s.table.map((c) => c.id)).toEqual(hand)
+        const area = areaOf(1)
+        for (const c of s.table) {
+          expect(c).toMatchObject({ faceUp: false, rotation: 0 })
+          expect(c.x > area.x && c.x < area.x + AREA_SIZE && c.y > area.y && c.y < area.y + AREA_SIZE).toBe(true)
+        }
+        expect(new Set(s.table.map((c) => `${c.x},${c.y}`)).size).toBe(8)
+        expect(new Set(allCardIds(s)).size).toBe(40)
+      })
+
+      it('gives back the cards they were looking at', () => {
+        const deck = [...s.deck]
+        s = act(s, 'bob', { type: 'peekDeck', count: 3 }, rng)
+        s = act(s, 'bob', { type: 'giveUpSeat' }, rng)
+        expect(s.deck).toEqual(deck)
+        expect(s.peeks).toEqual({})
+      })
+
+      it('leaves the seat for the next player, and coming back is like joining for the first time', () => {
+        s = act(s, 'ana', { type: 'draw', count: 1 }, rng)
+        s = act(s, 'ana', { type: 'giveUpSeat' }, rng)
+        s = act(s, 'caro', { type: 'join', name: 'Caro' }, rng)
+        s = act(s, 'ana', { type: 'join', name: 'Ana' }, rng)
+        expect(s.players.map((p) => [p.id, p.seat])).toEqual([['bob', 1], ['caro', 0], ['ana', 2]])
+        expect(s.hands.ana).toEqual([])
       })
     })
 

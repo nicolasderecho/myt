@@ -16,7 +16,7 @@
 import { buildDeckKinds, type CardKind } from './cards'
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
-import { freeSeat } from './seats'
+import { freeSeat, playPosition } from './seats'
 
 export type PlayerId = string
 export type CardId = string
@@ -113,6 +113,9 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
   switch (action.type) {
     case 'leave':
       return { ok: true, state: leave(s, actor) }
+
+    case 'giveUpSeat':
+      return { ok: true, state: giveUpSeat(s, actor) }
 
     case 'rename':
       return { ok: true, state: updatePlayer(s, actor, { name: action.name }) }
@@ -255,9 +258,7 @@ function join(s: GameState, id: PlayerId, name: string): GameState | null {
   // Full. Someone absent keeps their seat only while they have cards to come back to.
   const absent = s.players.find((p) => !p.connected && s.hands[p.id].length === 0)
   if (!absent) return null
-  const { [absent.id]: _, ...hands } = s.hands
-  const players = s.players.filter((p) => p !== absent)
-  return sit({ ...s, players, hands }, { id, name, seat: absent.seat, connected: true })
+  return sit(standUp(s, absent.id), { id, name, seat: absent.seat, connected: true })
 }
 
 function sit(s: GameState, player: Player): GameState {
@@ -270,6 +271,23 @@ export function assignSeats(s: GameState): GameState {
   return { ...s, players: s.players.map((p, i) => ({ ...p, seat: p.seat ?? i })) }
 }
 
+function standUp(s: GameState, id: PlayerId): GameState {
+  const { [id]: _, ...hands } = s.hands
+  return { ...s, hands, players: s.players.filter((p) => p.id !== id) }
+}
+
+/** Leaving for good, unlike leave(). The hand stays on the table, face down: it is still secret. */
+function giveUpSeat(s: GameState, id: PlayerId): GameState {
+  const state = putBack(s, id, s.peeks?.[id] ?? [], [])
+  const { seat } = s.players.find((p) => p.id === id)!
+  const table = [...state.table]
+  for (const cardId of s.hands[id]) {
+    table.push({ id: cardId, ...playPosition(seat, table), faceUp: false, rotation: 0 })
+  }
+  return standUp({ ...state, table }, id)
+}
+
+/** Disconnected, maybe only for a moment: they keep their seat and their hand. */
 function leave(s: GameState, id: PlayerId): GameState {
   // Nobody else could give back the cards they were looking at.
   const state = putBack(s, id, s.peeks?.[id] ?? [], [])

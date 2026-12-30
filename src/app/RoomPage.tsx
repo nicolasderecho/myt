@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { MAX_PLAYERS } from '../shared/seats'
 import { GameTable } from './GameTable'
 import type { Identity } from './identity'
@@ -6,6 +7,14 @@ import { useRoom } from './useRoom'
 /** Container: wires the network hook to the presentational GameTable. */
 export function RoomPage({ roomId, me, onLeave }: { roomId: string; me: Identity; onLeave: () => void }) {
   const { view, status, error, send } = useRoom(roomId, me)
+
+  // The server confirmed that I gave up my seat, here or in another tab.
+  useEffect(() => {
+    if (status === 'left') onLeave()
+  }, [status, onLeave])
+
+  /** Without a connection the server can't be told, so I leave but my seat stays mine. */
+  const leave = () => (status === 'open' ? send({ type: 'giveUpSeat' }) : onLeave())
 
   if (status === 'full') {
     return (
@@ -31,7 +40,7 @@ export function RoomPage({ roomId, me, onLeave }: { roomId: string; me: Identity
           {error}
         </div>
       )}
-      <GameTable view={view} send={send} onLeave={onLeave} />
+      <GameTable view={view} send={send} onLeave={leave} />
     </>
   )
 }

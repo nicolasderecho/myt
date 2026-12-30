@@ -50,6 +50,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   cards and take, discard or return any of them. The deck is shown in draw
   order (next card first), and the other players see that you are searching it.
 - **Zoom**: hover a card and hold **Alt** for a large preview (desktop).
+- **Leaving**: "Salir" is for good. It asks first if you have cards, leaves them face down in your area and
+  frees your seat. Closing the tab or going back doesn't: you can return to your hand.
 - **Reconnect**: reloading or losing the connection keeps your seat and hand. In a full room, the seat of
   an absent player without cards can be taken by someone new.
 

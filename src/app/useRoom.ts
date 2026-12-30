@@ -14,7 +14,7 @@ import { ROOM_FULL_CODE, type ClientAction, type ClientMessage, type ServerMessa
 import type { Identity } from './identity'
 import { currentView, initialRoomState, roomReducer } from './roomState'
 
-export type ConnectionStatus = 'connecting' | 'open' | 'closed' | 'full'
+export type ConnectionStatus = 'connecting' | 'open' | 'closed' | 'full' | 'left'
 
 export function useRoom(roomId: string, me: Identity) {
   const [room, dispatch] = useReducer(roomReducer, initialRoomState)
@@ -38,7 +38,9 @@ export function useRoom(roomId: string, me: Identity) {
     })
     ws.addEventListener('close', (e) => setStatus(e.code === ROOM_FULL_CODE ? 'full' : 'closed'))
     ws.addEventListener('message', (event) => {
-      dispatch(JSON.parse(event.data as string) as ServerMessage)
+      const message = JSON.parse(event.data as string) as ServerMessage
+      if (message.type === 'left') setStatus('left')
+      else dispatch(message)
     })
 
     return () => {

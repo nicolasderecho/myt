@@ -22,6 +22,8 @@ const count = z.number().int().min(1).max(MAX_COUNT)
 
 export const clientActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('rename'), name: playerNameSchema }),
+  // Leaving for good. (Closing the connection is not: see `leave` in game.ts.)
+  z.object({ type: z.literal('giveUpSeat') }),
   z.object({ type: z.literal('shuffle') }),
   z.object({ type: z.literal('draw'), count }),
   z.object({ type: z.literal('deal'), count }),
@@ -75,6 +77,8 @@ export type ServerMessage =
   /** `ack`: the `seq` this answers. Absent when caused by someone else. */
   | { type: 'state'; view: PlayerView; ack?: number }
   | { type: 'error'; message: string; ack?: number }
+  /** Confirms `giveUpSeat`, to all the tabs of that player. */
+  | { type: 'left' }
 
 export type ParseResult = { ok: true; message: ClientMessage } | { ok: false; error: string }
 

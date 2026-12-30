@@ -102,7 +102,17 @@ export class GameRoom extends DurableObject<Env> {
       send(ws, { type: 'error', message: result.error, ack: result.ack })
       return
     }
-    await this.save(result.state, { ws, ack: result.ack })
+    if (result.state.players.some((p) => p.id === playerId)) {
+      await this.save(result.state, { ws, ack: result.ack })
+      return
+    }
+    // They gave up their seat. Tell all their tabs, or another one would reconnect and sit down again.
+    // A message, not ws.close(): a tab that never sent anything doesn't notice that (see dev-notes).
+    for (const s of this.sockets()) {
+      if (attachment(s).playerId === playerId) send(s, { type: 'left' })
+    }
+    await this.save(result.state)
+    await this.reportToLobby(result.state)
   }
 
   async webSocketClose(ws: WebSocket, code: number, reason: string) {
@@ -166,8 +176,10 @@ export class GameRoom extends DurableObject<Env> {
   private broadcast(answering?: Answering) {
     if (!this.game) return
     for (const ws of this.sockets()) {
+      const { playerId } = attachment(ws)
+      if (!this.game.players.some((p) => p.id === playerId)) continue // just left, about to close
       const ack = ws === answering?.ws ? answering.ack : undefined
-      send(ws, { type: 'state', view: viewFor(this.game, attachment(ws).playerId), ack })
+      send(ws, { type: 'state', view: viewFor(this.game, playerId), ack })
     }
   }
 
