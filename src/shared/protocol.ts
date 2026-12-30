@@ -67,6 +67,9 @@ export const clientMessageSchema = z.object({
 })
 export type ClientMessage = z.infer<typeof clientMessageSchema>
 
+/** WebSocket close code for "no seat for you". 4000-4999 are free for applications. */
+export const ROOM_FULL_CODE = 4001
+
 /** Server → client. The server only ever sends a player *their own* view. */
 export type ServerMessage =
   /** `ack`: the `seq` this answers. Absent when caused by someone else. */

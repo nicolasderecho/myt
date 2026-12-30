@@ -16,6 +16,7 @@
 import { buildDeckKinds, type CardKind } from './cards'
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
+import { freeSeat } from './seats'
 
 export type PlayerId = string
 export type CardId = string
@@ -23,6 +24,8 @@ export type CardId = string
 export interface Player {
   id: PlayerId
   name: string
+  /** Which place at the table (0..3). Theirs until someone else takes it, see join(). */
+  seat: number
   connected: boolean
   /** Looking through the deck right now. Optional: absent in rooms saved before it existed. */
   searchingDeck?: boolean
@@ -57,7 +60,7 @@ export interface GameState {
    * Optional: absent in rooms saved before it existed.
    */
   peeks?: Record<PlayerId, CardId[]>
-  /** Seats, in join order. */
+  /** Everyone with a seat, connected or not. */
   players: Player[]
   /** Incremented on every successful action; lets clients detect staleness. */
   version: number
@@ -92,7 +95,10 @@ export function applyAction(
   action: Action,
   rng: Rng,
 ): ActionResult {
-  if (action.type === 'join') return bump(join(state, actor, action.name))
+  if (action.type === 'join') {
+    const joined = join(state, actor, action.name)
+    return joined ? bump(joined) : fail('The room is full')
+  }
   if (!state.players.some((p) => p.id === actor)) return fail('You are not in this game')
 
   const result = reduce(state, actor, action, rng)
@@ -103,11 +109,8 @@ function bump(state: GameState): ActionResult {
   return { ok: true, state: { ...state, version: state.version + 1 } }
 }
 
-function reduce(s: GameState, actor: PlayerId, action: Action, rng: Rng): ActionResult {
+function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: 'join' }>, rng: Rng): ActionResult {
   switch (action.type) {
-    case 'join':
-      return { ok: true, state: join(s, actor, action.name) }
-
     case 'leave':
       return { ok: true, state: leave(s, actor) }
 
@@ -242,13 +245,29 @@ function reduce(s: GameState, actor: PlayerId, action: Action, rng: Rng): Action
   }
 }
 
-function join(s: GameState, id: PlayerId, name: string): GameState {
+/** Returns null if there is no seat for them. */
+function join(s: GameState, id: PlayerId, name: string): GameState | null {
   if (s.players.some((p) => p.id === id)) return updatePlayer(s, id, { name, connected: true })
-  return {
-    ...s,
-    players: [...s.players, { id, name, connected: true }],
-    hands: { ...s.hands, [id]: [] },
-  }
+
+  const seat = freeSeat(s.players.map((p) => p.seat))
+  if (seat !== null) return sit(s, { id, name, seat, connected: true })
+
+  // Full. Someone absent keeps their seat only while they have cards to come back to.
+  const absent = s.players.find((p) => !p.connected && s.hands[p.id].length === 0)
+  if (!absent) return null
+  const { [absent.id]: _, ...hands } = s.hands
+  const players = s.players.filter((p) => p !== absent)
+  return sit({ ...s, players, hands }, { id, name, seat: absent.seat, connected: true })
+}
+
+function sit(s: GameState, player: Player): GameState {
+  return { ...s, players: [...s.players, player], hands: { ...s.hands, [player.id]: [] } }
+}
+
+/** For rooms saved before seats existed. Returns the same object if there is nothing to do. */
+export function assignSeats(s: GameState): GameState {
+  if (s.players.every((p) => p.seat !== undefined)) return s
+  return { ...s, players: s.players.map((p, i) => ({ ...p, seat: p.seat ?? i })) }
 }
 
 function leave(s: GameState, id: PlayerId): GameState {

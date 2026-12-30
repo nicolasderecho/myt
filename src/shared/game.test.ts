@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { applyAction, createGame, dropMissing, type GameState } from './game'
+import { assignSeats, applyAction, createGame, dropMissing, type GameState } from './game'
 import { createRng, type Rng } from './rng'
 
 // Test helper: apply an action and assert it succeeded.
@@ -72,6 +72,62 @@ describe('applyAction', () => {
       expect(s.players).toHaveLength(2)
       expect(s.players[0]).toMatchObject({ connected: true, name: 'Ana 2' })
       expect(s.hands.ana).toHaveLength(2)
+    })
+
+    describe('seats', () => {
+      const seats = () => Object.fromEntries(s.players.map((p) => [p.id, p.seat]))
+      const join = (id: string) => applyAction(s, id, { type: 'join', name: id }, rng)
+      const fillRoom = () => {
+        for (const id of ['caro', 'dani']) s = act(s, id, { type: 'join', name: id }, rng)
+      }
+
+      it('gives each player the first free seat', () => {
+        fillRoom()
+        expect(seats()).toEqual({ ana: 0, bob: 1, caro: 2, dani: 3 })
+      })
+
+      it('refuses a fifth player', () => {
+        fillRoom()
+        expect(join('eva')).toEqual({ ok: false, error: 'The room is full' })
+      })
+
+      it('keeps the seat of someone who reconnects, even if the room is full', () => {
+        fillRoom()
+        s = act(s, 'bob', { type: 'leave' }, rng)
+        s = act(s, 'bob', { type: 'join', name: 'Bob' }, rng)
+        expect(seats().bob).toBe(1)
+      })
+
+      it('does not touch an absent player while there are free seats', () => {
+        s = act(s, 'ana', { type: 'leave' }, rng)
+        s = act(s, 'caro', { type: 'join', name: 'Caro' }, rng)
+        expect(seats()).toEqual({ ana: 0, bob: 1, caro: 2 })
+      })
+
+      it('in a full room, gives the seat of an absent player without cards', () => {
+        fillRoom()
+        s = act(s, 'bob', { type: 'leave' }, rng)
+        s = act(s, 'eva', { type: 'join', name: 'Eva' }, rng)
+        expect(seats()).toEqual({ ana: 0, eva: 1, caro: 2, dani: 3 })
+        expect(s.hands).not.toHaveProperty('bob')
+        expect(join('bob').ok).toBe(false) // came back too late
+      })
+
+      it('keeps the seat of an absent player who has cards, until a reset', () => {
+        fillRoom()
+        s = act(s, 'bob', { type: 'draw', count: 1 }, rng)
+        s = act(s, 'bob', { type: 'leave' }, rng)
+        expect(join('eva').ok).toBe(false)
+        s = act(s, 'ana', { type: 'reset' }, rng)
+        expect(join('eva').ok).toBe(true)
+      })
+
+      it('assignSeats gives seats to the players of rooms saved before they existed', () => {
+        const players = s.players.map((p) => ({ ...p, seat: undefined })) as unknown as GameState['players']
+        s = assignSeats({ ...s, players })
+        expect(seats()).toEqual({ ana: 0, bob: 1 })
+        expect(assignSeats(s)).toBe(s) // nothing to do
+      })
     })
 
     describe('dropMissing (the server restarted and saw nobody leave)', () => {

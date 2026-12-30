@@ -29,6 +29,7 @@ export interface TableCardView {
 export interface PlayerSummary {
   id: PlayerId
   name: string
+  seat: number
   connected: boolean
   handCount: number
   /** Public on purpose: at a real table everyone sees you go through the deck. */

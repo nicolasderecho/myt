@@ -7,7 +7,7 @@ import { GameTable } from './GameTable'
 const view: PlayerView = {
   me: 'ana',
   version: 1,
-  players: [{ id: 'ana', name: 'Ana', connected: true, handCount: 1 }],
+  players: [{ id: 'ana', name: 'Ana', seat: 0, connected: true, handCount: 1 }],
   hand: [{ id: 'c1', kind: 'fuego' }],
   deckCount: 2,
   discard: [],

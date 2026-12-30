@@ -8,8 +8,8 @@ const baseView: PlayerView = {
   me: 'ana',
   version: 1,
   players: [
-    { id: 'ana', name: 'Ana', connected: true, handCount: 0 },
-    { id: 'bob', name: 'Bob', connected: true, handCount: 0 },
+    { id: 'ana', name: 'Ana', seat: 0, connected: true, handCount: 0 },
+    { id: 'bob', name: 'Bob', seat: 1, connected: true, handCount: 0 },
   ],
   hand: [],
   deckCount: 37,

@@ -9,8 +9,8 @@ function makeView(over: Partial<PlayerView> = {}): PlayerView {
     me: 'ana',
     version: 1,
     players: [
-      { id: 'ana', name: 'Ana', connected: true, handCount: 2 },
-      { id: 'bob', name: 'Bob', connected: true, handCount: 5 },
+      { id: 'ana', name: 'Ana', seat: 0, connected: true, handCount: 2 },
+      { id: 'bob', name: 'Bob', seat: 1, connected: true, handCount: 5 },
     ],
     hand: [
       { id: 'c1', kind: 'fuego' },

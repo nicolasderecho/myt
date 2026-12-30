@@ -1,3 +1,4 @@
+import { MAX_PLAYERS } from '../shared/seats'
 import { GameTable } from './GameTable'
 import type { Identity } from './identity'
 import { useRoom } from './useRoom'
@@ -5,6 +6,18 @@ import { useRoom } from './useRoom'
 /** Container: wires the network hook to the presentational GameTable. */
 export function RoomPage({ roomId, me, onLeave }: { roomId: string; me: Identity; onLeave: () => void }) {
   const { view, status, error, send } = useRoom(roomId, me)
+
+  if (status === 'full') {
+    return (
+      <main className="room-full">
+        <h1>La sala está llena</h1>
+        <p>Ya hay {MAX_PLAYERS} jugadores en esta partida.</p>
+        <button className="primary" onClick={onLeave}>
+          Volver al inicio
+        </button>
+      </main>
+    )
+  }
 
   if (!view) {
     return <main className="loading">{status === 'closed' ? 'Reconectando…' : 'Conectando…'}</main>

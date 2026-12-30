@@ -10,11 +10,11 @@
  */
 import ReconnectingWebSocket from 'partysocket/ws'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import type { ClientAction, ClientMessage, ServerMessage } from '../shared/protocol'
+import { ROOM_FULL_CODE, type ClientAction, type ClientMessage, type ServerMessage } from '../shared/protocol'
 import type { Identity } from './identity'
 import { currentView, initialRoomState, roomReducer } from './roomState'
 
-export type ConnectionStatus = 'connecting' | 'open' | 'closed'
+export type ConnectionStatus = 'connecting' | 'open' | 'closed' | 'full'
 
 export function useRoom(roomId: string, me: Identity) {
   const [room, dispatch] = useReducer(roomReducer, initialRoomState)
@@ -27,6 +27,8 @@ export function useRoom(roomId: string, me: Identity) {
     const params = new URLSearchParams({ playerId: me.id, name: me.name })
     const ws = new ReconnectingWebSocket(
       `${protocol}://${location.host}/api/rooms/${roomId}/ws?${params}`,
+      [],
+      { shouldReconnectOnClose: (e) => e.code !== ROOM_FULL_CODE }, // trying again wouldn't help
     )
     socket.current = ws
 
@@ -34,7 +36,7 @@ export function useRoom(roomId: string, me: Identity) {
       setStatus('open')
       dispatch({ type: 'connected' })
     })
-    ws.addEventListener('close', () => setStatus('closed'))
+    ws.addEventListener('close', (e) => setStatus(e.code === ROOM_FULL_CODE ? 'full' : 'closed'))
     ws.addEventListener('message', (event) => {
       dispatch(JSON.parse(event.data as string) as ServerMessage)
     })

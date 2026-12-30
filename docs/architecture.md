@@ -286,6 +286,18 @@ the back button left the room.
 - Moving the bar away from the card was discarded: small or landscape screens have no room for it.
 - "Barajar" is in the deck's menu because the buttons took too much space on phones.
 
+### 25. Four seats
+Every player has a `seat` (0 to 3) from when they first join (`src/shared/seats.ts`). It is a number of its
+own, not the position in `players`, so nobody else moves when a player goes.
+- **The room decides who gets in**, in `join()`. "Llena" in the lobby is only a hint: it counts connected
+  players, and a direct link skips the lobby.
+- **An absent player keeps their seat**, because the server can't tell a lost connection from a closed tab.
+  But if the room is full and they have no cards, a new player takes it. "Reiniciar" empties every
+  hand, so it also makes those seats available.
+- **A refused player gets a close code** (`ROOM_FULL_CODE`), so the page can say why and stop reconnecting.
+  Browsers don't let a page read the HTTP status of a failed WebSocket.
+- Rooms saved before seats existed get them when they load (`assignSeats()`).
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

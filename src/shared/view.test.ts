@@ -30,8 +30,8 @@ describe('viewFor — what each player is allowed to see', () => {
   it("shows only the card count of other players' hands", () => {
     const v = viewFor(s, 'ana')
     expect(v.players).toEqual([
-      { id: 'ana', name: 'Ana', connected: true, handCount: 3 },
-      { id: 'bob', name: 'Bob', connected: true, handCount: 3 },
+      { id: 'ana', name: 'Ana', seat: 0, connected: true, handCount: 3 },
+      { id: 'bob', name: 'Bob', seat: 1, connected: true, handCount: 3 },
     ])
     expect(JSON.stringify(v)).not.toContain(s.hands.bob[0])
   })

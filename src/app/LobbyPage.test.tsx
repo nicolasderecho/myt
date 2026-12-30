@@ -24,7 +24,7 @@ describe('LobbyPage', () => {
     const api = fakeApi([{ id: 'r1', name: 'Mesa de Ana', players: 2, createdAt: 1 }])
     render(<LobbyPage me={me} api={api} onJoin={vi.fn()} />)
     expect(await screen.findByText('Mesa de Ana')).toBeInTheDocument()
-    expect(screen.getByText('2 jugadores')).toBeInTheDocument()
+    expect(screen.getByText('2/4 jugadores')).toBeInTheDocument()
   })
 
   it('shows an empty state when there are no rooms', async () => {
@@ -47,6 +47,13 @@ describe('LobbyPage', () => {
     render(<LobbyPage me={me} api={api} onJoin={onJoin} />)
     await userEvent.click(await screen.findByRole('button', { name: /unirse/i }))
     expect(onJoin).toHaveBeenCalledWith('r1')
+  })
+
+  it('does not let me join a full room', async () => {
+    const api = fakeApi([{ id: 'r1', name: 'Mesa de Ana', players: 4, createdAt: 1 }])
+    render(<LobbyPage me={me} api={api} onJoin={vi.fn()} />)
+    expect(await screen.findByRole('button', { name: 'Llena' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /unirse/i })).toBeNull()
   })
 })
 

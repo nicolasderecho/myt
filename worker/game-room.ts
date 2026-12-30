@@ -15,8 +15,8 @@
  * constructor, and why per-socket data lives in "attachments".
  */
 import { DurableObject, exports } from 'cloudflare:workers'
-import { applyAction, createGame, dropMissing, type Action, type GameState, type PlayerId } from '../src/shared/game'
-import { playerNameSchema, type ServerMessage } from '../src/shared/protocol'
+import { applyAction, assignSeats, createGame, dropMissing, type Action, type GameState, type PlayerId } from '../src/shared/game'
+import { ROOM_FULL_CODE, playerNameSchema, type ServerMessage } from '../src/shared/protocol'
 import { randomRng } from '../src/shared/rng'
 import { viewFor } from '../src/shared/view'
 import { LOBBY_NAME } from './lobby'
@@ -46,7 +46,8 @@ export class GameRoom extends DurableObject<Env> {
     // Runs again after every hibernation wake-up: restore persisted state
     // before any message is processed.
     ctx.blockConcurrencyWhile(async () => {
-      this.game = await ctx.storage.get<GameState>(STATE_KEY)
+      const saved = await ctx.storage.get<GameState>(STATE_KEY)
+      this.game = saved && assignSeats(saved)
       this.roomId = await ctx.storage.get<string>(ROOM_ID_KEY)
       await this.dropMissingPlayers()
     })
@@ -76,11 +77,20 @@ export class GameRoom extends DurableObject<Env> {
     }
 
     const [client, server] = Object.values(new WebSocketPair())
+    const join = { type: 'join', name: name.data } as const
+    this.game ??= createGame(this.rng)
+    if (!applyAction(this.game, playerId, join, this.rng).ok) {
+      // Accept, then close: a browser can read a close code, but not why a connection was refused.
+      // Not ctx.acceptWebSocket, so it never counts as one of the room's sockets.
+      server.accept()
+      server.close(ROOM_FULL_CODE, 'Room full')
+      return new Response(null, { status: 101, webSocket: client })
+    }
+    // No `await` since the check, so nobody else can have taken the seat in between.
     this.ctx.acceptWebSocket(server)
     server.serializeAttachment({ playerId } satisfies Attachment)
-
+    await this.commit(playerId, join)
     if ((await this.ctx.storage.getAlarm()) === null) await this.scheduleCheck()
-    await this.commit(playerId, { type: 'join', name: name.data })
     return new Response(null, { status: 101, webSocket: client })
   }
 

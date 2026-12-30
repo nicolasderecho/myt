@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MAX_PLAYERS } from '../shared/seats'
 import type { LobbyApi } from './api'
 import type { Identity } from './identity'
 import { useRooms } from './useRooms'
@@ -57,9 +58,12 @@ export function LobbyPage({ me, api, onJoin, loadDelayMs = 0 }: Props) {
             <li key={room.id} className="room">
               <span className="room-name">{room.name}</span>
               <span className="room-players">
-                {room.players} {room.players === 1 ? 'jugador' : 'jugadores'}
+                {room.players}/{MAX_PLAYERS} jugadores
               </span>
-              <button onClick={() => onJoin(room.id)}>Unirse</button>
+              {/* Just a courtesy: the room itself decides who gets in. */}
+              <button onClick={() => onJoin(room.id)} disabled={room.players >= MAX_PLAYERS}>
+                {room.players >= MAX_PLAYERS ? 'Llena' : 'Unirse'}
+              </button>
             </li>
           ))}
         </ul>

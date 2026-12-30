@@ -19,7 +19,7 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 ## What you can do (current features)
 
 - **Lobby**: you get a random name (saved in the browser). Create a game or join
-  an open one; "Actualizar" (or coming back to the tab) refreshes the list, at most every 10 s.
+  an open one (up to 4 players); "Actualizar" (or coming back to the tab) refreshes the list, at most every 10 s.
 - **Deck**: click it to draw 1, or draw N with "Cartas a robar". Deal N
   to every connected player ("Cartas por jugador"), shuffle ("Barajar", in its ⋯ menu), and reset (gather and reshuffle all cards).
 - **Hand** (private): flip a card (double click, **F** or "Voltear") to drag it onto the
@@ -48,7 +48,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   cards and take, discard or return any of them. The deck is shown in draw
   order (next card first), and the other players see that you are searching it.
 - **Zoom**: hover a card and hold **Alt** for a large preview (desktop).
-- **Reconnect**: reloading or losing the connection keeps your seat and hand.
+- **Reconnect**: reloading or losing the connection keeps your seat and hand. In a full room, the seat of
+  an absent player without cards can be taken by someone new.
 
 ## Quick start
 
@@ -121,7 +122,7 @@ src/shared/           Pure game core, shared by server and client (no I/O). Most
   view.ts             viewFor(): per-player projection that hides secret info
   protocol.ts         Zod schemas for client⇄server messages
   predict.ts          Optimistic guess of my view after a drag (must match game.ts)
-  lobby.ts, rng.ts, names.ts
+  lobby.ts, rng.ts, names.ts, seats.ts
 src/app/              React client (pages, components, hooks)
   GameTable.tsx       The game screen; composes Table, Hand, Pile, PileMenu, SearchDialog, PeekDialog
   dnd.ts              Drag and drop: dnd-kit setup + dropAction() (what a drop means)
