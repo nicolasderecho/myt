@@ -341,6 +341,17 @@ player keeps their seat and hand (`leave`).
 - **Face down on the table, not on the discard pile**, which is public: a hand stays secret.
 - It asks only if there are cards to lose. Without them, coming back is one tap.
 
+### 29. Reloading when the script is missing
+Each version's script has its own name, and a deploy removes the old one. For a minute or two Cloudflare
+still gives the old page to some visitors, and without its script it stayed blank.
+- **A few lines in `index.html`** notice the failed script, show "Actualizando el juego…" and reload
+  every 3 s. After 8 reloads they stop and show "Reintentar", in case something is really broken.
+- **They can't be in the app**, which is what didn't load. That is why they are plain JavaScript.
+- The missing script doesn't answer 404 but `index.html` (`notFoundHandling: 'single-page-application'`).
+  The browser refuses to run it as a module, which is also an `error` event.
+- People already playing aren't affected: their app is loaded, and only the socket reconnects.
+- Discarded: keeping the old files in each deploy. It needs an extra step to maintain.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

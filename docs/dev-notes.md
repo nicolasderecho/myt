@@ -24,6 +24,10 @@ Things learned the hard way. Read the relevant section when you hit the topic.
 - **Zod 4**: `z.prettifyError(err)` for readable messages.
 - `partysocket`: the reconnecting socket is the default export of `partysocket/ws`.
 
+## Checking the live site after a deploy
+Wait until the page is the new one several times in a row: for a minute or two some answers are still
+the old version (architecture §29).
+
 ## Durable Objects gotchas
 - With hibernation, `ws.close()` from the server isn't noticed by a client that has never sent a message
   (seen locally with `cf` 1.4, in `vite dev` and `vite preview`; not checked in production). Messages do

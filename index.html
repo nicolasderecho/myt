@@ -5,6 +5,49 @@
     <link rel="icon" type="image/webp" href="/cards/back.webp" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MyT</title>
+    <script>
+      // Right after a deploy, some visitors still get the old page, and its script is gone: they
+      // would see nothing. So reload until the new page arrives. This has to be here, and in plain
+      // JavaScript, because it is the app that failed to load. See docs/architecture.md, §29.
+      addEventListener(
+        'error',
+        function (event) {
+          if (!event.target || event.target.tagName !== 'SCRIPT') return
+          var KEY = 'myt.reloads' // cleared by main.tsx when the app loads
+          var MAX_RELOADS = 8
+          var WAIT_MS = 3000
+          var reloads = MAX_RELOADS // without storage we can't count, so only offer the button
+          try {
+            reloads = Number(sessionStorage.getItem(KEY))
+            sessionStorage.setItem(KEY, reloads + 1)
+          } catch {}
+
+          function show() {
+            document.documentElement.style.cssText = 'background: #12131a; color: #e8e9f0; font-family: sans-serif'
+            var message = document.createElement('p')
+            message.setAttribute('role', 'status')
+            message.style.cssText = 'margin-top: 40vh; text-align: center'
+            document.getElementById('root').replaceChildren(message)
+            if (reloads < MAX_RELOADS) {
+              message.textContent = 'Actualizando el juego…'
+              setTimeout(function () { location.reload() }, WAIT_MS)
+              return
+            }
+            message.textContent = 'No se pudo cargar el juego. '
+            var button = document.createElement('button')
+            button.textContent = 'Reintentar'
+            button.onclick = function () {
+              try { sessionStorage.removeItem(KEY) } catch {}
+              location.reload()
+            }
+            message.append(button)
+          }
+          if (document.readyState === 'loading') addEventListener('DOMContentLoaded', show)
+          else show()
+        },
+        true, // these errors don't bubble
+      )
+    </script>
   </head>
   <body>
     <div id="root"></div>
