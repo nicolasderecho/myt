@@ -9,6 +9,7 @@ import { CARD_LABELS } from '../shared/cards'
 import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
+import { playPosition } from '../shared/seats'
 import type { PlayerView } from '../shared/view'
 import { CountAction } from './CountAction'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
@@ -149,11 +150,8 @@ export function GameTable({ view, send, onLeave }: Props) {
 
   const zoomPreview = <ZoomPreview zoom={zoom} />
 
-  /** Spread newly played cards out a bit so they don't stack exactly. */
-  function nextPlayPosition() {
-    const n = view.table.length % 6
-    return { x: 0.2 + n * 0.12, y: 0.55 }
-  }
+  const mySeat = view.players.find((p) => p.id === view.me)?.seat ?? 0
+  const playAt = playPosition(mySeat, view.table)
 
   /** dnd-kit reports a drop; see dnd.ts for what each drop means. */
   function onDragEnd(event: DragEndEvent) {
@@ -232,7 +230,7 @@ export function GameTable({ view, send, onLeave }: Props) {
             pile="discard"
             cards={view.discard}
             send={send}
-            playAt={nextPlayPosition()}
+            playAt={playAt}
             onClose={() => setSearchingDiscard(false)}
           >
             {zoomPreview}
@@ -252,10 +250,12 @@ export function GameTable({ view, send, onLeave }: Props) {
               <li
                 key={p.id}
                 data-player-id={p.id}
+                data-seat={p.seat}
                 className={['player', p.id === view.me ? 'me' : '', p.connected ? '' : 'offline']
                   .filter(Boolean)
                   .join(' ')}
               >
+                <span className="seat-dot" />
                 <span className="player-name">{p.name}</span>
                 <span className="player-count">{p.handCount} cartas</span>
                 {p.peekCount && (
@@ -274,6 +274,8 @@ export function GameTable({ view, send, onLeave }: Props) {
           <Table
             ref={tableRef}
             cards={view.table}
+            players={view.players}
+            me={view.me}
             justDroppedId={dropped?.version === view.version ? dropped.id : undefined}
             selectedId={sel?.zone === 'table' ? sel.id : undefined}
             onSelect={(id) => toggle('table', id)}
@@ -301,7 +303,7 @@ export function GameTable({ view, send, onLeave }: Props) {
               // Not act(): the card stays selected, to go on turning it.
               onRotate={(by) => rotateOnTable(sel.id, by)}
               rotation={'rotation' in selectedCard ? selectedCard.rotation : 0}
-              playAt={nextPlayPosition()}
+              playAt={playAt}
             />
           )}
           </div>

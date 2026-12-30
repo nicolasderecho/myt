@@ -39,7 +39,7 @@ describe('GameTable', () => {
 
   it('shows every player with how many cards they hold', () => {
     setup()
-    expect(screen.getByText('Bob')).toBeInTheDocument()
+    expect(within(screen.getByRole('banner')).getByText('Bob')).toBeInTheDocument()
     expect(screen.getByText('5 cartas')).toBeInTheDocument()
   })
 

@@ -77,8 +77,8 @@ Cloudflare account. Local DO state persists in `.cloudflare/` (gitignored).
 To wipe all rooms, stop the dev server and run `npm run clear-rooms`.
 
 ## Roadmap / ideas (not done yet)
-- Table areas, agreed with the owner (seats and the limit are done, architecture §25): a color and a corner
-  of the table per seat, "Jugar" placing cards in my corner, then my corner always shown at the bottom.
+- Table areas, agreed with the owner (architecture §25 and §26): show my own corner always at the bottom, by
+  flipping the table vertically (cards stay upright) for the players at the top.
 - After that: "Salir" leaves for good (asking first). The hand goes face down to the player's area and the
   seat is freed. Losing the connection, closing the tab or Android's back button keep the seat.
 - Settings screen to change the player name (`saveName` in `src/app/identity.ts`

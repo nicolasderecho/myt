@@ -153,7 +153,7 @@ describe('searching the deck', () => {
 
   it('shows who else is searching the deck', () => {
     setup({ players: [baseView.players[0], { ...baseView.players[1], searchingDeck: true }] })
-    const seat = screen.getByText('Bob').closest('li')!
+    const seat = within(screen.getByRole('banner')).getByText('Bob').closest('li')!
     expect(within(seat).getByText(/buscando en el mazo/i)).toBeInTheDocument()
   })
 })

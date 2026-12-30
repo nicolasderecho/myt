@@ -104,6 +104,11 @@ export class Player {
     return this.page.getByRole('banner').getByRole('listitem').filter({ hasText: player.name })
   }
 
+  /** A player's corner of the table. */
+  area(player: Player) {
+    return this.table.getByRole('group', { name: `Zona de ${player.name}` })
+  }
+
   get deck() {
     return this.page.getByRole('button', { name: /^Mazo \(\d+\)$/ })
   }

@@ -3,14 +3,17 @@ import { pointerIntersection } from '@dnd-kit/collision'
 import { useDraggable, useDroppable } from '@dnd-kit/react'
 import { useEffect, useRef, type CSSProperties, type Ref } from 'react'
 import { CARD_LABELS } from '../shared/cards'
-import type { CardId } from '../shared/game'
-import type { TableCardView } from '../shared/view'
+import type { CardId, PlayerId } from '../shared/game'
+import { AREA_SIZE, areaOf } from '../shared/seats'
+import type { PlayerSummary, TableCardView } from '../shared/view'
 import { Card } from './Card'
 import { TABLE_ID, pointerSensors, type DragSource } from './dnd'
 
 interface Props {
   ref: Ref<HTMLElement>
   cards: TableCardView[]
+  players: PlayerSummary[]
+  me: PlayerId
   /** Already where I dropped it, so it must not glide there from its old place. */
   justDroppedId?: CardId
   selectedId?: CardId
@@ -22,7 +25,7 @@ interface Props {
   onFocused: () => void
 }
 
-export function Table({ ref, cards, justDroppedId, selectedId, onSelect, onFlip, onHover, focusId, onFocused }: Props) {
+export function Table({ ref, cards, players, me, justDroppedId, selectedId, onSelect, onFlip, onHover, focusId, onFocused }: Props) {
   const { ref: dropRef, isDropTarget } = useDroppable({
     id: TABLE_ID,
     // Only the pointer counts. By default an overlapping card would be enough.
@@ -32,6 +35,9 @@ export function Table({ ref, cards, justDroppedId, selectedId, onSelect, onFlip,
     <section aria-label="Mesa" className={`table${isDropTarget ? ' drop-target' : ''}`} ref={ref}>
       {/* Fills the table. Separate because the section's ref belongs to our parent. */}
       <div className="table-drop-area" ref={dropRef} />
+      {players.map((p) => (
+        <PlayerArea key={p.id} player={p} isMe={p.id === me} />
+      ))}
       {cards.map((c) => (
         <TableCard
           key={c.id}
@@ -46,6 +52,24 @@ export function Table({ ref, cards, justDroppedId, selectedId, onSelect, onFlip,
         />
       ))}
     </section>
+  )
+}
+
+/** A player's corner of the table. Just drawn: it doesn't limit where cards can go. */
+function PlayerArea({ player, isMe }: { player: PlayerSummary; isMe: boolean }) {
+  const { x, y } = areaOf(player.seat)
+  return (
+    <div
+      role="group"
+      aria-label={`Zona de ${player.name}${isMe ? ' (yo)' : ''}`}
+      data-seat={player.seat}
+      className={['player-area', y === 0 ? 'top' : 'bottom', player.connected ? '' : 'offline'].join(' ').trim()}
+      style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${AREA_SIZE * 100}%`, height: `${AREA_SIZE * 100}%` }}
+    >
+      <span className="seat-dot" />
+      <span className="area-name">{player.name}</span>
+      {isMe && <span>(yo)</span>}
+    </div>
   )
 }
 

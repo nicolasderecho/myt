@@ -15,6 +15,12 @@
   --card-h: calc(var(--card-w) * 977 / 677);
   --card-ratio: 677 / 977; /* art with print bleed cropped, see scripts/optimize-cards.mjs */
 
+  /* One per seat. No green (the table) and no yellow (what is selected). */
+  --seat-0: #e5484d;
+  --seat-1: #3b9eff;
+  --seat-2: #f4f4f5;
+  --seat-3: #f472d0;
+
   color-scheme: dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
@@ -41,6 +47,13 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button.primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
 button.big { font-size: 1.2rem; padding: 0.8em 1.6em; }
 button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+
+/* Anything with a data-seat gets the color of that player. */
+[data-seat='0'] { --seat: var(--seat-0); }
+[data-seat='1'] { --seat: var(--seat-1); }
+[data-seat='2'] { --seat: var(--seat-2); }
+[data-seat='3'] { --seat: var(--seat-3); }
+.seat-dot { display: inline-block; flex-shrink: 0; width: 0.75em; height: 0.75em; border-radius: 50%; background: var(--seat); }
 
 /* ---------- Lobby ---------- */
 .lobby {
@@ -85,6 +98,7 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 .leave { flex-shrink: 0; white-space: nowrap; }
 .players ul { display: flex; gap: 8px; }
 .player { padding: 4px 10px; background: var(--panel); border-radius: 999px; white-space: nowrap; font-size: 0.9em; }
+.player .seat-dot { margin-right: 6px; }
 .player.me { outline: 1px solid var(--accent); }
 .player.offline { opacity: 0.45; }
 .player-count { color: var(--muted); margin-left: 6px; }
@@ -116,6 +130,24 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 .table-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 /* dnd-kit positions the card itself while dragging: no easing on left/top. */
 .table-card[data-dnd-dragging], .table-card.just-dropped { transition: none !important; }
+.player-area {
+  position: absolute;
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  /* The tint alone is hard to tell apart on green, mostly red and pink. */
+  border: 2px solid color-mix(in srgb, var(--seat) 55%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--seat) 14%, transparent);
+  pointer-events: none;
+  font-size: 0.85em;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
+}
+.player-area.top { align-items: flex-start; }
+.player-area.bottom { align-items: flex-end; }
+.player-area .seat-dot { width: 1.2em; height: 1.2em; border: 1px solid rgb(0 0 0 / 0.4); }
+.player-area.offline { opacity: 0.45; }
+.area-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .table-drop-area { position: absolute; inset: 0; }
 .table.drop-target { outline: 2px solid var(--accent); outline-offset: -2px; }
 

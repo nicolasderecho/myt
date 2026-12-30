@@ -298,6 +298,20 @@ own, not the position in `players`, so nobody else moves when a player goes.
   Browsers don't let a page read the HTTP status of a failed WebSocket.
 - Rooms saved before seats existed get them when they load (`assignSeats()`).
 
+### 26. An area of the table for each seat
+Everyone sees the same table with their hand below it, so two players used to drop their cards on the same
+spot. Now each seat has a color and a quarter of the table (`areaOf()` in `src/shared/seats.ts`).
+- **The same 2 × 2 on every screen.** Positions are shared, so with another layout on phones a card in my
+  area would show up in someone else's.
+- **Fixed corners**, even with two players (who sit opposite each other). Areas that grew would move
+  their borders when a third player joins.
+- **Only a guide.** The server doesn't know about areas: attacking someone, or playing in the middle, is
+  just dragging a card there.
+- **Cards played with a button** go to the first gap in my area (`playPosition()`), looking at the cards and
+  not at how many there are, so the gap left by a discarded card is used again.
+- **Color comes from the seat** (`data-seat` in CSS), and always next to a name: not everyone can tell the
+  colors apart. No green (the table) and no yellow (what is selected).
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

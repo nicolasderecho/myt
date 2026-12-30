@@ -93,6 +93,6 @@ describe('looking at the first cards of the deck', () => {
     [3, 'mirando 3 cartas del mazo'],
   ])('tells everyone who is looking at %i', (peekCount, text) => {
     setup({ players: [baseView.players[0], { ...baseView.players[1], peekCount }] })
-    expect(within(screen.getByText('Bob').closest('li')!).getByText(text)).toBeInTheDocument()
+    expect(within(within(screen.getByRole('banner')).getByText('Bob').closest('li')!).getByText(text)).toBeInTheDocument()
   })
 })

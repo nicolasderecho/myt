@@ -28,6 +28,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 - **Drag and drop**: drag from the deck (lands face down), the discard pile (face up)
   or your hand (on the side it shows) onto the table; drag within your hand to reorder it. On touch,
   press a hand card briefly before dragging (a swipe scrolls the hand).
+- **Areas**: each player has a color and a corner of the table with their name, where "Jugar" puts their
+  cards. They are only a guide: any card can be dragged anywhere.
 - **Table** (shared): drag cards, double-click to flip, select to flip, rotate,
   take into your hand, discard, or return to the deck. Keyboard: Tab to a card, Enter to select.
   **F** flips the card under the pointer (or the selected one), and **E** / **R** rotate it 15° to the
