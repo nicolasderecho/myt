@@ -117,6 +117,14 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     case 'giveUpSeat':
       return { ok: true, state: giveUpSeat(s, actor) }
 
+    case 'removePlayer': {
+      // In Spanish because players do see these: someone else can be faster while I confirm.
+      const target = s.players.find((p) => p.id === action.playerId)
+      if (!target) return fail('Ese jugador ya no está')
+      if (target.connected) return fail('Ese jugador ya volvió')
+      return { ok: true, state: giveUpSeat(s, target.id) }
+    }
+
     case 'rename':
       return { ok: true, state: updatePlayer(s, actor, { name: action.name }) }
 

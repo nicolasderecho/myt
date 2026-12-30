@@ -352,6 +352,18 @@ still gives the old page to some visitors, and without its script it stayed blan
 - People already playing aren't affected: their app is loaded, and only the socket reconnects.
 - Discarded: keeping the old files in each deploy. It needs an extra step to maintain.
 
+### 30. Removing absent players
+Someone who closes the tab keeps their seat (§28), which could block a full room. ✕ next to the name of
+an absent player sends `removePlayer`, which does the same as if they had left for good.
+- **Anyone can do it; there is no host.** The host could be the absent one, and would need a successor. The app
+  already trusts the players: "Reiniciar" is available to everybody and does much more.
+- **Only absent players.** Someone connected could join again at once, so removing them would also need a
+  list of banned players.
+- **The server checks again**, because the player can come back while someone answers the confirmation.
+- **A mistake can be fixed.** A locked phone looks absent, so the wrong person may be removed. Their
+  cards are still face down on the table, and they can join again unless the room filled up. If it happens
+  often, ✕ could wait until they have been away for a minute (it needs the time when they left).
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

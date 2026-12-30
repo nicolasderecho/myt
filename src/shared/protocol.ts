@@ -24,6 +24,8 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('rename'), name: playerNameSchema }),
   // Leaving for good. (Closing the connection is not: see `leave` in game.ts.)
   z.object({ type: z.literal('giveUpSeat') }),
+  // The same, for someone who is absent. Refused if they are connected.
+  z.object({ type: z.literal('removePlayer'), playerId: z.string().min(1).max(64) }),
   z.object({ type: z.literal('shuffle') }),
   z.object({ type: z.literal('draw'), count }),
   z.object({ type: z.literal('deal'), count }),

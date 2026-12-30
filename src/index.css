@@ -100,7 +100,9 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 .player { padding: 4px 10px; background: var(--panel); border-radius: 999px; white-space: nowrap; font-size: 0.9em; }
 .player .seat-dot { margin-right: 6px; }
 .player.me { outline: 1px solid var(--accent); }
-.player.offline { opacity: 0.45; }
+.player.offline > span { opacity: 0.45; }
+/* Big enough for a finger. The negative margin keeps the bar as high as without it, so the table doesn't move. */
+.player-remove { width: 34px; height: 34px; margin: -8px -8px -8px 4px; padding: 0; border-color: transparent; background: none; vertical-align: middle; }
 .player-count { color: var(--muted); margin-left: 6px; }
 .player-searching { color: var(--accent); margin-left: 6px; }
 

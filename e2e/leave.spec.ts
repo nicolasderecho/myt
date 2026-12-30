@@ -66,3 +66,42 @@ test('leaving in one tab also leaves in the others, which would take the seat ag
   await expect(otherTab.getByRole('button', { name: 'Crear partida' })).toBeVisible()
   await expect(ana.seat(bob)).toHaveCount(0)
 })
+
+test('anyone can remove a player who closed the tab, and they can come back', async () => {
+  await bob.draw(2)
+  await expect(ana.seat(bob)).toContainText('2 cartas')
+  const remove = ana.page.getByRole('button', { name: `Sacar a ${bob.name}` })
+  await expect(remove).toHaveCount(0) // still connected
+
+  const url = bob.page.url()
+  const tableBefore = await ana.table.boundingBox()
+  await bob.page.goto('about:blank')
+  await expect(remove).toBeVisible()
+  expect(await ana.table.boundingBox()).toEqual(tableBefore) // the ✕ doesn't push the table
+
+  ana.page.once('dialog', (dialog) => dialog.accept())
+  await remove.click()
+  await expect(ana.seat(bob)).toHaveCount(0)
+  await expect(ana.tableCard('Carta boca abajo')).toHaveCount(2)
+
+  await bob.page.goto(url)
+  await expect(ana.seat(bob)).toContainText('0 cartas')
+  await bob.tableAction(bob.tableCards.first(), 'A mi mano')
+  await expect(bob.hand).toHaveCount(1)
+})
+
+test('someone who comes back while I decide is not removed', async () => {
+  await bob.draw(1)
+  await expect(bob.hand).toHaveCount(1)
+  const url = bob.page.url()
+  await bob.page.goto('about:blank')
+  ana.page.once('dialog', async (dialog) => {
+    await bob.page.goto(url)
+    await expect(bob.hand).toHaveCount(1)
+    await dialog.accept()
+  })
+  await ana.page.getByRole('button', { name: `Sacar a ${bob.name}` }).click()
+  await expect(ana.page.getByRole('alert')).toHaveText('Ese jugador ya volvió')
+  await expect(bob.hand).toHaveCount(1)
+  await expect(ana.seat(bob)).not.toHaveClass(/offline/)
+})

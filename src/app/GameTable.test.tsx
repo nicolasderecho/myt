@@ -66,6 +66,34 @@ describe('GameTable', () => {
     })
   })
 
+  describe('removing an absent player', () => {
+    afterEach(() => vi.restoreAllMocks())
+    const bobIs = (over: Partial<PlayerView['players'][number]>) => {
+      const [ana, bob] = makeView().players
+      return makeView({ players: [ana, { ...bob, ...over }] })
+    }
+    const remove = () => screen.queryByRole('button', { name: 'Sacar a Bob' })
+
+    it('is not offered for connected players', () => {
+      setup()
+      expect(screen.queryByRole('button', { name: /^sacar/i })).toBeNull()
+    })
+
+    it.each([
+      [5, true, 'Sus 5 cartas quedarán'],
+      [1, true, 'Su carta quedará'],
+      [0, true, 'Se liberará su lugar'],
+      [5, false, 'Bob'],
+    ])('always asks first (%i cards, answer: %s)', async (handCount, answer, text) => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(answer)
+      const { send, user } = setup(bobIs({ connected: false, handCount }))
+      await user.click(remove()!)
+      expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(text))
+      if (answer) expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'removePlayer', playerId: 'bob' })
+      else expect(send).not.toHaveBeenCalled()
+    })
+  })
+
   it('draws a card when clicking the deck', async () => {
     const { send, user } = setup()
     await user.click(screen.getByRole('button', { name: /mazo \(30\)/i }))

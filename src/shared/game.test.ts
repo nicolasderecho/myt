@@ -166,6 +166,33 @@ describe('applyAction', () => {
       })
     })
 
+    describe('removePlayer (someone who left without giving up their seat)', () => {
+      const remove = (actor: string, playerId: string) => applyAction(s, actor, { type: 'removePlayer', playerId }, rng)
+
+      it('is the same as if they had left for good', () => {
+        s = act(s, 'bob', { type: 'draw', count: 3 }, rng)
+        s = act(s, 'bob', { type: 'leave' }, rng)
+        const left = act(s, 'bob', { type: 'giveUpSeat' }, rng)
+        const removed = remove('ana', 'bob')
+        expect(removed).toEqual({ ok: true, state: left })
+        expect(left.table).toHaveLength(3)
+      })
+
+      it.each(['bob', 'ana', 'nobody'])('does nothing to anyone connected, or not in the room (%s)', (target) => {
+        expect(remove('ana', target).ok).toBe(false)
+      })
+
+      it('lets them join again, and pick up their cards', () => {
+        s = act(s, 'bob', { type: 'draw', count: 1 }, rng)
+        const [cardId] = s.hands.bob
+        s = act(s, 'bob', { type: 'leave' }, rng)
+        s = act(s, 'ana', { type: 'removePlayer', playerId: 'bob' }, rng)
+        s = act(s, 'bob', { type: 'join', name: 'Bob' }, rng)
+        s = act(s, 'bob', { type: 'takeToHand', cardId }, rng)
+        expect(s.hands.bob).toEqual([cardId])
+      })
+    })
+
     describe('dropMissing (the server restarted and saw nobody leave)', () => {
       const connected = (state: GameState) => state.players.filter((p) => p.connected).map((p) => p.id)
 

@@ -10,7 +10,7 @@ import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
 import { playPosition } from '../shared/seats'
-import { mySeat, type PlayerView } from '../shared/view'
+import { mySeat, type PlayerSummary, type PlayerView } from '../shared/view'
 import { CountAction } from './CountAction'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
 import { Hand } from './Hand'
@@ -80,6 +80,14 @@ export function GameTable({ view, send, onLeave }: Props) {
     const n = view.hand.length
     const cards = n === 1 ? 'Tu carta quedará' : `Tus ${n} cartas quedarán`
     if (n === 0 || confirm(`¿Salir de la partida? ${cards} boca abajo en la mesa y se liberará tu lugar.`)) onLeave()
+  }
+
+  function removePlayer(p: PlayerSummary) {
+    const cards =
+      p.handCount === 0
+        ? 'Se'
+        : `${p.handCount === 1 ? 'Su carta quedará' : `Sus ${p.handCount} cartas quedarán`} boca abajo en la mesa y se`
+    if (confirm(`¿Sacar a ${p.name}? ${cards} liberará su lugar.`)) send({ type: 'removePlayer', playerId: p.id })
   }
 
   function act(action: ClientAction) {
@@ -272,6 +280,16 @@ export function GameTable({ view, send, onLeave }: Props) {
                   </span>
                 )}
                 {p.searchingDeck && <span className="player-searching">buscando en el mazo</span>}
+                {!p.connected && (
+                  <button
+                    className="player-remove"
+                    aria-label={`Sacar a ${p.name}`}
+                    title={`Sacar a ${p.name}`}
+                    onClick={() => removePlayer(p)}
+                  >
+                    ✕
+                  </button>
+                )}
               </li>
             ))}
           </ul>

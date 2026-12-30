@@ -53,6 +53,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 - **Zoom**: hover a card and hold **Alt** for a large preview (desktop).
 - **Leaving**: "Salir" is for good. It asks first if you have cards, leaves them face down in your area and
   frees your seat. Closing the tab or going back doesn't: you can return to your hand.
+- **Absent players**: anyone can remove a player who isn't connected (✕ next to their name). It is as if they
+  had left with "Salir".
 - **Reconnect**: reloading or losing the connection keeps your seat and hand. In a full room, the seat of
   an absent player without cards can be taken by someone new.
 
