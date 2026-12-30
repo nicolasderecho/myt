@@ -302,6 +302,18 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
   .zoom-preview { animation: none; }
 }
 
+/* Touch screens: hold a finger on a card. */
+.touch-zoom { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; background: rgb(0 0 0 / 0.6); }
+.touch-zoom img {
+  width: min(92vw, 88dvh * 677 / 977);
+  aspect-ratio: var(--card-ratio);
+  background-size: cover;
+  border-radius: 14px;
+  box-shadow: 0 12px 48px rgb(0 0 0 / 0.7);
+}
+/* A long press must not select text or open the menu iPhones show for images. */
+.card-button, .table-card, .touch-zoom { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
 /* ---------- Card flying to a hand (see useCardFlights) ---------- */
 .card-flight {
   position: fixed;

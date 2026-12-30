@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRng } from '../shared/rng'
 import { loadIdentity, saveName } from './identity'
 
@@ -21,5 +21,17 @@ describe('identity (who am I?) persisted in localStorage', () => {
     const me = loadIdentity(localStorage, createRng(1))
     expect(saveName(localStorage, 'Nico')).toEqual({ id: me.id, name: 'Nico' })
     expect(loadIdentity(localStorage, createRng(1)).name).toBe('Nico')
+  })
+
+  // http://192.168.x.x, as when trying the app from a phone. Browsers hide randomUUID there.
+  it('works on pages without HTTPS, which have no crypto.randomUUID', () => {
+    vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) })
+    const ids = [1, 2].map(() => {
+      localStorage.clear()
+      return loadIdentity(localStorage, createRng(1)).id
+    })
+    vi.unstubAllGlobals()
+    for (const id of ids) expect(id).toMatch(/^[\w-]{16,64}$/) // what the server accepts
+    expect(ids[0]).not.toBe(ids[1])
   })
 })

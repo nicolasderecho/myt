@@ -81,7 +81,6 @@ To wipe all rooms, stop the dev server and run `npm run clear-rooms`.
 - Settings screen to change the player name (`saveName` in `src/app/identity.ts`
   and the `rename` action already exist).
 - Integration tests for `worker/` with `@cloudflare/vitest-plugin`.
-- Long-press zoom on phones (desktop has Alt+hover).
 - Try dragging on a real phone, Firefox and Safari (only tested in Chromium).
 - Drag table cards back to the hand or onto the discard pile (today: buttons only).
 - Smaller ideas: "Cerrar y barajar" in the deck search; show the discard pile's top

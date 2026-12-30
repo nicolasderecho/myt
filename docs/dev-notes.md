@@ -24,6 +24,10 @@ Things learned the hard way. Read the relevant section when you hit the topic.
 - **Zod 4**: `z.prettifyError(err)` for readable messages.
 - `partysocket`: the reconnecting socket is the default export of `partysocket/ws`.
 
+## Trying it on a real phone before deploying
+Run `npm run dev -- --host` (stop the normal dev server first) and open the "Network" address on a phone on the same
+Wi-Fi. That is plain http, where browsers hide some APIs, such as `crypto.randomUUID`: don't use it in `src/`.
+
 ## Checking the live site after a deploy
 Wait until the page is the new one several times in a row: for a minute or two some answers are still
 the old version (architecture §29).

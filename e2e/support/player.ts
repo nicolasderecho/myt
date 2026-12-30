@@ -260,13 +260,19 @@ export class Player {
 
   /** Like drag(), but leaves the card in the air until drop(). */
   async startDrag(from: Locator, to: Point, { holdMs = 350 } = {}) {
-    const start = await cardCenterOf(from)
-    const pointer = await this.pointer()
-    await pointer.down(start)
+    const finger = await this.touch(from)
     // On touch, hand cards need a short press first (a swipe scrolls the hand).
     // A real wait is part of the gesture here, not a way to sync with the app.
-    if (pointer.touch) await this.page.waitForTimeout(holdMs)
-    let at = start
+    if (finger.isTouch) await this.page.waitForTimeout(holdMs)
+    await finger.moveTo(to)
+    return finger
+  }
+
+  /** Puts a finger (or presses the mouse) on a card and leaves it there, still. */
+  async touch(card: Locator) {
+    let at = await cardCenterOf(card)
+    const pointer = await this.pointer()
+    await pointer.down(at)
     const moveTo = async (end: Point) => {
       const steps = 12
       const begin = at
@@ -278,8 +284,7 @@ export class Player {
       }
       at = end
     }
-    await moveTo(to)
-    return { moveTo, drop: () => pointer.up() }
+    return { isTouch: pointer.touch, moveTo, drop: () => pointer.up() }
   }
 
   /** One API over mouse and touch. Playwright has no touch drag, so use CDP. */

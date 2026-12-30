@@ -81,7 +81,7 @@ saved to storage after every change and restored in the constructor, and
 per-socket data (`playerId`) lives in socket *attachments*.
 
 ### 9. Identity without accounts
-`src/app/identity.ts` stores `{id, name}` in localStorage: a random UUID and a
+`src/app/identity.ts` stores `{id, name}` in localStorage: a random id and a
 random themed name ("Mago Veloz"). Reloading or reconnecting keeps your seat
 and hand, because the server keys hands by player id and `leave` only marks a
 player as disconnected.
@@ -363,6 +363,17 @@ an absent player sends `removePlayer`, which does the same as if they had left f
 - **A mistake can be fixed.** A locked phone looks absent, so the wrong person may be removed. Their
   cards are still face down on the table, and they can join again unless the room filled up. If it happens
   often, ✕ could wait until they have been away for a minute (it needs the time when they left).
+
+### 31. Holding a finger on a card zooms it
+Touch screens have no hover, and holding already picks up a card of the hand (§14). **Movement decides,
+not time**: a finger that moves drags (or scrolls), and one that stays still for 500 ms zooms.
+- **The zoom never blocks a drag.** `useTouchZoom` only watches the finger. dnd-kit gets the same events, so
+  moving with the zoom open closes it and the card is already being dragged.
+- **It stays open after lifting the finger**, which would otherwise cover the text. Any tap closes it, and only
+  that. The back button too (§24).
+- **A click after a long press is ignored.** Some browsers send it, and it would select the card.
+- **Not for face-down cards** (nothing to read) **or the piles**, where Android's long press opens their menu.
+- If it feels wrong on real phones, plan B is a "Ver" button in the action bar, which is already crowded.
 
 ## Testing strategy
 

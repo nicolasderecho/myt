@@ -50,7 +50,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 - **Search**: "Buscar" in that menu lets you see all its
   cards and take, discard or return any of them. The deck is shown in draw
   order (next card first), and the other players see that you are searching it.
-- **Zoom**: hover a card and hold **Alt** for a large preview (desktop).
+- **Zoom**: hover a card and hold **Alt** for a large preview (desktop). On touch, hold your finger still on a
+  card for half a second; a tap closes it, and moving the finger drags the card instead.
 - **Leaving**: "Salir" is for good. It asks first if you have cards, leaves them face down in your area and
   frees your seat. Closing the tab or going back doesn't: you can return to your hand.
 - **Absent players**: anyone can remove a player who isn't connected (✕ next to their name). It is as if they

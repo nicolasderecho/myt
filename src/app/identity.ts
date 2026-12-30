@@ -16,16 +16,22 @@ const KEY = 'myt.identity'
 export function loadIdentity(storage: Storage, rng: Rng): Identity {
   const stored = read(storage)
   if (stored) return stored
-  const fresh = { id: crypto.randomUUID(), name: randomPlayerName(rng) }
+  const fresh = { id: newId(), name: randomPlayerName(rng) }
   write(storage, fresh)
   return fresh
 }
 
 /** For the future settings screen. */
 export function saveName(storage: Storage, name: string): Identity {
-  const updated = { ...(read(storage) ?? { id: crypto.randomUUID() }), name }
+  const updated = { ...(read(storage) ?? { id: newId() }), name }
   write(storage, updated)
   return updated
+}
+
+/** Not crypto.randomUUID(): browsers only offer it over HTTPS, and a phone on my Wi-Fi uses plain http. */
+function newId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 function read(storage: Storage): Identity | null {

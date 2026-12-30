@@ -23,7 +23,8 @@ import { useCardFlights } from './useCardFlights'
 import { useCardKeys } from './useCardKeys'
 import { useCardZoom } from './useCardZoom'
 import { useCloseRequest } from './useCloseRequest'
-import { ZoomPreview } from './ZoomPreview'
+import { useTouchZoom } from './useTouchZoom'
+import { TouchZoomPreview, ZoomPreview } from './ZoomPreview'
 
 type Selection = { zone: 'hand' | 'table'; id: CardId } | null
 type PileId = 'deck' | 'discard'
@@ -47,6 +48,7 @@ export function GameTable({ view, send, onLeave }: Props) {
   const gameRef = useRef<HTMLDivElement>(null)
   const leavesMyHand = useCardFlights(view, gameRef)
   const { zoom, onPointerOver, onPointerLeave } = useCardZoom()
+  const { touchZoom, closeTouchZoom } = useTouchZoom()
 
   // Which cards of my hand I turned face down. Only my screen needs to know: others
   // see just how many cards I hold, and the server learns the side when I play one.
@@ -164,7 +166,12 @@ export function GameTable({ view, send, onLeave }: Props) {
     ]
   }
 
-  const zoomPreview = <ZoomPreview zoom={zoom} />
+  const zoomPreview = (
+    <>
+      <ZoomPreview zoom={zoom} />
+      {touchZoom && <TouchZoomPreview kind={touchZoom} onClose={closeTouchZoom} />}
+    </>
+  )
 
   const seat = mySeat(view)
   const playAt = playPosition(seat, view.table)
