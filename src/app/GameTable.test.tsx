@@ -171,10 +171,8 @@ describe('GameTable', () => {
     expect(send).toHaveBeenCalledWith({ type: 'flip', cardId: 'c9' })
   })
 
-  it('shuffles and deals N cards to everyone', async () => {
+  it('deals N cards to everyone', async () => {
     const { send, user } = setup()
-    await user.click(screen.getByRole('button', { name: /barajar/i }))
-    expect(send).toHaveBeenCalledWith({ type: 'shuffle' })
     const input = screen.getByLabelText(/cartas por jugador/i)
     await user.clear(input)
     await user.type(input, '4')

@@ -1,0 +1,121 @@
+import { act, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { PlayerView } from '../shared/view'
+import { GameTable } from './GameTable'
+
+const view: PlayerView = {
+  me: 'ana',
+  version: 1,
+  players: [{ id: 'ana', name: 'Ana', connected: true, handCount: 1 }],
+  hand: [{ id: 'c1', kind: 'fuego' }],
+  deckCount: 2,
+  discard: [],
+  table: [{ id: 'c9', x: 0.5, y: 0.5, faceUp: true, rotation: 0, kind: 'bomba' }],
+}
+
+function setup() {
+  const send = vi.fn()
+  render(<GameTable view={view} send={send} onLeave={vi.fn()} />)
+  return { send, user: userEvent.setup() }
+}
+const actions = () => screen.queryByRole('toolbar')
+const card = (name: string) => screen.getByRole('button', { name })
+
+describe('closing the actions of a selected card', () => {
+  it.each(['Bomba', 'Fuego'])('✕ closes them and gives the focus back to the card (%s)', async (name) => {
+    const { send, user } = setup()
+    await user.click(card(name))
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(actions()).toBeNull()
+    expect(card(name)).toHaveFocus()
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('Escape closes them', async () => {
+    const { user } = setup()
+    await user.click(card('Bomba'))
+    await user.keyboard('{Escape}')
+    expect(actions()).toBeNull()
+  })
+
+  it.each([/mesa/i, /mi mano/i])('a click on the background closes them (%s)', async (region) => {
+    const { user } = setup()
+    await user.click(card('Bomba'))
+    await user.click(screen.getByRole('region', { name: region }))
+    expect(actions()).toBeNull()
+  })
+
+  it('a click on another card switches to it at once', async () => {
+    const { user } = setup()
+    await user.click(card('Bomba'))
+    await user.click(card('Fuego'))
+    expect(actions()).toHaveAccessibleName('Acciones: Fuego')
+  })
+
+  it('a click on the bar itself, between the buttons, does not close them', async () => {
+    const { user } = setup()
+    await user.click(card('Bomba'))
+    await user.click(actions()!)
+    expect(actions()).toBeInTheDocument()
+  })
+
+  it('opening the menu of a pile closes them', async () => {
+    const { user } = setup()
+    await user.click(card('Bomba'))
+    await user.pointer({ keys: '[MouseRight]', target: screen.getByRole('button', { name: /^mazo/i }) })
+    expect(actions()).toBeNull()
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+  })
+})
+
+// jsdom has no CloseWatcher, so the tests above use the Escape fallback. This stand-in
+// plays the part of the browser: `requestClose()` is what Android's back button does.
+describe('with CloseWatcher (back button on Android)', () => {
+  const open = new Set<FakeCloseWatcher>()
+  class FakeCloseWatcher {
+    onclose: (() => void) | null = null
+    constructor() {
+      open.add(this)
+    }
+    destroy() {
+      open.delete(this)
+    }
+    requestClose() {
+      open.delete(this)
+      this.onclose?.()
+    }
+  }
+  const goBack = () => act(() => [...open].at(-1)!.requestClose())
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    open.clear()
+  })
+
+  it('back closes the actions of a card', async () => {
+    vi.stubGlobal('CloseWatcher', FakeCloseWatcher)
+    const { user } = setup()
+    await user.click(card('Bomba'))
+    goBack()
+    expect(actions()).toBeNull()
+  })
+
+  it('back closes the menu of a pile', async () => {
+    vi.stubGlobal('CloseWatcher', FakeCloseWatcher)
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Opciones del mazo' }))
+    goBack()
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('leaves no watcher behind when closed another way, or back would do nothing', async () => {
+    vi.stubGlobal('CloseWatcher', FakeCloseWatcher)
+    const { user } = setup()
+    await user.click(card('Bomba'))
+    await user.click(card('Fuego'))
+    expect(open.size).toBe(1)
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(open.size).toBe(0)
+  })
+})

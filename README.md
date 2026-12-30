@@ -14,14 +14,14 @@ Built to be light: plain DOM + CSS (no game engine, no WebGL), so it runs fine o
 old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 40 card images take about 0.8 MB.
 
-**Address:** <https://myt.openworkshop.workers.dev> (not deployed yet)
+**Address:** <https://myt.openworkshop.workers.dev>
 
 ## What you can do (current features)
 
 - **Lobby**: you get a random name (saved in the browser). Create a game or join
   an open one; "Actualizar" (or coming back to the tab) refreshes the list, at most every 10 s.
-- **Deck**: click it to draw 1, or draw N with "Cartas a robar". Shuffle, deal N
-  to every connected player ("Cartas por jugador"), and reset (gather and reshuffle all cards).
+- **Deck**: click it to draw 1, or draw N with "Cartas a robar". Deal N
+  to every connected player ("Cartas por jugador"), shuffle ("Barajar", in its ⋯ menu), and reset (gather and reshuffle all cards).
 - **Hand** (private): flip a card (double click, **F** or "Voltear") to drag it onto the
   table face down, without anyone seeing it. Select a card to play it face up or face down, discard it, or
   put it on the top or bottom of the deck.
@@ -33,11 +33,13 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   **F** flips the card under the pointer (or the selected one), and **E** / **R** rotate it 15° to the
   left / right (hold to keep turning). On a phone, select the card and use ↺ / ↻; "Girar" goes to the next right angle. A card
   is straight again once it leaves the table.
+- **Closing a menu**: ✕, a click outside, Escape, or the back button on Android (which leaves the room
+  only if nothing is open).
 - **Discard pile** (public): click to browse it and take any card back.
 - **Animations**: a card drawn or taken flies from where it was to your hand, or to the
   player's name if someone else took it, so everybody sees where it came from.
-- **Pile menu**: right-click a pile (or use its ⋯ button). The deck: draw, look at the first cards or
-  search. The discard pile: search, or shuffle it into the deck.
+- **Pile menu**: right-click a pile (or use its ⋯ button). The deck: draw, look at the first cards,
+  search or shuffle. The discard pile: search, or shuffle it into the deck.
 - **When the deck runs out**: "Barajar y mandar al mazo" in the discard pile's menu shuffles the
   discarded cards and puts them below any cards left in the deck.
 - **Look at the first cards**: "Ver las primeras…" in the deck's menu shows you only the top N.

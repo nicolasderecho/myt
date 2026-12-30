@@ -273,6 +273,19 @@ the tab (`src/app/useRooms.ts`).
   Player counts are saved by `setPlayers()` when they change.
 - Pushing changes over a WebSocket would be instant, but it isn't worth the extra connection handling.
 
+### 24. Closing menus, and the back button
+On a phone the action bar can cover its own card, so tapping the card again wasn't a way out, and
+the back button left the room.
+- **`CloseWatcher` for Escape and Android's back button** (`src/app/useCloseRequest.ts`). It is the
+  browser API for this. The alternative, adding fake entries to the history, is easy to get wrong:
+  closing the menu another way leaves an entry behind, and "back" then seems to do nothing.
+- **Older browsers only get Escape.** iPhones have no back button, and swiping back may still leave the
+  room. ✕ and a click outside work everywhere.
+- **A click outside the action bar isn't swallowed** (unlike the pile menu's backdrop), so tapping
+  another card selects it at once.
+- Moving the bar away from the card was discarded: small or landscape screens have no room for it.
+- "Barajar" is in the deck's menu because the buttons took too much space on phones.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

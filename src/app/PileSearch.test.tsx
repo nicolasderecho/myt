@@ -40,7 +40,7 @@ describe('pile context menu', () => {
   it('right-clicking the deck opens a menu without drawing a card', async () => {
     const { send, rightClick } = setup()
     await rightClick(/^mazo/i)
-    expect(menuItems()).toEqual(['Robar', 'Ver las primeras…', 'Buscar'])
+    expect(menuItems()).toEqual(['Robar', 'Ver las primeras…', 'Buscar', 'Barajar'])
     expect(screen.getByRole('menuitem', { name: 'Robar' })).toHaveFocus()
     expect(send).not.toHaveBeenCalled()
   })
@@ -49,7 +49,7 @@ describe('pile context menu', () => {
     const { send, user } = setup()
     const more = screen.getByRole('button', { name: 'Opciones del mazo' })
     await user.click(more)
-    expect(menuItems()).toEqual(['Robar', 'Ver las primeras…', 'Buscar'])
+    expect(menuItems()).toEqual(['Robar', 'Ver las primeras…', 'Buscar', 'Barajar'])
     expect(send).not.toHaveBeenCalled()
     await user.keyboard('{Escape}')
     expect(more).toHaveFocus()
@@ -76,6 +76,14 @@ describe('pile context menu', () => {
     expect(menu()).toBeNull()
   })
 
+  it('shuffles the deck from its menu', async () => {
+    const { send, user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Opciones del mazo' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Barajar' }))
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'shuffle' })
+    expect(menu()).toBeNull()
+  })
+
   it('shuffles the discard pile into the deck, from its ⋯ button', async () => {
     const { send, user } = setup()
     await user.click(screen.getByRole('button', { name: 'Opciones del descarte' }))
@@ -97,8 +105,10 @@ describe('pile context menu', () => {
     await rightClick(/^mazo/i)
     await user.keyboard('{ArrowDown}{ArrowDown}')
     expect(item('Buscar')).toHaveFocus()
-    await user.keyboard('{ArrowDown}')
+    await user.keyboard('{ArrowDown}{ArrowDown}')
     expect(item('Robar')).toHaveFocus()
+    await user.keyboard('{ArrowUp}')
+    expect(item('Barajar')).toHaveFocus()
     await user.keyboard('{ArrowUp}')
     expect(item('Buscar')).toHaveFocus()
     await user.keyboard('{Enter}')

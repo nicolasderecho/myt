@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react'
+import { useCloseRequest } from './useCloseRequest'
 
 export interface MenuItem {
   label: string
@@ -16,6 +17,7 @@ interface Props {
 /** Context menu of a pile (deck or discard), opened with right click. */
 export function PileMenu({ x, y, items, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)
+  useCloseRequest(onClose)
 
   // Focus the first item, so the menu works from the keyboard.
   useEffect(() => ref.current?.querySelector('button')?.focus(), [])
@@ -27,7 +29,7 @@ export function PileMenu({ x, y, items, onClose }: Props) {
       const buttons = [...ref.current!.querySelectorAll('button')]
       const current = buttons.findIndex((b) => b === document.activeElement)
       buttons.at((current + step) % buttons.length)?.focus() // at(-1) wraps to the last
-    } else if (e.key === 'Escape' || e.key === 'Tab') {
+    } else if (e.key === 'Tab') {
       e.preventDefault()
       onClose()
     }

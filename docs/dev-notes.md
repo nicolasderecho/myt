@@ -51,6 +51,8 @@ Things learned the hard way. Read the relevant section when you hit the topic.
   Escape, backdrop and focus behavior need Playwright.
 - The deck is random in E2E. Call `takeFromDeck('Bomba')` before anything else draws:
   most kinds have few copies, and the one you want may already be gone.
+- Playwright can't press Android's back button. Escape takes the same path in Chromium
+  (`CloseWatcher`), and `closeMenus.test.tsx` uses a stand-in. Try the real button on a phone.
 - Animations are too short to catch with assertions. `e2e/flights.spec.ts` records them with
   a MutationObserver and moves `currentTime` to read where they start and end.
 - `Player.create(..., { lagMs })` simulates a slow connection. Locally the server
@@ -78,4 +80,3 @@ Do this after any visual change; it has caught real layout bugs.
   piles also have a ⋯ button. Not tried on a real iPhone.
 - The lobby list doesn't update by itself: "Actualizar" or coming back to the tab (architecture §23).
 - Rooms opened by direct URL (not via "Crear partida") don't appear in the lobby.
-- Not deployed yet: everything has only run locally.

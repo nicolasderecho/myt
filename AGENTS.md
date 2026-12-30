@@ -77,7 +77,6 @@ Cloudflare account. Local DO state persists in `.cloudflare/` (gitignored).
 To wipe all rooms, stop the dev server and run `npm run clear-rooms`.
 
 ## Roadmap / ideas (not done yet)
-- First deploy to Cloudflare (owner hasn't created the account yet; app is local-only).
 - Settings screen to change the player name (`saveName` in `src/app/identity.ts`
   and the `rename` action already exist).
 - Integration tests for `worker/` with `@cloudflare/vitest-plugin`.

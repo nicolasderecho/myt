@@ -21,6 +21,7 @@ import { Table } from './Table'
 import { useCardFlights } from './useCardFlights'
 import { useCardKeys } from './useCardKeys'
 import { useCardZoom } from './useCardZoom'
+import { useCloseRequest } from './useCloseRequest'
 import { ZoomPreview } from './ZoomPreview'
 
 type Selection = { zone: 'hand' | 'table'; id: CardId } | null
@@ -59,6 +60,20 @@ export function GameTable({ view, send, onLeave }: Props) {
   const toggle = (zone: NonNullable<Selection>['zone'], id: CardId) =>
     setSelected((s) => (s?.zone === zone && s.id === id ? null : { zone, id }))
 
+  /** From the action bar, which is about to disappear: the focus goes back to its card. */
+  function closeActions() {
+    if (sel) gameRef.current?.querySelector<HTMLElement>(`[data-card-id="${sel.id}"]`)?.focus()
+    setSelected(null)
+  }
+
+  /**
+   * A click anywhere but on a card or the action bar deselects. No backdrop as in PileMenu:
+   * it would swallow the click, and choosing another card would take two.
+   */
+  function deselectOutside(e: MouseEvent<HTMLElement>) {
+    if (!(e.target as Element).closest('[data-card-id], .action-bar')) setSelected(null)
+  }
+
   function act(action: ClientAction) {
     send(action)
     setSelected(null)
@@ -96,6 +111,7 @@ export function GameTable({ view, send, onLeave }: Props) {
 
   function openMenu(e: MouseEvent<HTMLElement>, pile: PileId) {
     e.preventDefault() // no browser menu
+    setSelected(null) // a right click isn't a "click" for deselectOutside
     setMenu({ pile, x: e.clientX, y: e.clientY, trigger: e.currentTarget })
   }
 
@@ -127,6 +143,7 @@ export function GameTable({ view, send, onLeave }: Props) {
       { label: 'Robar', onSelect: drawOne },
       { label: 'Ver las primeras…', onSelect: () => setChoosingPeek(true) },
       searchItem,
+      { label: 'Barajar', onSelect: () => send({ type: 'shuffle' }) },
     ]
   }
 
@@ -173,7 +190,13 @@ export function GameTable({ view, send, onLeave }: Props) {
       onDragStart={() => setSelected(null)} // the action bar would cover the table
       onDragEnd={onDragEnd}
     >
-      <div ref={gameRef} className="game" onPointerOver={onPointerOver} onPointerLeave={onPointerLeave}>
+      <div
+        ref={gameRef}
+        className="game"
+        onPointerOver={onPointerOver}
+        onPointerLeave={onPointerLeave}
+        onClick={deselectOutside}
+      >
         {choosingPeek && (
           <PeekCountDialog
             deckCount={view.deckCount}
@@ -274,6 +297,7 @@ export function GameTable({ view, send, onLeave }: Props) {
                   setSelected(null)
                 }}
               act={act}
+              onClose={closeActions}
               // Not act(): the card stays selected, to go on turning it.
               onRotate={(by) => rotateOnTable(sel.id, by)}
               rotation={'rotation' in selectedCard ? selectedCard.rotation : 0}
@@ -310,7 +334,6 @@ export function GameTable({ view, send, onLeave }: Props) {
             />
 
             <div className="deck-controls">
-              <button onClick={() => send({ type: 'shuffle' })}>Barajar</button>
               <CountAction
                 label="Cartas a robar"
                 action="Robar"
@@ -356,6 +379,7 @@ function ActionBar(props: {
   selection: NonNullable<Selection>
   label: string
   act: (a: ClientAction) => void
+  onClose: () => void
   playAt: { x: number; y: number }
   onFlipInHand: () => void
   onRotate: (by: number) => void
@@ -363,8 +387,12 @@ function ActionBar(props: {
 }) {
   const { selection, act, playAt, onRotate } = props
   const cardId = selection.id
+  useCloseRequest(props.onClose)
   return (
     <div className="action-bar" role="toolbar" aria-label={`Acciones: ${props.label}`}>
+      <button className="action-bar-close" aria-label="Cerrar" onClick={props.onClose}>
+        ✕
+      </button>
       <strong>{props.label}</strong>
       {selection.zone === 'hand' && (
         <>
