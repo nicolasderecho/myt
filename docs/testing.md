@@ -62,7 +62,7 @@ First time only: `npx playwright install chromium`.
 ### E2E specifics
 - **Page Object**: `e2e/support/player.ts` wraps one player (own browser
   context = own localStorage = own identity). Specs read like user stories:
-  `await ana.deal(); await expect(bob.hand).toHaveCount(3)`. If the UI changes,
+  `await ana.start(); await expect(bob.hand).toHaveCount(3)`. If the UI changes,
   fix the selector once, in the page object.
 - **Unique names per test** (`Ana 0x7k2`): tests run in parallel against one
   server and share the lobby.

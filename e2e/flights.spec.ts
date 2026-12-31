@@ -77,9 +77,9 @@ test('a drawn card flies from the deck to my hand, and to my name for others', a
   await expect(bob.page.locator('.card-flight')).toHaveCount(0)
 })
 
-test('dealing sends one card per player and round', async () => {
+test('starting a game sends one card per player and round', async () => {
   await recordFlights(bob)
-  await ana.deal()
+  await ana.start()
   await flightsOf(bob, 6)
 })
 

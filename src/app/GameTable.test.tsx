@@ -53,6 +53,12 @@ describe('GameTable', () => {
       return { confirm, onLeave }
     }
 
+    it('says that I also lose my barriers', async () => {
+      const [ana] = makeView().players
+      const { confirm } = await leaveWith(makeView({ players: [{ ...ana, barrierCount: 2 }] }), false)
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Tus 2 cartas y tus barreras quedarán boca abajo'))
+    })
+
     it.each([true, false])('asks first when I have cards, because I would lose them (answer: %s)', async (answer) => {
       const { confirm, onLeave } = await leaveWith(makeView(), answer)
       expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('2 cartas'))
@@ -168,25 +174,29 @@ describe('GameTable', () => {
     }
     const options = () => [...screen.getByRole('menu').children].map((item) => item.textContent)
 
-    it('deals the 3 cards everyone starts with', async () => {
-      const { send, user } = await openOptions()
-      expect(options()).toEqual(['Repartir 3 a cada uno', 'Mostrar jugadores', 'Ayuda', 'Reiniciar', 'Salir'])
-      await user.click(screen.getByRole('menuitem', { name: 'Repartir 3 a cada uno' }))
-      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'deal', count: 3 })
+    const [ana, bob] = makeView().players
+    const untouched = { hand: [], players: [ana, bob].map((p) => ({ ...p, handCount: 0 })) }
+
+    it('starts a game, without asking if there is none yet', async () => {
+      const confirm = vi.spyOn(window, 'confirm')
+      const { send, user } = await openOptions(makeView(untouched))
+      expect(options()).toEqual(['Iniciar partida', 'Mostrar jugadores', 'Ayuda', 'Reiniciar', 'Salir'])
+      await user.click(screen.getByRole('menuitem', { name: 'Iniciar partida' }))
+      expect(confirm).not.toHaveBeenCalled()
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'start' })
     })
 
-    it.each([
-      [6, ['Repartir 3 a cada uno', 'Mostrar jugadores', 'Ayuda', 'Reiniciar', 'Salir']],
-      [5, ['Mostrar jugadores', 'Ayuda', 'Reiniciar', 'Salir']],
-    ])('offers to deal only if there are enough cards (2 players, %i cards)', async (deckCount, expected) => {
-      await openOptions(makeView({ deckCount }))
-      expect(options()).toEqual(expected)
-    })
-
-    it('does not count players who are away, because they get no cards', async () => {
-      const [ana, bob] = makeView().players
-      await openOptions(makeView({ deckCount: 3, players: [ana, { ...bob, connected: false }] }))
-      expect(options()).toContain('Repartir 3 a cada uno')
+    it.each<[string, Partial<PlayerView>]>([
+      ['a hand', {}],
+      ['barriers', { players: [ana, { ...bob, handCount: 0, barrierCount: 2 }], hand: [] }],
+      ['a discarded card', { ...untouched, discard: [{ id: 'c7', kind: 'libros' }] }],
+      ['an orb', { ...untouched, players: [{ ...untouched.players[0], tokens: { orb: 1, gem: 0 } }] }],
+    ])('asks before starting another game, if there is %s', async (_, over) => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      const { send, user } = await openOptions(makeView(over))
+      await user.click(screen.getByRole('menuitem', { name: 'Iniciar partida' }))
+      expect(confirm).toHaveBeenCalledOnce()
+      expect(send).not.toHaveBeenCalled()
     })
 
     it.each([true, false])('asks before starting over (answer: %s)', async (answer) => {

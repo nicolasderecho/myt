@@ -19,6 +19,10 @@ import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
 import { ORBS_PER_GEM, hasTokens, tokensOf, type Token, type Tokens } from './tokens'
 
+/** What each player starts with (knowledge/reglas/armado.md). */
+const STARTING_HAND = 3
+const BARRIERS = 2
+
 export type PlayerId = string
 export type CardId = string
 
@@ -73,6 +77,13 @@ export interface GameState {
    * Optional: absent in rooms saved before it existed.
    */
   shows?: Record<PlayerId, { to: PlayerId; cardIds: CardId[] }>
+  /**
+   * Cards set aside when the game starts: 3 gems unlock one. Secret even for their owner.
+   * A player who wasn't there at the start has no entry, unlike one who unlocked them all.
+   */
+  barriers?: Record<PlayerId, CardId[]>
+  /** How many games were started in this room, so clients can tell that this is another one. */
+  gameNumber?: number
   /** Everyone with a seat, connected or not. */
   players: Player[]
   /** Incremented on every successful action; lets clients detect staleness. */
@@ -213,14 +224,18 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     }
 
     case 'deal': {
-      const seated = s.players.filter((p) => p.connected).map((p) => p.id)
-      if (s.deck.length < action.count * seated.length) return fail('Not enough cards to deal')
-      const deck = [...s.deck]
-      const hands = { ...s.hands }
-      for (let round = 0; round < action.count; round++) {
-        for (const id of seated) hands[id] = [...hands[id], deck.pop()!]
-      }
-      return { ok: true, state: { ...s, deck, hands } }
+      const dealt = deal(s, action.count)
+      return dealt ? { ok: true, state: dealt } : fail('Not enough cards to deal')
+    }
+
+    // All in one action: nobody can draw in between, and nobody sees a half-started game.
+    case 'start': {
+      const dealt = deal(gather(s, rng), STARTING_HAND)
+      const present = s.players.filter((p) => p.connected)
+      if (!dealt || dealt.deck.length < BARRIERS * present.length) return fail('No hay cartas para tantos jugadores')
+      const deck = [...dealt.deck]
+      const barriers = Object.fromEntries(present.map((p) => [p.id, deck.splice(-BARRIERS)]))
+      return { ok: true, state: { ...dealt, deck, barriers, gameNumber: (s.gameNumber ?? 0) + 1 } }
     }
 
     case 'play': {
@@ -326,22 +341,35 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       return { ok: true, state: { ...s, deck: [...shuffle(s.discard, rng), ...s.deck], discard: [] } }
     }
 
-    case 'reset': {
-      const hands = Object.fromEntries(Object.keys(s.hands).map((id) => [id, []]))
-      return {
-        ok: true,
-        state: {
-          ...s,
-          deck: shuffle(Object.keys(s.cards), rng),
-          discard: [],
-          table: [],
-          hands,
-          peeks: {},
-          players: s.players.map((p) => ({ ...p, tokens: undefined })),
-        },
-      }
-    }
+    case 'reset':
+      return { ok: true, state: gather(s, rng) }
   }
+}
+
+/** Every card back into a shuffled deck, and no orbs or gems. */
+function gather(s: GameState, rng: Rng): GameState {
+  return {
+    ...s,
+    deck: shuffle(Object.keys(s.cards), rng),
+    discard: [],
+    table: [],
+    hands: Object.fromEntries(Object.keys(s.hands).map((id) => [id, []])),
+    peeks: {},
+    barriers: {},
+    players: s.players.map((p) => ({ ...p, tokens: undefined })),
+  }
+}
+
+/** One card per round to each player who is here. Returns null if there aren't enough. */
+function deal(s: GameState, count: number): GameState | null {
+  const seated = s.players.filter((p) => p.connected).map((p) => p.id)
+  if (s.deck.length < count * seated.length) return null
+  const deck = [...s.deck]
+  const hands = { ...s.hands }
+  for (let round = 0; round < count; round++) {
+    for (const id of seated) hands[id] = [...hands[id], deck.pop()!]
+  }
+  return { ...s, deck, hands }
 }
 
 /** Returns null if there is no seat for them. */
@@ -352,7 +380,7 @@ function join(s: GameState, id: PlayerId, name: string): GameState | null {
   if (seat !== null) return sit(s, { id, name, seat, connected: true })
 
   // Full. Someone absent keeps their seat only while they have something to come back to.
-  const absent = s.players.find((p) => !p.connected && s.hands[p.id].length === 0 && !hasTokens(p))
+  const absent = s.players.find((p) => !p.connected && cardsOf(s, p.id).length === 0 && !hasTokens(p))
   if (!absent) return null
   return sit(standUp(s, absent.id), { id, name, seat: absent.seat, connected: true })
 }
@@ -367,17 +395,21 @@ export function assignSeats(s: GameState): GameState {
   return { ...s, players: s.players.map((p, i) => ({ ...p, seat: p.seat ?? i })) }
 }
 
+/** What stays on the table when they leave for good: their hand and their barriers. */
+const cardsOf = (s: GameState, id: PlayerId) => [...s.hands[id], ...(s.barriers?.[id] ?? [])]
+
 function standUp(s: GameState, id: PlayerId): GameState {
   const { [id]: _, ...hands } = s.hands
-  return { ...s, hands, players: s.players.filter((p) => p.id !== id) }
+  const { [id]: __, ...barriers } = s.barriers ?? {}
+  return { ...s, hands, barriers, players: s.players.filter((p) => p.id !== id) }
 }
 
-/** Leaving for good, unlike leave(). The hand stays on the table, face down: it is still secret. */
+/** Leaving for good, unlike leave(). Their cards stay on the table, face down: they are still secret. */
 function giveUpSeat(s: GameState, id: PlayerId): GameState {
   const state = putBack(s, id, s.peeks?.[id] ?? [], [])
   const { seat } = s.players.find((p) => p.id === id)!
   const table = [...state.table]
-  for (const cardId of s.hands[id]) {
+  for (const cardId of cardsOf(s, id)) {
     table.push({ id: cardId, ...playPosition(seat, table), faceUp: false, rotation: 0 })
   }
   return standUp({ ...state, table }, id)

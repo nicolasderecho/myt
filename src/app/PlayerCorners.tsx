@@ -1,4 +1,4 @@
-/** Each player's corner of the table: name, what they are looking at, and how many cards, orbs and gems they have. */
+/** Each player's corner of the table: name, what they are looking at, and how many cards, barriers, orbs and gems they have. */
 import type { MouseEvent } from 'react'
 import { AREA_SIZE, areaOnScreen } from '../shared/seats'
 import { TOKENS, hasTokens, tokensOf } from '../shared/tokens'
@@ -60,6 +60,7 @@ export function PlayerCorners({ players, me, seat, onOpenMenu }: Props) {
                 <img src="/tokens/hand.svg" alt="" draggable={false} />
                 {p.handCount}
               </span>
+              {p.barrierCount !== undefined && <Barriers count={p.barrierCount} owner={isMe ? null : p.name} />}
               {isMe ? (
                 <button
                   {...common}
@@ -80,5 +81,21 @@ export function PlayerCorners({ players, me, seat, onOpenMenu }: Props) {
         )
       })}
     </div>
+  )
+}
+
+/** Without barriers, the next 3 gems win: a beer says so better than a zero. `owner` is null for mine. */
+function Barriers({ count, owner }: { count: number; owner: string | null }) {
+  const name = owner === null ? 'Mis barreras' : `Barreras de ${owner}`
+  const isLast = count === 0
+  return (
+    <span
+      className="token-count"
+      role="img"
+      aria-label={`${name}: ${isLast ? 'ninguna, va por la cerveza' : count}`}
+    >
+      <img src={`/tokens/${isLast ? 'beer' : 'lock'}.svg`} alt="" draggable={false} />
+      {!isLast && count}
+    </span>
   )
 }

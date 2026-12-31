@@ -23,7 +23,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 - **Lobby**: Create a game or join
   an open one (up to 4 players); "Actualizar" (or coming back to the tab) refreshes the list, at most every 10 s.
 - **Deck**: click it to draw a card. Shuffle it with "Barajar", in its ⋯ menu.
-- **☰ menu**: "Repartir 3 a cada uno" deals the starting hand to every connected player, "Mostrar jugadores"
+- **☰ menu**: "Iniciar partida" gathers and shuffles all cards, deals 3 to every connected player and sets 2 more
+  aside as their barriers (the padlock in their corner; it can't be unlocked yet), "Mostrar jugadores"
   shows or hides the top bar with the players (hidden at first on phones; the browser remembers your choice), "Ayuda" lists
   the keyboard shortcuts and touch gestures, "Reiniciar" gathers and reshuffles all cards, and "Salir" leaves the game.
 - **Hand** (private): flip a card (double click, **F** or "Voltear") to drag it onto the
@@ -33,7 +34,7 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   or your hand (on the side it shows) onto the table; drag within your hand to reorder it. On touch,
   press a hand card briefly before dragging (a swipe scrolls the hand).
 - **Areas**: each player has a color and a corner of the table, where "Jugar" puts their
-  cards. It says their name, how many cards, orbs and gems they have, and if they are looking at hidden cards. Yours is always at the bottom of your screen. They are only a guide: any card can be dragged anywhere.
+  cards. It says their name, how many cards, barriers, orbs and gems they have, and if they are looking at hidden cards. Yours is always at the bottom of your screen. They are only a guide: any card can be dragged anywhere.
 - **Table** (shared): drag cards, double-click to flip, select to flip, rotate,
   take into your hand, discard, or return to the deck. Keyboard: Tab to a card, Enter to select.
   **F** flips the card under the pointer (or the selected one), and **E** / **R** rotate it 15° to the

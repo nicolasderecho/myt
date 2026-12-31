@@ -43,6 +43,8 @@ export interface PlayerSummary {
   searchingDeck?: boolean
   /** How many cards of the deck they are looking at. Public too, but not which ones. */
   peekCount?: number
+  /** Barriers they still have to unlock. Absent if they weren't there when the game started. */
+  barrierCount?: number
   /** They are showing cards of their hand to someone. Public too, but not which ones. */
   showing?: { to: PlayerId; count: number }
 }
@@ -50,6 +52,8 @@ export interface PlayerSummary {
 export interface PlayerView {
   me: PlayerId
   version: number
+  /** Changes when a new game starts. Absent before the first one. */
+  gameNumber?: number
   players: PlayerSummary[]
   hand: VisibleCard[]
   deckCount: number
@@ -74,10 +78,12 @@ export function viewFor(s: GameState, me: PlayerId): PlayerView {
   return {
     me,
     version: s.version,
+    ...(s.gameNumber && { gameNumber: s.gameNumber }),
     players: s.players.map((p) => ({
       ...p,
       handCount: s.hands[p.id]?.length ?? 0,
       ...(s.peeks?.[p.id] && { peekCount: s.peeks[p.id].length }),
+      ...(s.barriers?.[p.id] && { barrierCount: s.barriers[p.id].length }),
       ...(s.shows?.[p.id] && { showing: { to: s.shows[p.id].to, count: s.shows[p.id].cardIds.length } }),
     })),
     hand: (s.hands[me] ?? []).map(reveal),

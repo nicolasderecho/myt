@@ -80,3 +80,15 @@ test('"Salir" is also in the menu', async () => {
   await expect(bob.page.getByRole('button', { name: 'Crear partida' })).toBeVisible()
   await expect(ana.area(bob)).toHaveCount(0)
 })
+
+test('the counts fit in the corners of the narrowest phones', async ({ isMobile }) => {
+  test.skip(!isMobile, 'there is room elsewhere')
+  await bob.page.setViewportSize({ width: 320, height: 568 })
+  await ana.start()
+  for (const player of [ana, bob]) {
+    await expect(bob.barriersOf(player)).toBeVisible()
+    const area = (await bob.area(player).boundingBox())!
+    const last = (await bob.tokensOf(player).boundingBox())!
+    expect(last.x + last.width).toBeLessThanOrEqual(area.x + area.width)
+  }
+})

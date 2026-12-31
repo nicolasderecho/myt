@@ -18,12 +18,13 @@ test.afterEach(async () => {
 })
 
 test.describe('Dealing and drawing', () => {
-  test('dealing 3 gives each player 3 cards, visible to everyone as counts', async () => {
-    await ana.deal()
+  test('starting a game gives each player 3 cards and 2 barriers, visible to everyone as counts', async () => {
+    await ana.start()
     await expect(ana.hand).toHaveCount(3)
     await expect(bob.hand).toHaveCount(3)
     await expect(bob.seat(ana)).toContainText('3 cartas')
-    await expect(ana.deck).toHaveAccessibleName('Mazo (34)')
+    await expect(ana.deck).toHaveAccessibleName('Mazo (30)')
+    for (const player of [ana, bob]) await expect(bob.barriersOf(player)).toHaveText('2')
   })
 
   for (const count of [1, 2]) {

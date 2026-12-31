@@ -41,9 +41,6 @@ type PileId = 'deck' | 'discard'
 type MenuId = PileId | 'tokens' | 'card' | 'game'
 type Menu = { of: MenuId; x: number; y: number; trigger: HTMLElement } | null
 
-/** What each player starts with (knowledge/reglas/armado.md). */
-const STARTING_HAND = 3
-
 interface Props {
   view: PlayerView
   send: (action: ClientAction) => void
@@ -106,7 +103,9 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   function leave() {
     const n = view.hand.length
     const losses = []
-    if (n > 0) losses.push(`${n === 1 ? 'tu carta quedará' : `tus ${n} cartas quedarán`} boca abajo en la mesa`)
+    const cards = n === 1 ? 'tu carta' : `tus ${n} cartas`
+    if (me?.barrierCount) losses.push(`${n > 0 ? `${cards} y ` : ''}tus barreras quedarán boca abajo en la mesa`)
+    else if (n > 0) losses.push(`${cards} ${n === 1 ? 'quedará' : 'quedarán'} boca abajo en la mesa`)
     if (hasTokens(me)) losses.push('perderás tus orbes y gemas')
     const text = losses.join(', ')
     const sentence = text.charAt(0).toUpperCase() + text.slice(1)
@@ -114,10 +113,11 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   }
 
   function removePlayer(p: PlayerSummary) {
+    const count = p.handCount + (p.barrierCount ?? 0)
     const cards =
-      p.handCount === 0
+      count === 0
         ? 'Se'
-        : `${p.handCount === 1 ? 'Su carta quedará' : `Sus ${p.handCount} cartas quedarán`} boca abajo en la mesa y se`
+        : `${count === 1 ? 'Su carta quedará' : `Sus ${count} cartas quedarán`} boca abajo en la mesa y se`
     const tokens = hasTokens(p) ? ' También perderá sus orbes y gemas.' : ''
     if (confirm(`¿Sacar a ${p.name}? ${cards} liberará su lugar.${tokens}`)) send({ type: 'removePlayer', playerId: p.id })
   }
@@ -217,24 +217,26 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
 
   /** For the whole game, not for one pile or card. */
   function gameItems(): MenuItem[] {
-    const items: MenuItem[] = []
-    // Cards go only to who is here. The server refuses to deal if there aren't enough for everyone.
-    const cardsNeeded = STARTING_HAND * view.players.filter((p) => p.connected).length
-    if (view.deckCount >= cardsNeeded) {
-      items.push({
-        label: `Repartir ${STARTING_HAND} a cada uno`,
-        onSelect: () => send({ type: 'deal', count: STARTING_HAND }),
-      })
-    }
-    items.push({ label: 'Mostrar jugadores', checked: playersShown, onSelect: togglePlayers })
-    items.push({ label: 'Ayuda', onSelect: () => setHelping(true) })
-    items.push({
-      label: 'Reiniciar',
-      danger: true,
-      onSelect: () => confirm('¿Juntar todas las cartas y barajar?') && send({ type: 'reset' }),
-    })
-    items.push({ label: 'Salir', onSelect: leave })
-    return items
+    const inProgress =
+      view.table.length > 0 ||
+      view.discard.length > 0 ||
+      view.players.some((p) => p.handCount > 0 || p.barrierCount !== undefined || p.peekCount || hasTokens(p))
+    return [
+      {
+        label: 'Iniciar partida',
+        onSelect: () =>
+          (!inProgress || confirm('¿Empezar otra partida? Se juntan y se barajan todas las cartas.')) &&
+          send({ type: 'start' }),
+      },
+      { label: 'Mostrar jugadores', checked: playersShown, onSelect: togglePlayers },
+      { label: 'Ayuda', onSelect: () => setHelping(true) },
+      {
+        label: 'Reiniciar',
+        danger: true,
+        onSelect: () => confirm('¿Juntar todas las cartas y barajar?') && send({ type: 'reset' }),
+      },
+      { label: 'Salir', onSelect: leave },
+    ]
   }
 
   function menuItems(pile: MenuId): MenuItem[] {

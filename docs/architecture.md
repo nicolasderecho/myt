@@ -257,7 +257,7 @@ E / R, or ↺ / ↻ in the action bar, send `rotate {cardId, by}`.
 ### 22. Players who vanish when the server stops
 `connected` is saved with the game, and only the socket's close event turns it off. If the server
 stops first (Ctrl+C in dev, a crash), that event never comes: the room stayed in the lobby
-forever and "Repartir" dealt cards to someone who wasn't there.
+forever and dealing gave cards to someone who wasn't there.
 - **The open sockets are the truth.** `GameRoom` compares them with the saved players and
   `dropMissing()` makes the others leave. Sockets survive hibernation, so sleeping rooms are safe.
 - **It runs when the room starts**, so whoever enters sees the right players, **and every 5
@@ -308,8 +308,8 @@ the back button left the room.
   or someone could look at the deck unnoticed. Flights to a player go to their corner if there is no row. Renaming
   and removing someone need the row, but they are rare. The choice is of this browser (`localStorage`), not of the room.
 - **The corners are a layer over the cards**, names included, so no card can cover the notice.
-- **There is no "draw N"**: the rules draw one card per action, and a click on the deck does that. Dealing has no
-  number either: everyone starts with 3. The server still accepts any number in `draw` and `deal`, so bringing
+- **There is no "draw N"**: the rules draw one card per action, and a click on the deck does that. Dealing is
+  part of starting a game (§38). The server still accepts any number in `draw` and `deal`, so bringing
   the inputs back would only be a change of the UI.
 
 ### 25. Four seats
@@ -474,6 +474,23 @@ orb per turn. Both need the same: a number on the card. So there is one `TableCa
   and the orbs of Cofre are done by hand.
 - **Separate from the red gems** (§35), because a card can have both. The rest is the same: public, lost when the card
   leaves the table, not sent while it is face down, and predicted.
+
+### 38. Starting a game, and the barriers
+`start` gathers and shuffles everything, deals 3 cards to each connected player and sets 2 aside as their barriers.
+- **One action, not several messages**: nobody can draw in between, and nobody sees a half-started game. It works in the
+  middle of another game too, so "play again" is one click; the client asks first if there is something to lose.
+- **Shuffled once.** Fisher–Yates (`rng.ts`) gives every order the same chance, so a second pass adds nothing. Shuffling
+  several times is for hands, which leave cards that were together near each other.
+- **`GameState.barriers`, not in `Player`**, which is public: the ids are secret even for their owner, who placed them
+  without looking. Everybody gets only `barrierCount`.
+- **No entry is not the same as an empty one.** Whoever sat down after the start has no barriers and shows nothing. With
+  none left, the padlock becomes a beer, because the next 3 gems win.
+- **They leave with their owner**: face down on the table with the hand, or 2 cards would vanish from the game. For the same
+  reason, they keep the seat of someone absent (§25).
+- **`gameNumber` tells the client that it is another game**, or the flights (§17) would guess that the new cards came from
+  the table or from another hand.
+- **`deal` and `draw` with any number remain in the protocol**, without a button. The tests use them.
+- **To do**: unlocking a barrier.
 
 ## Testing strategy
 

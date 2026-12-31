@@ -1,5 +1,5 @@
 /**
- * Page Object for one player. Specs talk in user terms ("ana.deal()") and
+ * Page Object for one player. Specs talk in user terms ("ana.start()") and
  * this class owns the selectors, so a UI change is fixed in one place.
  *
  * Each Player gets its own BrowserContext = its own localStorage = its own
@@ -131,9 +131,9 @@ export class Player {
     await this.page.getByRole('menuitem', { name: action }).click()
   }
 
-  /** 3 cards to each player. */
-  async deal() {
-    await this.gameAction('Repartir 3 a cada uno')
+  /** 3 cards to each player, and 2 barriers. */
+  async start() {
+    await this.gameAction('Iniciar partida')
   }
 
   async draw(count: number) {
@@ -233,6 +233,11 @@ export class Player {
   /** What a player's corner says about their cards, which others see instead of the row of players. */
   handSizeOf(player: Player) {
     const name = player === this ? 'Mis cartas en la mano' : `Cartas en la mano de ${player.name}`
+    return this.page.getByRole('img', { name: new RegExp(`^${name}: `) })
+  }
+
+  barriersOf(player: Player) {
+    const name = player === this ? 'Mis barreras' : `Barreras de ${player.name}`
     return this.page.getByRole('img', { name: new RegExp(`^${name}: `) })
   }
 

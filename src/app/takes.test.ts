@@ -43,6 +43,15 @@ describe('cardsTaken', () => {
     expect(takes.map((t) => t.by)).toEqual(['ana', 'bob', 'ana', 'bob'])
   })
 
+  it('a new game deals from the deck, whatever was in the hands and on the table', () => {
+    act('ana', { type: 'draw', count: 5 })
+    act('ana', { type: 'play', cardId: s.hands.ana[0], ...at, faceUp: true })
+    const takes = takesSeenBy('ana', 'bob', { type: 'start' })
+    expect(takes.map((t) => t.by)).toEqual(['ana', 'bob', 'ana', 'bob', 'ana', 'bob'])
+    expect(takes.every((t) => t.from === 'deck')).toBe(true)
+    expect(takes.flatMap((t) => t.cardId ?? [])).toEqual(s.hands.ana)
+  })
+
   it.each([
     ['who takes it', 'ana', true],
     ['the others', 'bob', false],

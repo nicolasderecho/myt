@@ -37,6 +37,14 @@ test('"Salir" asks, leaves my cards face down on the table and frees my seat', a
   await expect(bob.hand).toHaveCount(0)
 })
 
+test('my barriers stay on the table with my hand', async () => {
+  await ana.start()
+  await expect(bob.hand).toHaveCount(3)
+  bob.page.once('dialog', (dialog) => dialog.accept())
+  await leave(bob)
+  await expect(ana.tableCard('Carta boca abajo')).toHaveCount(5)
+})
+
 test('changing my mind keeps me in the room', async () => {
   await bob.draw(1)
   await expect(bob.hand).toHaveCount(1)

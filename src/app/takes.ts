@@ -27,6 +27,8 @@ export function cardsTaken(before: PlayerView, after: PlayerView): Take[] {
   // One action = one version. With a gap (I was reconnecting) we can't tell what
   // happened, and with the same version it's only my own guess that changed.
   if (after.version !== before.version + 1) return []
+  // Starting a game first gathers all the cards, so what everybody has now comes from the deck.
+  if (after.gameNumber !== before.gameNumber) before = withoutCards(before)
 
   const source = sourceOf(before, after)
   const myNewCards = after.hand.filter((c) => !before.hand.some((b) => b.id === c.id))
@@ -46,6 +48,10 @@ export function cardsTaken(before: PlayerView, after: PlayerView): Take[] {
     }
   }
   return takes
+}
+
+function withoutCards(view: PlayerView): PlayerView {
+  return { ...view, hand: [], table: [], discard: [], players: view.players.map((p) => ({ ...p, handCount: 0 })) }
 }
 
 /** An action takes cards from one place only: the one that is missing a card. */

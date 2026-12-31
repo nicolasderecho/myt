@@ -77,6 +77,7 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('changeCounter'), cardId, by: z.union([z.literal(1), z.literal(-1)]) }),
   z.object({ type: z.literal('recycleDiscard') }),
   z.object({ type: z.literal('reset') }),
+  z.object({ type: z.literal('start') }),
 ])
 
 /** Actions a player may request. (join/leave are server-only; see game.ts.) */

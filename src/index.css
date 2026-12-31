@@ -199,9 +199,10 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
 .corner-name .seat-dot { width: 1.2em; height: 1.2em; border: 1px solid rgb(0 0 0 / 0.4); }
 .area-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .corner-activity { color: var(--accent); }
-.corner-counts { display: flex; align-items: center; flex-shrink: 0; padding-left: 10px; border-radius: 999px; background: rgb(18 19 28 / 0.75); font-weight: 600; line-height: 1; }
+.corner-counts { display: flex; align-items: center; column-gap: 8px; flex-shrink: 0; padding-left: 10px; border-radius: 999px; background: rgb(18 19 28 / 0.75); font-weight: 600; line-height: 1; }
 .token-counts { display: flex; gap: 8px; padding: 4px 10px; border: 1px solid transparent; border-radius: 999px; color: var(--text); font-weight: 600; line-height: 1; }
-button.token-counts { pointer-events: auto; min-height: 36px; margin-left: 8px; border-color: #5a5f78; background: none; touch-action: manipulation; }
+div.token-counts { padding-left: 0; }
+button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5f78; background: none; touch-action: manipulation; }
 button.token-counts:disabled { opacity: 1; }
 .token-count { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .token-count img { width: 20px; height: 20px; }
@@ -419,7 +420,10 @@ kbd { padding: 1px 6px; border: 1px solid #5a5f78; border-radius: 4px; backgroun
   .corner { flex-direction: column; justify-content: flex-start; align-items: flex-start; }
   .corner.bottom { flex-direction: column-reverse; align-items: flex-start; }
   .corner-label { display: block; max-width: 100%; }
-  .corner-counts { padding-left: 8px; }
-  .token-counts { gap: 6px; padding-inline: 6px; }
-  button.token-counts { margin-left: 6px; }
+  .corner-counts { column-gap: 5px; padding-left: 7px; font-size: 15px; } /* at 14.4px (0.9em) the numbers sit too high */
+  .token-counts { gap: 6px; padding-inline: 5px; }
+  .corner-counts, .token-counts { line-height: 1.4; }
+  /* Four counts have to fit in half of the narrowest screen. */
+  .token-count { gap: 3px; }
+  .token-count img { width: clamp(14px, 4.4vw, 20px); height: auto; aspect-ratio: 1; }
 }

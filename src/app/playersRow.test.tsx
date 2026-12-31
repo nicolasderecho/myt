@@ -83,6 +83,21 @@ describe('the corners say the same as the row', () => {
     expect(screen.getByRole('img', { name: 'Cartas en la mano de Bob: 5' })).toHaveTextContent('5')
   })
 
+  it('how many barriers they have left, and who only needs the beer', () => {
+    setup({ players: [{ ...ana, barrierCount: 2 }, { ...bob, barrierCount: 0 }] })
+    const mine = screen.getByRole('img', { name: 'Mis barreras: 2' })
+    expect(mine).toHaveTextContent('2')
+    expect(mine.querySelector('img')).toHaveAttribute('src', '/tokens/lock.svg')
+    const theirs = screen.getByRole('img', { name: 'Barreras de Bob: ninguna, va por la cerveza' })
+    expect(theirs).toHaveTextContent('')
+    expect(theirs.querySelector('img')).toHaveAttribute('src', '/tokens/beer.svg')
+  })
+
+  it('no barriers before the game starts', () => {
+    setup()
+    expect(screen.queryByRole('img', { name: /barreras/i })).toBeNull()
+  })
+
   it.each<[string, PlayerView['players']]>([
     ['(buscando en el mazo)', [ana, { ...bob, searchingDeck: true }]],
     ['(mirando 3 cartas del mazo)', [ana, { ...bob, peekCount: 3 }]],
