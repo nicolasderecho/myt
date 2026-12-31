@@ -37,6 +37,8 @@ export function Pile({ name, count, top, next, source, onMore, ...button }: Prop
           )}
         </div>
         <span className="pile-label">{label}</span>
+        {/* On phones, instead of the other one (index.css): "Descarte (1)" is wider than a card. */}
+        <span className="pile-label short">{count || name}</span>
       </button>
       {/* Beside the pile, not in it: a button can't contain another one. */}
       {onMore && (

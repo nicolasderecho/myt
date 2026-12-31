@@ -49,3 +49,32 @@ test('shuffling is in the menu of the deck', async () => {
   await expect(ana.page.getByRole('menu')).toHaveCount(0)
   await expect(ana.deck).toHaveAccessibleName('Mazo (39)')
 })
+
+test('on phones, returning a card to the deck is behind ⋯; elsewhere, in the bar', async ({ isMobile }) => {
+  await ana.tableCards.click()
+  const more = toolbar().getByRole('button', { name: 'Más acciones' })
+  const direct = toolbar().getByRole('button', { name: 'Arriba del mazo' })
+  if (!isMobile) {
+    await expect(more).toBeHidden()
+    await direct.click()
+  } else {
+    await expect(direct).toBeHidden()
+    await more.click()
+    await ana.page.touchscreen.tap(5, 5)
+    await expect(ana.page.getByRole('menu')).toHaveCount(0)
+    await expect(toolbar()).toBeVisible()
+    await more.click()
+    await ana.page.getByRole('menuitem', { name: 'Arriba del mazo' }).click()
+  }
+  await expect(toolbar()).toHaveCount(0)
+  await expect(ana.deck).toHaveAccessibleName('Mazo (40)')
+})
+
+test('on phones the piles show just their number, on one line, or their name if empty', async ({ isMobile }) => {
+  test.skip(!isMobile, 'there is room for both elsewhere')
+  await expect(ana.deck).toHaveText('39', { useInnerText: true })
+  await expect(ana.discardPile).toHaveText('Descarte', { useInnerText: true })
+  await ana.tableAction(ana.tableCards, 'Descartar')
+  await expect(ana.discardPile).toHaveText('1', { useInnerText: true })
+  await expect(ana.discardPile).toHaveAccessibleName('Descarte (1)')
+})

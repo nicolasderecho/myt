@@ -290,6 +290,10 @@ the back button left the room.
 - **A click outside the action bar isn't swallowed** (unlike the pile menu's backdrop), so tapping
   another card selects it at once.
 - Moving the bar away from the card was discarded: small or landscape screens have no room for it.
+- **On phones, returning a card to the deck is behind ⋯** in the bar, which would otherwise cover most of the
+  table. It opens the same menu as the piles; a click outside goes back to the bar. Both versions are always in the
+  page, and a media query shows one: no JavaScript has to know the size of the screen. The labels
+  of the piles do the same (`Pile.tsx`).
 - "Barajar" is in the deck's menu because the buttons took too much space on phones.
 
 ### 25. Four seats

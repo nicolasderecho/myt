@@ -180,6 +180,7 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
 .pile-cards { position: relative; width: 100%; }
 .pile-top { position: absolute; inset: 0; }
 .pile-label { font-size: 0.75em; color: var(--muted); }
+.pile-label.short { display: none; } /* only on phones, see below */
 .pile-empty { width: 100%; aspect-ratio: var(--card-ratio); border: 2px dashed #3a3e52; border-radius: 6px; }
 .deck-controls { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: 0.85em; }
 .count-action { display: flex; flex-direction: column; gap: 2px; }
@@ -260,6 +261,7 @@ button.token-counts:disabled { opacity: 1; }
 /* Not flex: the buttons wrap around the floating ✕, so only the first line makes room for it. */
 .action-bar > * { display: inline-block; margin: 3px; vertical-align: middle; }
 .action-bar strong { margin-right: 11px; color: var(--accent); }
+.action-bar .bar-more { display: none; } /* only on phones, see below */
 .action-bar-close { float: right; width: 40px; height: 40px; padding: 0; }
 
 /* ---------- Pile menu and search dialog ---------- */
@@ -392,6 +394,10 @@ button.token-counts:disabled { opacity: 1; }
   .piles { flex-direction: row; width: 100%; justify-content: space-between; align-items: flex-start; }
   .deck-controls { flex-direction: row; flex-wrap: wrap; width: auto; flex: 1; }
   .hint { display: none; } /* no Alt key on phones */
+  .pile-label { display: none; }
+  .pile-label.short { display: inline; }
+  .action-bar .to-deck { display: none; }
+  .action-bar .bar-more { display: inline-block; min-width: 44px; }
   .token-supply { flex-direction: column; }
   /* An area is too narrow for the name and the counts side by side: they go on the next line. */
   .token-corner { justify-content: flex-start; padding: 6px 8px; }

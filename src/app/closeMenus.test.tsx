@@ -119,3 +119,34 @@ describe('with CloseWatcher (back button on Android)', () => {
     expect(open.size).toBe(0)
   })
 })
+
+// jsdom doesn't load index.css, which shows ⋯ only on phones: here it is always there.
+describe('the ⋯ menu of the action bar (phones)', () => {
+  const openMore = async (name: string) => {
+    const { send, user } = setup()
+    await user.click(card(name))
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }))
+    return { send, user }
+  }
+
+  it.each([
+    ['Bomba', 'c9', 'Arriba del mazo', 'top'],
+    ['Fuego', 'c1', 'Abajo del mazo', 'bottom'],
+  ])('returns the card to the deck, and everything closes (%s)', async (name, cardId, item, position) => {
+    const { send, user } = await openMore(name)
+    await user.click(screen.getByRole('menuitem', { name: item }))
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'returnToDeck', cardId, position })
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(actions()).toBeNull()
+  })
+
+  it.each(['click outside', 'Escape'])('%s goes back to the bar, with the card still selected', async (how) => {
+    const { send, user } = await openMore('Bomba')
+    if (how === 'Escape') await user.keyboard('{Escape}')
+    else await user.click(document.querySelector('.pile-menu-backdrop')!)
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(actions()).toHaveAccessibleName('Acciones: Bomba')
+    expect(screen.getByRole('button', { name: 'Más acciones' })).toHaveFocus()
+    expect(send).not.toHaveBeenCalled()
+  })
+})

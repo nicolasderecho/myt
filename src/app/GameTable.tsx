@@ -34,7 +34,7 @@ import { TouchZoomPreview, ZoomPreview } from './ZoomPreview'
 
 type Selection = { zone: 'hand' | 'table'; id: CardId } | null
 type PileId = 'deck' | 'discard'
-type MenuId = PileId | 'tokens'
+type MenuId = PileId | 'tokens' | 'card'
 type Menu = { of: MenuId; x: number; y: number; trigger: HTMLElement } | null
 
 interface Props {
@@ -73,6 +73,9 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const selectedCard = findSelected(view, selected)
   const sel = selectedCard ? selected : null
 
+  // The menu of a card goes with it, if someone else takes the card away.
+  if (menu?.of === 'card' && !sel) setMenu(null)
+
   const toggle = (zone: NonNullable<Selection>['zone'], id: CardId) =>
     setSelected((s) => (s?.zone === zone && s.id === id ? null : { zone, id }))
 
@@ -84,10 +87,11 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
 
   /**
    * A click anywhere but on a card or the action bar deselects. No backdrop as in PileMenu:
-   * it would swallow the click, and choosing another card would take two.
+   * it would swallow the click, and choosing another card would take two. The bar's own menu does
+   * have one: a click there only goes back to the bar.
    */
   function deselectOutside(e: MouseEvent<HTMLElement>) {
-    if (!(e.target as Element).closest('[data-card-id], .action-bar')) setSelected(null)
+    if (!(e.target as Element).closest('[data-card-id], .action-bar, .pile-menu, .pile-menu-backdrop')) setSelected(null)
   }
 
   function leave() {
@@ -182,7 +186,16 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
     return items
   }
 
+  function cardItems(): MenuItem[] {
+    if (!sel) return []
+    return TO_DECK.map(({ label, position }) => ({
+      label,
+      onSelect: () => act({ type: 'returnToDeck', cardId: sel.id, position }),
+    }))
+  }
+
   function menuItems(pile: MenuId): MenuItem[] {
+    if (pile === 'card') return cardItems()
     if (pile === 'tokens') return tokenItems()
     const searchItem = { label: 'Buscar', onSelect: () => search(pile) }
     if (pile === 'discard') {
@@ -414,6 +427,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
                 }}
               act={act}
               onClose={closeActions}
+              menuOpen={menu?.of === 'card'}
+              onMore={(e) => openMenuBelow(e, 'card')}
               // Not act(): the card stays selected, to go on turning it.
               onRotate={(by) => rotateOnTable(sel.id, by)}
               rotation={'rotation' in selectedCard ? selectedCard.rotation : 0}
@@ -516,11 +531,20 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   )
 }
 
+/** In the bar, or in its ⋯ menu on phones. */
+const TO_DECK = [
+  { label: 'Arriba del mazo', position: 'top' },
+  { label: 'Abajo del mazo', position: 'bottom' },
+] as const
+
 function ActionBar(props: {
   selection: NonNullable<Selection>
   label: string
   act: (a: ClientAction) => void
   onClose: () => void
+  /** The ⋯ menu is open, over the bar. */
+  menuOpen: boolean
+  onMore: (e: MouseEvent<HTMLElement>) => void
   playAt: { x: number; y: number }
   onFlipInHand: () => void
   onRotate: (by: number) => void
@@ -531,7 +555,8 @@ function ActionBar(props: {
 }) {
   const { selection, act, playAt, onRotate } = props
   const cardId = selection.id
-  useCloseRequest(props.onClose)
+  // Without CloseWatcher, one Escape reaches both. The menu goes first.
+  useCloseRequest(() => !props.menuOpen && props.onClose())
   return (
     <div className="action-bar" role="toolbar" aria-label={`Acciones: ${props.label}`}>
       <button className="action-bar-close" aria-label="Cerrar" onClick={props.onClose}>
@@ -567,11 +592,14 @@ function ActionBar(props: {
           <button onClick={() => act({ type: 'discard', cardId })}>Descartar</button>
         </>
       )}
-      <button onClick={() => act({ type: 'returnToDeck', cardId, position: 'top' })}>
-        Arriba del mazo
-      </button>
-      <button onClick={() => act({ type: 'returnToDeck', cardId, position: 'bottom' })}>
-        Abajo del mazo
+      {/* index.css shows either these two or ⋯, depending on the width of the screen. */}
+      {TO_DECK.map(({ label, position }) => (
+        <button key={position} className="to-deck" onClick={() => act({ type: 'returnToDeck', cardId, position })}>
+          {label}
+        </button>
+      ))}
+      <button className="bar-more" aria-label="Más acciones" aria-haspopup="menu" onClick={props.onMore}>
+        ⋯
       </button>
     </div>
   )
