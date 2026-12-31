@@ -23,11 +23,16 @@ function setup(over: Partial<PlayerView> = {}) {
     <GameTable view={{ ...view, ...over }} send={vi.fn()} onLeave={onLeave} onRename={vi.fn()} />,
   )
   const user = userEvent.setup()
-  const openOptions = () => user.click(screen.getByRole('button', { name: 'Opciones' }))
-  return { onLeave, user, openOptions, unmount }
+  const openMenu = () => user.click(screen.getByRole('button', { name: 'Menú' }))
+  const openOptions = async () => {
+    await openMenu()
+    await user.click(screen.getByRole('menuitem', { name: 'Opciones' }))
+  }
+  return { onLeave, user, openMenu, openOptions, unmount }
 }
-const row = () => screen.queryByRole('banner')
-const option = () => screen.getByRole('menuitemcheckbox', { name: 'Mostrar jugadores' })
+// jsdom's roles also count the <header> of a dialog.
+const row = () => screen.queryAllByRole('banner').find((el) => !el.closest('dialog')) ?? null
+const option = () => screen.getByRole('checkbox', { name: 'Mostrar jugadores' })
 const phone = (matches: boolean) => vi.stubGlobal('matchMedia', () => ({ matches }))
 
 beforeEach(() => localStorage.clear())
@@ -45,7 +50,7 @@ describe('the row of players', () => {
     const { openOptions } = setup()
     expect(row() === null).toBe(isPhone)
     await openOptions()
-    expect(option()).toHaveAttribute('aria-checked', String(!isPhone))
+    expect((option() as HTMLInputElement).checked).toBe(!isPhone)
   })
 
   it.each([true, false])('"Mostrar jugadores" switches it, and is remembered (phone: %s)', async (isPhone) => {
@@ -53,8 +58,8 @@ describe('the row of players', () => {
     const { user, openOptions, unmount } = setup()
     await openOptions()
     await user.click(option())
-    expect(screen.queryByRole('menu')).toBeNull()
-    expect(row() !== null).toBe(isPhone)
+    expect(row() !== null).toBe(isPhone) // at once, behind the dialog
+    expect(screen.getByRole('dialog', { name: 'Opciones' })).toBeInTheDocument()
 
     unmount()
     setup()
@@ -62,18 +67,48 @@ describe('the row of players', () => {
   })
 })
 
+describe('the background of the table', () => {
+  const table = () => screen.getByRole('region', { name: 'Mesa' })
+  const choice = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name })
+
+  it('is green until I choose another one, which is used at once and remembered', async () => {
+    const { user, openOptions, unmount } = setup()
+    expect(table()).toHaveAttribute('data-background', 'green')
+    await openOptions()
+    expect(screen.getAllByRole('radio').map((r) => r.closest('label')!.textContent)).toEqual([
+      'Verde',
+      'Madera oscura',
+      'Madera marrón',
+      'Madera clara',
+    ])
+    expect(choice('Verde').checked).toBe(true)
+    await user.click(choice('Madera oscura'))
+    expect(table()).toHaveAttribute('data-background', 'dark-wood')
+
+    unmount()
+    setup()
+    expect(table()).toHaveAttribute('data-background', 'dark-wood')
+  })
+
+  it('is green if the one it remembers does not exist any more', () => {
+    localStorage.setItem('myt.background', 'marble')
+    setup()
+    expect(table()).toHaveAttribute('data-background', 'green')
+  })
+})
+
 it('"Editar nombre" in the ☰ menu, with the row hidden', async () => {
   phone(true)
-  const { user, openOptions } = setup()
+  const { user, openMenu } = setup()
   expect(row()).toBeNull()
-  await openOptions()
+  await openMenu()
   await user.click(screen.getByRole('menuitem', { name: 'Editar nombre' }))
   expect(screen.getByRole('textbox', { name: 'Tu nombre' })).toHaveValue('Ana')
 })
 
 it('"Salir" in the ☰ menu asks first, like the button', async () => {
-  const { onLeave, user, openOptions } = setup()
-  await openOptions()
+  const { onLeave, user, openMenu } = setup()
+  await openMenu()
   await user.click(screen.getByRole('menuitem', { name: 'Salir' }))
   expect(screen.getByRole('alertdialog', { name: '¿Salir de la partida?' })).toBeInTheDocument()
   expect(onLeave).not.toHaveBeenCalled()

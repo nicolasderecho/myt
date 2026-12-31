@@ -10,10 +10,12 @@ import { Card } from './Card'
 import { Counter, describeCounter } from './Counter'
 import { LifeGems, describeLifeGems } from './LifeGems'
 import { TABLE_ID, pointerSensors, type DragSource } from './dnd'
+import type { Background } from './useBackground'
 
 interface Props {
   ref: Ref<HTMLElement>
   cards: TableCardView[]
+  background: Background
   players: PlayerSummary[]
   /** Whose turn it is. */
   current?: PlayerId
@@ -31,14 +33,19 @@ interface Props {
   onFocused: () => void
 }
 
-export function Table({ ref, cards, players, current, me, seat, justDroppedId, selectedId, onSelect, onFlip, onHover, focusId, onFocused }: Props) {
+export function Table({ ref, cards, background, players, current, me, seat, justDroppedId, selectedId, onSelect, onFlip, onHover, focusId, onFocused }: Props) {
   const { ref: dropRef, isDropTarget } = useDroppable({
     id: TABLE_ID,
     // Only the pointer counts. By default an overlapping card would be enough.
     collisionDetector: pointerIntersection,
   })
   return (
-    <section aria-label="Mesa" className={`table${isDropTarget ? ' drop-target' : ''}`} ref={ref}>
+    <section
+      aria-label="Mesa"
+      className={`table${isDropTarget ? ' drop-target' : ''}`}
+      data-background={background}
+      ref={ref}
+    >
       {/* Fills the table. Separate because the section's ref belongs to our parent. */}
       <div className="table-drop-area" ref={dropRef} />
       {players.map((p) => (

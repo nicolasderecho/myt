@@ -81,7 +81,7 @@ test('on a phone, the row above the table is only as high as a card', async ({ i
   test.skip(!isMobile, 'on a wide screen the piles are a column')
   await ana.page.setViewportSize({ width: 320, height: 568 }) // the narrowest phones
   const box = async (name: string) => (await ana.page.getByRole('button', { name, exact: true }).boundingBox())!
-  const [orb, gem, options] = [await box('Pedir orbe'), await box('Pedir gema'), await box('Opciones')]
+  const [orb, gem, options] = [await box('Pedir orbe'), await box('Pedir gema'), await box('Menú')]
   expect(gem.y).toBe(orb.y)
   expect(options.y).toBe(orb.y)
   expect(options.x).toBeGreaterThanOrEqual(gem.x + gem.width)
@@ -90,3 +90,17 @@ test('on a phone, the row above the table is only as high as a card', async ({ i
   const table = (await ana.table.boundingBox())!
   expect(table.y - (deck.y + deck.height)).toBeLessThan(12)
 })
+
+for (const [width, height, layout] of [[1920, 950, 'column'], [1440, 800, 'column'], [1280, 720, 'row'], [1366, 650, 'row'], [1024, 768, 'row'], [800, 600, 'column']] as const) {
+  test(`at ${width}x${height}, orb, gem and ☰ are together in a ${layout}, all of them in view`, async ({ isMobile }) => {
+    test.skip(isMobile, 'on phones they are above the table')
+    await ana.page.setViewportSize({ width, height })
+    const buttons = ['Pedir orbe', 'Pedir gema', 'Menú'].map((name) => ana.page.getByRole('button', { name, exact: true }))
+    for (const button of buttons) await expect(button).toBeInViewport({ ratio: 1 })
+    const [orb, gem, menu] = await Promise.all(buttons.map(async (button) => (await button.boundingBox())!))
+    const [along, across] = layout === 'column' ? (['y', 'x'] as const) : (['x', 'y'] as const)
+    expect([gem[across], menu[across]]).toEqual([orb[across], orb[across]])
+    expect(gem[along]).toBeGreaterThan(orb[along])
+    expect(menu[along] - gem[along]).toBeCloseTo(gem[along] - orb[along], 0)
+  })
+}

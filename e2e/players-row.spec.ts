@@ -18,11 +18,11 @@ test.afterEach(async () => {
 
 test('starts hidden only on phones, gives its room to the table, and remembers my choice', async ({ isMobile }) => {
   const row = ana.page.getByRole('banner')
-  const toggle = () =>
-    ana.page
-      .getByRole('button', { name: 'Opciones', exact: true })
-      .click()
-      .then(() => ana.page.getByRole('menuitemcheckbox', { name: 'Mostrar jugadores' }).click())
+  const toggle = async () => {
+    await ana.gameAction('Opciones')
+    await ana.page.getByRole('checkbox', { name: 'Mostrar jugadores' }).click()
+    await ana.page.keyboard.press('Escape')
+  }
   const tableHeight = async () => (await ana.table.boundingBox())!.height
 
   if (isMobile) await toggle()
@@ -91,4 +91,22 @@ test('the counts fit in the corners of the narrowest phones', async ({ isMobile 
     const last = (await bob.tokensOf(player).boundingBox())!
     expect(last.x + last.width).toBeLessThanOrEqual(area.x + area.width)
   }
+})
+
+test('the background is only mine, and its image is loaded only if I choose it', async () => {
+  const image = (player: Player) =>
+    player.table.evaluate((table) => (globalThis as any).getComputedStyle(table).backgroundImage as string)
+  const loaded: string[] = []
+  ana.page.on('response', (r) => r.ok() && loaded.push(new URL(r.url()).pathname))
+  expect(await image(ana)).toContain('gradient')
+
+  await ana.gameAction('Opciones')
+  await ana.page.getByRole('radio', { name: 'Madera marrón' }).check()
+  await expect.poll(() => image(ana)).toContain('/tables/brown-wood.webp')
+  await expect.poll(() => loaded).toContain('/tables/brown-wood.webp')
+  expect(loaded).not.toContain('/tables/dark-wood.webp')
+  await ana.page.reload()
+  await expect(ana.table).toBeVisible()
+  expect(await image(ana)).toContain('/tables/brown-wood.webp')
+  expect(await image(bob)).toContain('gradient')
 })

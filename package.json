@@ -17,6 +17,7 @@
     "lint": "oxlint",
     "types": "cf workers types",
     "cards": "node scripts/optimize-cards.mjs",
+    "tables": "node scripts/optimize-tables.mjs",
     "deploy": "npm run build && cf deploy --prebuilt",
     "postinstall": "npm run types"
   },

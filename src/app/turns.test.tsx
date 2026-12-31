@@ -26,7 +26,7 @@ function setup(over: Partial<PlayerView> = {}) {
 describe('starting a game', () => {
   async function open(over?: Partial<PlayerView>) {
     const { send, user, update } = setup(over)
-    await user.click(screen.getByRole('button', { name: 'Opciones' }))
+    await user.click(screen.getByRole('button', { name: 'Menú' }))
     await user.click(screen.getByRole('menuitem', { name: 'Iniciar partida' }))
     const dialog = within(screen.getByRole('dialog', { name: 'Iniciar partida' }))
     const start = () => user.click(dialog.getByRole('button', { name: 'Iniciar' }))
@@ -75,7 +75,7 @@ describe('starting a game', () => {
 describe('"Asignar turno"', () => {
   async function open(over?: Partial<PlayerView>) {
     const { send, user } = setup(over)
-    await user.click(screen.getByRole('button', { name: 'Opciones' }))
+    await user.click(screen.getByRole('button', { name: 'Menú' }))
     await user.click(screen.getByRole('menuitem', { name: 'Asignar turno' }))
     const dialog = within(screen.getByRole('dialog', { name: 'Asignar turno' }))
     const assign = () => user.click(dialog.getByRole('button', { name: 'Asignar' }))
@@ -101,7 +101,7 @@ describe('"Asignar turno"', () => {
 
   it('is disabled when the game is over', async () => {
     const { user } = setup({ winner: { id: 'bob', name: 'Bob' } })
-    await user.click(screen.getByRole('button', { name: 'Opciones' }))
+    await user.click(screen.getByRole('button', { name: 'Menú' }))
     expect(screen.getByRole('menuitem', { name: 'Asignar turno' })).toHaveAttribute('aria-disabled', 'true')
   })
 })

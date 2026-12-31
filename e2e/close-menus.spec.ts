@@ -50,7 +50,7 @@ test('the help fits on the screen, and Escape closes it without leaving the room
   await expect(help).toBeInViewport({ ratio: 1 })
   await ana.page.keyboard.press('Escape')
   await expect(help).toHaveCount(0)
-  await expect(ana.page.getByRole('button', { name: 'Opciones', exact: true })).toBeFocused()
+  await expect(ana.page.getByRole('button', { name: 'Menú', exact: true })).toBeFocused()
   await expect(ana.table).toBeVisible()
 })
 
@@ -98,7 +98,7 @@ test('on phones the piles show just their number, or their name if empty, withou
 
 test('the ☰ menu stays on a low screen, as a phone held sideways, and scrolls to its last option', async () => {
   await ana.page.setViewportSize({ width: 568, height: 320 })
-  await ana.page.getByRole('button', { name: 'Opciones', exact: true }).click()
+  await ana.page.getByRole('button', { name: 'Menú', exact: true }).click()
   const option = (name: string) => ana.page.getByRole('menuitem', { name })
   await expect(option('Iniciar partida')).toBeInViewport({ ratio: 1 })
   await option('Salir').scrollIntoViewIfNeeded()

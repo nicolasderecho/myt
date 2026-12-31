@@ -301,12 +301,14 @@ the back button left the room.
 - "Barajar" is in the deck's menu because the buttons took too much space on phones.
 - **What affects the whole game is behind ☰**, on every screen, so there is one version to maintain. ⋯ always means
   "this pile or card". Without those buttons the row above the table on phones is only as high as a card.
+- **Orb, gem and ☰ are one group**: a column beside the table, or a row on phones and in wide but low windows, where a column
+  would push ☰ out of view.
 - **"Ayuda", also there, replaces the hints that were always on the screen** (`HelpDialog.tsx`), so adding one takes no
   room from the table. It shows the keyboard and the touch hints everywhere: guessing the device is unreliable.
-- **The row of players can be hidden** ("Mostrar jugadores"), and is at first on phones, where it takes a tenth of the table. So
+- **The row of players can be hidden** ("Mostrar jugadores", in "Opciones"), and is at first on phones, where it takes a tenth of the table. So
   everything needed while playing is also in the corners (`PlayerCorners.tsx`): the hand size, and "(buscando en el mazo)",
-  or someone could look at the deck unnoticed. Flights to a player go to their corner if there is no row. Renaming
-  and removing someone need the row, but they are rare. The choice is of this browser (`localStorage`), not of the room.
+  or someone could look at the deck unnoticed. Flights to a player go to their corner if there is no row. Only
+  removing someone needs the row, but that is rare. The choice is of this browser (`localStorage`), not of the room.
 - **The corners are a layer over the cards**, names included, so no card can cover the notice.
 - **There is no "draw N"**: the rules draw one card per action, and a click on the deck does that. Dealing is
   part of starting a game (§38). The server still accepts any number in `draw` and `deal`, so bringing
@@ -550,6 +552,15 @@ Leaving with something to lose, "Reiniciar", removing a player and "Tomar cervez
 - **Sharing uses what the browser has**: `navigator.share()` opens the share menu of the phone, with WhatsApp among the rest, so no app
   needs its own button. It and the clipboard only exist over HTTPS or on localhost. Without them, that button is hidden and
   the link is selected to copy it by hand.
+
+### 43. "Opciones": how each one sees the game
+☰ → "Opciones" (`OptionsDialog`) has what is chosen once, not while playing: the row of players and the background of the table.
+- **Of this browser, not of the room** (`localStorage`). The background doesn't affect the game, so there is nothing to agree on, and
+  the server doesn't know about it: no message, state or validation.
+- **Applied at once**, with the table in view behind the dialog, so there is no "Guardar".
+- **`data-background` and CSS** draw it. The browser downloads an image only when a rule that uses it applies, so whoever
+  keeps the green one downloads none. The dialog shows thumbnails of about 1 KB, not the images.
+- **To add one**: `scripts/optimize-tables.mjs`, `BACKGROUNDS` in `useBackground.ts` and its two rules in `index.css`.
 
 ## Testing strategy
 

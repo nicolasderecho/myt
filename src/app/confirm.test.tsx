@@ -37,7 +37,7 @@ const ask = {
   leave: (user: User) => user.click(screen.getByRole('button', { name: /Salir/ })),
   remove: (user: User) => user.click(screen.getByRole('button', { name: 'Sacar a Bob' })),
   async reset(user: User) {
-    await user.click(screen.getByRole('button', { name: 'Opciones' }))
+    await user.click(screen.getByRole('button', { name: 'Menú' }))
     await user.click(screen.getByRole('menuitem', { name: 'Reiniciar' }))
   },
   async beer(user: User) {

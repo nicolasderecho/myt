@@ -45,7 +45,7 @@ describe('GameTable', () => {
 
   it('"Compartir" shows the link of this room', async () => {
     const { user } = setup()
-    await user.click(screen.getByRole('button', { name: 'Opciones' }))
+    await user.click(screen.getByRole('button', { name: 'Menú' }))
     await user.click(screen.getByRole('menuitem', { name: 'Compartir' }))
     expect(screen.getByRole('textbox', { name: 'Link de la partida' })).toHaveValue(location.href)
   })
@@ -124,7 +124,7 @@ describe('GameTable', () => {
     afterEach(() => vi.restoreAllMocks())
     const openOptions = async (view?: PlayerView) => {
       const { send, user } = setup(view)
-      await user.click(screen.getByRole('button', { name: 'Opciones' }))
+      await user.click(screen.getByRole('button', { name: 'Menú' }))
       return { send, user }
     }
     const options = () => [...screen.getByRole('menu').children].map((item) => item.textContent)
@@ -134,7 +134,7 @@ describe('GameTable', () => {
 
     const openStart = async (view: PlayerView) => {
       const { send, user } = await openOptions(view)
-      expect(options()).toEqual(['Iniciar partida', 'Asignar turno', 'Compartir', 'Mostrar jugadores', 'Editar nombre', 'Ayuda', 'Reiniciar', 'Salir'])
+      expect(options()).toEqual(['Iniciar partida', 'Asignar turno', 'Compartir', 'Opciones', 'Editar nombre', 'Ayuda', 'Reiniciar', 'Salir'])
       await user.click(screen.getByRole('menuitem', { name: 'Iniciar partida' }))
       expect(send).not.toHaveBeenCalled()
       return screen.getByRole('dialog', { name: 'Iniciar partida' })

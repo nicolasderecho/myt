@@ -19,7 +19,7 @@ describe('help', () => {
     const send = vi.fn()
     const user = userEvent.setup()
     render(<GameTable view={view} send={send} onLeave={vi.fn()} onRename={vi.fn()} />)
-    await user.click(screen.getByRole('button', { name: 'Opciones' }))
+    await user.click(screen.getByRole('button', { name: 'Menú' }))
     await user.click(screen.getByRole('menuitem', { name: 'Ayuda' }))
     return { send, user, dialog: screen.getByRole('dialog', { name: 'Ayuda' }) }
   }

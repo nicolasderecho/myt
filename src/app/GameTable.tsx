@@ -22,6 +22,7 @@ import { Hand } from './Hand'
 import { HelpDialog } from './HelpDialog'
 import { LifeGemStepper } from './LifeGems'
 import { NameDialog } from './NameDialog'
+import { OptionsDialog } from './OptionsDialog'
 import { PeekCountDialog, PeekDialog } from './PeekDialog'
 import { Pile } from './Pile'
 import { PileMenu, type MenuItem } from './PileMenu'
@@ -34,6 +35,7 @@ import { Table } from './Table'
 import { TokenSupply } from './Tokens'
 import { TurnDialog } from './TurnDialog'
 import { TurnIcon } from './TurnIcon'
+import { useBackground } from './useBackground'
 import { useCardFlights } from './useCardFlights'
 import { useCardKeys } from './useCardKeys'
 import { useCardZoom } from './useCardZoom'
@@ -69,11 +71,13 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [assigningTurn, setAssigningTurn] = useState(false)
   /** The action I have to confirm. */
   const [asking, setAsking] = useState<Asking | null>(null)
+  const [choosingOptions, setChoosingOptions] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [helping, setHelping] = useState(false)
   /** The game whose end I have already seen. The first one has no number if it was started by hand. */
   const [seenEndOf, setSeenEndOf] = useState<number | null>(null)
   const [playersShown, togglePlayers] = usePlayersRow()
+  const [background, setBackground] = useBackground()
   const [menu, setMenu] = useState<Menu>(null)
   const [dropped, setDropped] = useState<{ id: CardId; version: number } | null>(null)
   const [focusNext, setFocusNext] = useState<{ id?: CardId; x: number; y: number } | null>(null)
@@ -237,6 +241,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       assigningTurn ||
       !!question ||
       sharing ||
+      choosingOptions ||
       !!winner,
     keys: {
       f: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
@@ -327,7 +332,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       },
       { label: 'Asignar turno', disabled: !!view.winner, onSelect: () => setAssigningTurn(true) },
       { label: 'Compartir', onSelect: () => setSharing(true) },
-      { label: 'Mostrar jugadores', checked: playersShown, onSelect: togglePlayers },
+      { label: 'Opciones', onSelect: () => setChoosingOptions(true) },
       { label: 'Editar nombre', onSelect: () => setRenaming(true) },
       { label: 'Ayuda', onSelect: () => setHelping(true) },
       {
@@ -454,6 +459,15 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
           />
         )}
         {question && <ConfirmDialog question={question} onClose={() => setAsking(null)} />}
+        {choosingOptions && (
+          <OptionsDialog
+            playersShown={playersShown}
+            onTogglePlayers={togglePlayers}
+            background={background}
+            onBackground={setBackground}
+            onClose={() => setChoosingOptions(false)}
+          />
+        )}
         {sharing && <ShareDialog url={location.href} onClose={() => setSharing(false)} />}
         {helping && <HelpDialog onClose={() => setHelping(false)} />}
         {choosingPeek && (
@@ -572,6 +586,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
           <Table
             ref={tableRef}
             cards={view.table}
+            background={background}
             players={view.players}
             current={view.turn?.player}
             me={view.me}
@@ -647,17 +662,18 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
               title="Ver el descarte (clic derecho: más opciones)"
             />
 
-            <TokenSupply onAsk={(token) => send({ type: 'askToken', token })} />
-
-            <button
-              className="game-options"
-              aria-label="Opciones"
-              title="Opciones"
-              aria-haspopup="menu"
-              onClick={(e) => openMenuBelow(e, 'game')}
-            >
-              ☰
-            </button>
+            <div className="side-buttons">
+              <TokenSupply onAsk={(token) => send({ type: 'askToken', token })} />
+              <button
+                className="game-options"
+                aria-label="Menú"
+                title="Menú"
+                aria-haspopup="menu"
+                onClick={(e) => openMenuBelow(e, 'game')}
+              >
+                ☰
+              </button>
+            </div>
           </aside>
         </div>
 

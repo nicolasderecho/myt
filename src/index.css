@@ -120,10 +120,17 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
   flex: 1;
   min-height: 200px;
   border-radius: 16px;
-  background: radial-gradient(ellipse at center, var(--felt) 0%, var(--felt-dark) 100%);
   box-shadow: inset 0 0 40px rgb(0 0 0 / 0.5);
   overflow: hidden;
 }
+/* Only the chosen image is downloaded. The color is what is seen until it arrives. */
+.table, [data-sample='green'] { background: radial-gradient(ellipse at center, var(--felt) 0%, var(--felt-dark) 100%); }
+.table[data-background='dark-wood'] { background: #2a2a2a url('/tables/dark-wood.webp') center / cover; }
+.table[data-background='brown-wood'] { background: #45342b url('/tables/brown-wood.webp') center / auto max(100%, 600px); } /* a small image: repeated, but only sideways, where the seams look like planks */
+.table[data-background='light-wood'] { background: #5a4a40 url('/tables/light-wood.webp') center / cover; }
+[data-sample='dark-wood'] { background: url('/tables/dark-wood-small.webp') center / cover; }
+[data-sample='brown-wood'] { background: url('/tables/brown-wood-small.webp') center / cover; }
+[data-sample='light-wood'] { background: url('/tables/light-wood-small.webp') center / cover; }
 .table-card {
   position: absolute;
   width: var(--card-w);
@@ -188,9 +195,17 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
 .count-action input[aria-invalid='true'] { border-color: var(--danger); }
 
 /* ---------- Orbs and gems ---------- */
-.token-supply { display: flex; gap: 8px; flex-shrink: 0; }
+.side-buttons { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
+.token-supply { display: contents; } /* its two buttons are in line with ☰ */
 .token-supply button { width: 48px; height: 44px; padding: 5px; touch-action: manipulation; }
 .token-supply img { display: block; width: 100%; height: 100%; }
+/* Low windows, as on many laptops. Wide ones have bigger cards, which leave no height for a column of three:
+   ☰ would be out of view. That is why these look at the width too. (Phones have their own layout, below.) */
+@media (max-height: 780px) and (min-width: 641px) { .piles { gap: 4px; } }
+@media (max-height: 780px) and (min-width: 1000px) {
+  .side-buttons { flex-direction: row; gap: 4px; }
+  .side-buttons button { width: 40px; }
+}
 
 /* ---------- What each corner of the table says ---------- */
 /* Over the cards (their flip can lift them), under the action bar. Only my own counts take clicks. */
@@ -294,9 +309,6 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
 }
 .pile-menu button { width: 100%; text-align: left; background: none; border-color: transparent; }
-/* As on Windows: with an option that can be checked, the whole menu leaves room for the ✓. */
-.pile-menu:has([role='menuitemcheckbox']) button { position: relative; padding-left: 36px; }
-.pile-menu [aria-checked='true']::before { content: '✓' / ''; position: absolute; left: 12px; }
 .pile-menu [aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 .pile-menu [aria-disabled='true']:hover { border-color: transparent; }
 .pile-menu button.danger { color: color-mix(in srgb, var(--danger), white 30%); } /* lighter, to be readable as text */
@@ -364,6 +376,11 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 .share-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 12px 12px; }
 .share-actions button { display: flex; flex: 1 0 auto; justify-content: center; align-items: center; gap: 6px; padding-inline: 8px; }
 .share-actions svg { width: 1.1em; height: 1.1em; }
+.options-dialog { width: min(420px, 100vw - 16px); }
+.options { overflow-y: auto; padding-bottom: 4px; }
+.backgrounds { padding-top: 8px; }
+.backgrounds label { flex: 1 1 100%; }
+.background-sample { width: 64px; height: 32px; border-radius: 4px; }
 .turn-dialog { width: min(420px, 100vw - 16px); }
 .turn-options { overflow-y: auto; }
 .turn-options p { margin: 0; padding: 0 12px 12px; color: var(--accent); }
@@ -448,6 +465,7 @@ kbd { padding: 1px 6px; border: 1px solid #5a5f78; border-radius: 4px; backgroun
   .room-players { grid-column: 1 / 3; }
   .board { flex-direction: column-reverse; }
   .piles { flex-direction: row; overflow: visible; /* or it cuts off the focus outlines */ width: 100%; justify-content: space-between; align-items: flex-start; }
+  .side-buttons { flex: 1; flex-direction: row; }
   .game-options { margin-left: auto; }
   .pile-label { display: none; }
   /* Out of the flow, so the pile is as high as a card. "Descarte" fits inside the dashed line at this size. */

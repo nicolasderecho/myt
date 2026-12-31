@@ -131,7 +131,7 @@ export class Player {
 
   /** ☰ → an action for the whole game. */
   async gameAction(action: string) {
-    await this.page.getByRole('button', { name: 'Opciones', exact: true }).click()
+    await this.page.getByRole('button', { name: 'Menú', exact: true }).click()
     await this.page.getByRole('menuitem', { name: action }).click()
   }
 

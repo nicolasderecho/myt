@@ -89,7 +89,7 @@ describe('when somebody wins', () => {
   it('"Iniciar partida" does not warn, since the game is over', async () => {
     const { user } = setup(won('bob', 'Bob'))
     await user.click(screen.getByRole('button', { name: 'Cerrar' }))
-    await user.click(screen.getByRole('button', { name: 'Opciones' }))
+    await user.click(screen.getByRole('button', { name: 'Menú' }))
     await user.click(screen.getByRole('menuitem', { name: 'Iniciar partida' }))
     expect(screen.getByRole('dialog', { name: 'Iniciar partida' })).not.toHaveTextContent('se pierde')
   })
