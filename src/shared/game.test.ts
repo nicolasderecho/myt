@@ -886,3 +886,61 @@ describe('red gems (the life of an object on the table)', () => {
     for (const who of ['ana', 'bob']) expect(viewFor(s, who).table[0]).not.toHaveProperty('lifeGems')
   })
 })
+
+describe('counter of a card', () => {
+  const at = { x: 0.5, y: 0.5 }
+  const rng = createRng(1)
+  let s: GameState
+  const idOf = (kind: string) => Object.keys(s.cards).find((id) => s.cards[id] === kind)!
+  const put = (kind: string, faceUp = true) => {
+    const cardId = idOf(kind)
+    s = act(s, 'ana', { type: 'searchDeck', open: true }, rng)
+    s = act(s, 'ana', { type: 'takeToHand', cardId }, rng)
+    s = act(s, 'ana', { type: 'play', cardId, ...at, faceUp }, rng)
+    return cardId
+  }
+  const change = (cardId: string, by: 1 | -1) => applyAction(s, 'bob', { type: 'changeCounter', cardId, by }, rng)
+  const changed = (cardId: string, by: 1 | -1) => {
+    s = act(s, 'bob', { type: 'changeCounter', cardId, by }, rng)
+  }
+  const counter = () => s.table[0].counter ?? 0
+
+  beforeEach(() => {
+    s = createGame(rng)
+    for (const id of ['ana', 'bob']) s = act(s, id, { type: 'join', name: id }, rng)
+  })
+
+  it('goes up from zero, and down again, but not below zero', () => {
+    const cardId = put('bomba')
+    expect(change(cardId, -1).ok).toBe(false)
+    changed(cardId, 1)
+    changed(cardId, 1)
+    expect(counter()).toBe(2)
+    changed(cardId, -1)
+    expect(counter()).toBe(1)
+  })
+
+  it('is only for cards that count something, face up on the table', () => {
+    expect(change(put('generador'), 1).ok).toBe(false)
+    expect(change(idOf('bomba'), 1).ok).toBe(false)
+    expect(change(put('bomba', false), 1).ok).toBe(false)
+  })
+
+  it('stays when the card is moved, and starts again when it is played again', () => {
+    const cardId = put('bomba')
+    changed(cardId, 1)
+    s = act(s, 'ana', { type: 'move', cardId, x: 0.1, y: 0.1 }, rng)
+    expect(counter()).toBe(1)
+    s = act(s, 'ana', { type: 'discard', cardId }, rng)
+    s = act(s, 'ana', { type: 'play', cardId, ...at, faceUp: true }, rng)
+    expect(counter()).toBe(0)
+  })
+
+  it('says nothing about a card that is face down', () => {
+    const cardId = put('bomba')
+    changed(cardId, 1)
+    expect(viewFor(s, 'bob').table[0].counter).toBe(1)
+    s = act(s, 'ana', { type: 'flip', cardId }, rng)
+    for (const who of ['ana', 'bob']) expect(viewFor(s, who).table[0]).not.toHaveProperty('counter')
+  })
+})

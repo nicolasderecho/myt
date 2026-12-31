@@ -13,7 +13,7 @@
  * consistency: every card is in exactly one place, and you can only touch
  * cards you are allowed to touch (e.g. not another player's hand).
  */
-import { buildDeckKinds, isObject, lifeGemsOf, type CardKind } from './cards'
+import { CARD_COUNTERS, buildDeckKinds, isObject, lifeGemsOf, type CardKind } from './cards'
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
@@ -47,6 +47,8 @@ export interface TableCard {
   rotation: number
   /** Red gems, once someone changed them. Read it with lifeGemsOf(). It is lost with the card's place. */
   lifeGems?: number
+  /** What CARD_COUNTERS says this card counts. Absent is zero. Lost in the same way. */
+  counter?: number
 }
 
 export interface GameState {
@@ -268,6 +270,16 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       const lifeGems = lifeGemsOf(s.cards[cardId], card) + by
       if (lifeGems < 0) return fail('It has no red gems left')
       return updateTableCard(s, cardId, (c) => ({ ...c, lifeGems }))
+    }
+
+    case 'changeCounter': {
+      const { cardId, by } = action
+      const card = s.table.find((c) => c.id === cardId)
+      // One error for all, as with the red gems.
+      if (!card?.faceUp || !CARD_COUNTERS[s.cards[cardId]]) return fail('That card on the table has no counter')
+      const counter = (card.counter ?? 0) + by
+      if (counter < 0) return fail('The counter is already at zero')
+      return updateTableCard(s, cardId, (c) => ({ ...c, counter }))
     }
 
     case 'discard': {

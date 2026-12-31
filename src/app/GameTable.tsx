@@ -11,8 +11,9 @@ import type { ClientAction } from '../shared/protocol'
 import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
 import { playPosition } from '../shared/seats'
 import { ORBS_PER_GEM, hasTokens, tokensOf } from '../shared/tokens'
-import { mySeat, type PlayerSummary, type PlayerView } from '../shared/view'
+import { mySeat, type PlayerSummary, type PlayerView, type TableCardView } from '../shared/view'
 import { CountAction } from './CountAction'
+import { CounterStepper } from './Counter'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
 import { Hand } from './Hand'
 import { LifeGemStepper } from './LifeGems'
@@ -440,6 +441,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
               }
               // Not act(), for the same reason.
               onChangeLifeGems={(by) => send({ type: 'changeLifeGems', cardId: sel.id, by })}
+              tableCard={'rotation' in selectedCard ? selectedCard : undefined}
+              onChangeCounter={(by) => send({ type: 'changeCounter', cardId: sel.id, by })}
             />
           )}
           </div>
@@ -552,6 +555,8 @@ function ActionBar(props: {
   /** Absent if the card can't have red gems. */
   lifeGems?: number
   onChangeLifeGems: (by: 1 | -1) => void
+  tableCard?: TableCardView
+  onChangeCounter: (by: 1 | -1) => void
 }) {
   const { selection, act, playAt, onRotate } = props
   const cardId = selection.id
@@ -588,6 +593,7 @@ function ActionBar(props: {
             Girar
           </button>
           {props.lifeGems !== undefined && <LifeGemStepper count={props.lifeGems} onChange={props.onChangeLifeGems} />}
+          {props.tableCard && <CounterStepper card={props.tableCard} onChange={props.onChangeCounter} />}
           <button onClick={() => act({ type: 'takeToHand', cardId })}>A mi mano</button>
           <button onClick={() => act({ type: 'discard', cardId })}>Descartar</button>
         </>

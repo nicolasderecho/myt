@@ -74,6 +74,8 @@ describe('parseClientMessage — validates untrusted input from the network', ()
     [{ type: 'formGem' }, true],
     [{ type: 'changeLifeGems', cardId: 'c1', by: -1 }, true],
     [{ type: 'changeLifeGems', cardId: 'c1', by: 5 }, false],
+    [{ type: 'changeCounter', cardId: 'c1', by: 1 }, true],
+    [{ type: 'changeCounter', cardId: 'c1', by: 5 }, false],
     [{ type: 'peekDeck', count: 3 }, true],
     [{ type: 'peekDeck', count: 0 }, false],
     [{ type: 'returnPeeked', top: ['c1'], bottom: [] }, true],

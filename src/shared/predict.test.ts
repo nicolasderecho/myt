@@ -41,8 +41,11 @@ describe('predict: what my view will look like once the server accepts my action
     expect({ ...guess, version: s.version }).toEqual(viewFor(s, 'ana'))
   })
 
-  it('matches the server: add and remove red gems', () => {
-    const cardId = Object.keys(s.cards).find((id) => s.cards[id] === 'escudo')!
+  it.each([
+    ['red gems', 'changeLifeGems', 'escudo', [1, -1, -1]],
+    ['the counter', 'changeCounter', 'bomba', [1, 1, -1, -1]],
+  ] as const)('matches the server: change %s', (_, type, kind, changes) => {
+    const cardId = Object.keys(s.cards).find((id) => s.cards[id] === kind)!
     // Wherever the shuffle left it.
     s = {
       ...s,
@@ -51,14 +54,14 @@ describe('predict: what my view will look like once the server accepts my action
       hands: Object.fromEntries(Object.entries(s.hands).map(([p, ids]) => [p, ids.filter((id) => id !== cardId)])),
       table: [{ id: cardId, ...at, faceUp: true, rotation: 0 }],
     }
-    for (const by of [1, -1, -1] as const) {
-      const action: ClientAction = { type: 'changeLifeGems', cardId, by }
+    for (const by of changes) {
+      const action: ClientAction = { type, cardId, by }
       const guess = predict(viewFor(s, 'ana'), action)
       act('ana', action)
       expect({ ...guess, version: s.version }).toEqual(viewFor(s, 'ana'))
     }
     const none = viewFor(s, 'ana')
-    expect(predict(none, { type: 'changeLifeGems', cardId, by: -1 })).toBe(none)
+    expect(predict(none, { type, cardId, by: -1 })).toBe(none)
   })
 
   it('matches the server: return the cards I was looking at', () => {

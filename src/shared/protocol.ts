@@ -74,6 +74,7 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('formGem') }),
   // The red gems of an object. Relative, like `rotate`.
   z.object({ type: z.literal('changeLifeGems'), cardId, by: z.union([z.literal(1), z.literal(-1)]) }),
+  z.object({ type: z.literal('changeCounter'), cardId, by: z.union([z.literal(1), z.literal(-1)]) }),
   z.object({ type: z.literal('recycleDiscard') }),
   z.object({ type: z.literal('reset') }),
 ])

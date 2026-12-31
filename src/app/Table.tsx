@@ -7,6 +7,7 @@ import type { CardId, PlayerId } from '../shared/game'
 import { AREA_SIZE, areaOnScreen, seenFrom } from '../shared/seats'
 import type { PlayerSummary, TableCardView } from '../shared/view'
 import { Card } from './Card'
+import { Counter, describeCounter } from './Counter'
 import { LifeGems, describeLifeGems } from './LifeGems'
 import { TABLE_ID, pointerSensors, type DragSource } from './dnd'
 
@@ -117,7 +118,7 @@ function TableCard(props: {
       inert={c.provisional} // the server wouldn't recognize its id yet
       tabIndex={0}
       aria-label={c.kind ? CARD_LABELS[c.kind] : 'Carta boca abajo'}
-      aria-description={describeLifeGems(c)}
+      aria-description={[describeLifeGems(c), describeCounter(c)].filter(Boolean).join(', ') || undefined}
       aria-pressed={selected}
       data-card-id={c.id}
       data-zoom-face={c.kind ?? 'back'}
@@ -136,6 +137,7 @@ function TableCard(props: {
     >
       <Card kind={c.kind} faceUp={c.faceUp} rotation={c.rotation} selected={selected}>
         <LifeGems card={c} />
+        <Counter card={c} />
       </Card>
     </div>
   )

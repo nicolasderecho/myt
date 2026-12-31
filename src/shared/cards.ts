@@ -73,6 +73,18 @@ export const isObject = (kind: CardKind) => kind in PRINTED_LIFE_GEMS
 export const lifeGemsOf = (kind: CardKind, card: { lifeGems?: number }): number =>
   card.lifeGems ?? PRINTED_LIFE_GEMS[kind] ?? 0
 
+interface CounterConfig {
+  /** A file of public/tokens/, without the extension. An hourglass if absent. */
+  icon?: string
+}
+
+/** The cards that make players count something, always up from zero. Bomba: the turns since it was played. */
+export const CARD_COUNTERS: Partial<Record<CardKind, CounterConfig>> = {
+  bomba: {},
+}
+
+export const counterImage = ({ icon = 'hourglass' }: CounterConfig) => `/tokens/${icon}.svg`
+
 /** One entry per physical card (40 total), in catalog order. */
 export function buildDeckKinds(): CardKind[] {
   return CARD_KINDS.flatMap((kind) => Array<CardKind>(DECK_COMPOSITION[kind]).fill(kind))

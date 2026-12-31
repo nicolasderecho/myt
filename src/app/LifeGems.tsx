@@ -1,6 +1,7 @@
 /** The red gems of an object on the table. See docs/architecture.md, §35. */
 import { PRINTED_LIFE_GEMS, lifeGemsOf } from '../shared/cards'
 import type { TableCardView } from '../shared/view'
+import { Stepper } from './Stepper'
 
 const IMAGE = '/tokens/life.svg'
 /** More than these would cover the card, so then it's one and a number. */
@@ -30,18 +31,8 @@ export function LifeGems({ card }: { card: TableCardView }) {
   )
 }
 
-/** − ◆ 2 +, in the action bar. */
 export function LifeGemStepper({ count, onChange }: { count: number; onChange: (by: 1 | -1) => void }) {
   return (
-    <span className="life-stepper">
-      <button aria-label="Quitar gema roja" title="Quitar gema roja" disabled={count === 0} onClick={() => onChange(-1)}>
-        −
-      </button>
-      <img src={IMAGE} alt="" draggable={false} />
-      {count}
-      <button aria-label="Agregar gema roja" title="Agregar gema roja" onClick={() => onChange(1)}>
-        +
-      </button>
-    </span>
+    <Stepper image={IMAGE} count={count} addLabel="Agregar gema roja" removeLabel="Quitar gema roja" onChange={onChange} />
   )
 }

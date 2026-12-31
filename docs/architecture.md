@@ -158,7 +158,7 @@ what I see = last server view + my unanswered actions, replayed by predict()
   **rollback**: if it was rejected, the server view without it is the truth.
 - `predict()` (`src/shared/predict.ts`) works on the `PlayerView`, as that is all the
   client has. Its tests check that the guess equals what the server really sends.
-- Only drags, rotating (§21), changing red gems (§35), returning cards (§18), closing the deck search and ending a showing (§33) are predicted. Some results can't be known here (a shuffle, the face of
+- Only drags, rotating (§21), changing red gems (§35) and counters (§37), returning cards (§18), closing the deck search and ending a showing (§33) are predicted. Some results can't be known here (a shuffle, the face of
   a hidden card), and buttons don't look broken when they wait a moment.
 - A card dragged from the deck gets a stand-in id and is `inert` until the real
   one arrives, since the server wouldn't recognize it.
@@ -446,6 +446,19 @@ The project started with plain CSS and nobody wrote down why. Reviewed on 2026-1
   uncomfortable, CSS Modules, which Vite already supports.
 - **Two breakpoints, found by looking at what breaks**, not copied from a list: there is no standard one. A media query
   can't read a CSS variable, so the numbers are repeated, and `AGENTS.md` says which ones to use.
+
+### 37. A counter for the cards that need one
+Bomba explodes after 2 turns of its owner, and Cofre, a card of the expansion that isn't in the app yet, collects an
+orb per turn. Both need the same: a number on the card. So there is one `TableCard.counter`, not a feature for each.
+- **`CARD_COUNTERS` says which cards have one**, and its icon if it isn't the default hourglass. When Cofre is added,
+  `cofre: { icon: 'orb' }` is all it needs here. Other cards show nothing: the action bar has little room on a phone.
+- **The icon is in that map, not in CSS**: the card and the action bar both draw it, and the list of cards is needed
+  anyway, also by the server.
+- **It always counts up from zero**, so it means the same on every card. The players know when to stop.
+- **Nothing is automatic**: the app doesn't know whose turn it is (§4), so someone presses +, and the explosion
+  and the orbs of Cofre are done by hand.
+- **Separate from the red gems** (§35), because a card can have both. The rest is the same: public, lost when the card
+  leaves the table, not sent while it is face down, and predicted.
 
 ## Testing strategy
 

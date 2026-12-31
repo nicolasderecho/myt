@@ -204,18 +204,21 @@ button.token-counts:disabled { opacity: 1; }
 .token-count { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .token-count img { width: 20px; height: 20px; }
 
-/* Red gems, over the small one printed in the corner of the card. */
-.life-gems { position: absolute; top: -3px; left: -5px; width: max(20px, 27%); display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: life-pop 0.5s ease-out; }
-.life-gems img { display: block; width: 100%; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.9)); }
+/* Red gems, over the small one printed in the corner of the card. In the other corner, what the card counts:
+   it covers the cost, which is already paid. */
+.life-gems, .card-counter { position: absolute; top: -3px; width: max(20px, 27%); display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: life-pop 0.5s ease-out; }
+.life-gems { left: -5px; }
+.card-counter { right: -5px; }
+.life-gems img, .card-counter img { display: block; width: 100%; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.9)); }
 .life-gems.none img { filter: grayscale(1); opacity: 0.7; }
-.life-gems span { min-width: 1.5em; padding: 1px 3px; border-radius: 999px; background: rgb(18 19 28 / 0.9); font-size: 0.8em; font-weight: 600; text-align: center; }
+.life-gems span, .card-counter span { min-width: 1.5em; padding: 1px 3px; border-radius: 999px; background: rgb(18 19 28 / 0.9); font-size: 0.8em; font-weight: 600; text-align: center; }
 @keyframes life-pop { 40% { transform: scale(1.7); } }
-@media (prefers-reduced-motion: reduce) { .life-gems { animation: none; } }
-.life-stepper { white-space: nowrap; font-weight: 600; }
-.life-stepper > * { vertical-align: middle; }
-.life-stepper img { width: 20px; margin: 0 2px 0 6px; }
-.life-stepper button { min-width: 40px; }
-.life-stepper button:last-child { margin-left: 6px; }
+@media (prefers-reduced-motion: reduce) { .life-gems, .card-counter { animation: none; } }
+.stepper { white-space: nowrap; font-weight: 600; }
+.stepper > * { vertical-align: middle; }
+.stepper img { width: 20px; margin: 0 2px 0 6px; }
+.stepper button { min-width: 40px; }
+.stepper button:last-child { margin-left: 6px; }
 
 /* ---------- Cards (CSS 3D flip) ---------- */
 .card { width: 100%; aspect-ratio: var(--card-ratio); perspective: 800px; transition: transform 0.25s; /* rotating on the table */ }
