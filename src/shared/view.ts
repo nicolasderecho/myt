@@ -8,6 +8,7 @@
  */
 import type { CardKind } from './cards'
 import type { Tokens } from './tokens'
+import type { Turn } from './turns'
 import { isSearchingDeck, type CardId, type GameState, type PlayerId } from './game'
 
 export interface VisibleCard {
@@ -54,6 +55,8 @@ export interface PlayerView {
   version: number
   /** Changes when a new game starts. Absent before the first one. */
   gameNumber?: number
+  /** Whose turn it is. Absent if no game is being played. */
+  turn?: Turn
   /** Absent until somebody wins. */
   winner?: { id: PlayerId; name: string }
   players: PlayerSummary[]
@@ -81,6 +84,7 @@ export function viewFor(s: GameState, me: PlayerId): PlayerView {
     me,
     version: s.version,
     ...(s.gameNumber && { gameNumber: s.gameNumber }),
+    ...(s.turn && { turn: s.turn }),
     ...(s.winner && { winner: s.winner }),
     players: s.players.map((p) => ({
       ...p,

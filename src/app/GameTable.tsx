@@ -11,6 +11,7 @@ import type { ClientAction } from '../shared/protocol'
 import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
 import { playPosition } from '../shared/seats'
 import { GEMS_PER_BARRIER, GEMS_PER_BEER, ORBS_PER_GEM, hasTokens, tokensOf } from '../shared/tokens'
+import { canPass } from '../shared/turns'
 import { mySeat, type PlayerSummary, type PlayerView, type TableCardView } from '../shared/view'
 import { activitiesOf } from './activity'
 import { CounterStepper } from './Counter'
@@ -27,8 +28,10 @@ import { PlayerCorners } from './PlayerCorners'
 import { SearchDialog } from './SearchDialog'
 import { ShowHandDialog } from './ShowHandDialog'
 import { ShownCardsDialog } from './ShownCardsDialog'
+import { StartDialog } from './StartDialog'
 import { Table } from './Table'
 import { TokenSupply } from './Tokens'
+import { TurnIcon } from './TurnIcon'
 import { useCardFlights } from './useCardFlights'
 import { useCardKeys } from './useCardKeys'
 import { useCardZoom } from './useCardZoom'
@@ -56,6 +59,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [choosingPeek, setChoosingPeek] = useState(false)
   const [choosingShow, setChoosingShow] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  const [starting, setStarting] = useState(false)
   const [helping, setHelping] = useState(false)
   /** The game whose end I have already seen. */
   const [seenEndOf, setSeenEndOf] = useState<number>()
@@ -158,6 +162,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       choosingShow ||
       renaming ||
       helping ||
+      starting ||
       !!winner,
     keys: {
       f: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
@@ -239,19 +244,19 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
     ]
   }
 
+  /** Something would be lost by starting another game. */
+  const inProgress =
+    !view.winner &&
+    (view.table.length > 0 ||
+      view.discard.length > 0 ||
+      view.players.some((p) => p.handCount > 0 || p.barrierCount !== undefined || p.peekCount || hasTokens(p)))
+
   /** For the whole game, not for one pile or card. */
   function gameItems(): MenuItem[] {
-    const inProgress =
-      !view.winner &&
-      (view.table.length > 0 ||
-        view.discard.length > 0 ||
-        view.players.some((p) => p.handCount > 0 || p.barrierCount !== undefined || p.peekCount || hasTokens(p)))
     return [
       {
         label: 'Iniciar partida',
-        onSelect: () =>
-          (!inProgress || confirm('¿Empezar otra partida? Se juntan y se barajan todas las cartas.')) &&
-          send({ type: 'start' }),
+        onSelect: () => setStarting(true),
       },
       { label: 'Mostrar jugadores', checked: playersShown, onSelect: togglePlayers },
       { label: 'Ayuda', onSelect: () => setHelping(true) },
@@ -355,6 +360,14 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             onClose={() => setSeenEndOf(view.gameNumber)}
           />
         )}
+        {starting && (
+          <StartDialog
+            players={view.players.filter((p) => p.connected)}
+            inProgress={inProgress}
+            send={send}
+            onClose={() => setStarting(false)}
+          />
+        )}
         {helping && <HelpDialog onClose={() => setHelping(false)} />}
         {choosingPeek && (
           <PeekCountDialog
@@ -432,6 +445,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
                     .join(' ')}
                 >
                   <span className="seat-dot" />
+                  {p.id === view.turn?.player && <TurnIcon isMe={p.id === view.me} />}
                   {p.id === view.me ? (
                     <button
                       className="player-name"
@@ -472,6 +486,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             ref={tableRef}
             cards={view.table}
             players={view.players}
+            current={view.turn?.player}
             me={view.me}
             seat={seat}
             justDroppedId={dropped?.version === view.version ? dropped.id : undefined}
@@ -482,7 +497,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             focusId={toFocus && !toFocus.provisional ? toFocus.id : undefined}
             onFocused={() => setFocusNext(null)}
           />
-          <PlayerCorners players={view.players} winner={view.winner?.id} me={view.me} seat={seat} onOpenMenu={(e) => openMenuBelow(e, 'tokens')} />
+          <PlayerCorners players={view.players} winner={view.winner?.id} current={view.turn?.player} me={view.me} seat={seat} onOpenMenu={(e) => openMenuBelow(e, 'tokens')} />
           {/* Floats over the bottom of the table so selecting a card never
               shifts the layout. */}
           {sel && selectedCard && (
@@ -568,20 +583,30 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             onFlip={flipInHand}
             onHover={setHovered}
           />
-          {showing ? (
-            <button className="show-hand primary" onClick={() => send({ type: 'stopShowing', owner: view.me })}>
-              Dejar de mostrar
-            </button>
-          ) : (
+          <div className="hand-buttons">
+            {showing ? (
+              <button className="show-hand primary" onClick={() => send({ type: 'stopShowing', owner: view.me })}>
+                Dejar de mostrar
+              </button>
+            ) : (
+              <button
+                className="show-hand"
+                title="Mostrarle cartas de mi mano a un solo jugador"
+                disabled={view.hand.length === 0 || audience.length === 0}
+                onClick={() => setChoosingShow(true)}
+              >
+                Mostrar
+              </button>
+            )}
             <button
-              className="show-hand"
-              title="Mostrarle cartas de mi mano a un solo jugador"
-              disabled={view.hand.length === 0 || audience.length === 0}
-              onClick={() => setChoosingShow(true)}
+              className={view.turn?.player === view.me ? 'primary' : undefined}
+              title="Terminar el turno"
+              disabled={!canPass(view.players, view.turn, view.me)}
+              onClick={() => view.turn && send({ type: 'pass', player: view.turn.player })}
             >
-              Mostrar
+              Paso
             </button>
-          )}
+          </div>
         </div>
       </div>
     </DragDropProvider>

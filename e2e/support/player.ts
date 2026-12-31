@@ -132,8 +132,12 @@ export class Player {
   }
 
   /** 3 cards to each player, and 2 barriers. */
-  async start() {
+  async start({ first, direction }: { first?: Player; direction?: 'Horario' | 'Antihorario' } = {}) {
     await this.gameAction('Iniciar partida')
+    const dialog = this.page.getByRole('dialog', { name: 'Iniciar partida' })
+    if (first) await dialog.getByRole('radio', { name: first.name }).check()
+    if (direction) await dialog.getByRole('radio', { name: direction, exact: true }).check()
+    await dialog.getByRole('button', { name: 'Iniciar', exact: true }).click()
   }
 
   async draw(count: number) {

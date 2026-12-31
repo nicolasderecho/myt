@@ -23,7 +23,7 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 - **Lobby**: Create a game or join
   an open one (up to 4 players); "Actualizar" (or coming back to the tab) refreshes the list, at most every 10 s.
 - **Deck**: click it to draw a card. Shuffle it with "Barajar", in its ⋯ menu.
-- **☰ menu**: "Iniciar partida" gathers and shuffles all cards, deals 3 to every connected player and sets 2 more
+- **☰ menu**: "Iniciar partida" asks who plays first and in which direction, gathers and shuffles all cards, deals 3 to every connected player and sets 2 more
   aside as their barriers (the padlock in their corner), "Mostrar jugadores"
   shows or hides the top bar with the players (hidden at first on phones; the browser remembers your choice), "Ayuda" lists
   the keyboard shortcuts and touch gestures, "Reiniciar" gathers and reshuffles all cards, and "Salir" leaves the game.
@@ -63,6 +63,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   has, in their corner of the table. Tap yours to discard one, to form a gem with 3 orbs, or to break a barrier with 3 gems and get its card.
   Without barriers, 3 gems win the game: "Tomar cerveza" tells everybody if they won or lost. Nothing
   happens by itself, so the others have time to respond.
+- **Turns**: a lightning bolt and a yellow border show whose turn it is. "Paso", next to your hand, ends yours. If the
+  player is away, anyone can press it. It is only a sign: everything can still be done out of turn.
 - **Red gems**: an object shows the ones it has printed (its life). Select it to add or remove one with + and −.
   Without any, the gem turns grey and the card stays until someone discards it.
 - **Counters**: the Bomba has one in its corner, to count the turns since it was played. Select the card to

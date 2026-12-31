@@ -18,6 +18,7 @@ import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
 import { GEMS_PER_BARRIER, GEMS_PER_BEER, ORBS_PER_GEM, hasTokens, tokensOf, type Token, type Tokens } from './tokens'
+import { canPass, passTurn, turnWithout, type Turn } from './turns'
 
 /** What each player starts with (knowledge/reglas/armado.md). */
 const STARTING_HAND = 3
@@ -82,6 +83,8 @@ export interface GameState {
    * A player who wasn't there at the start has no entry, unlike one who unlocked them all.
    */
   barriers?: Record<PlayerId, CardId[]>
+  /** Absent before the first game and after it ends. */
+  turn?: Turn
   /** Who won this game. With the name, because they can leave. */
   winner?: { id: PlayerId; name: string }
   /** How many games were started in this room, so clients can tell that this is another one. */
@@ -234,10 +237,19 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     case 'start': {
       const dealt = deal(gather(s, rng), STARTING_HAND)
       const present = s.players.filter((p) => p.connected)
+      const first = present.find((p) => p.id === action.first) ?? present[Math.floor(rng() * present.length)]
+      if (action.first && action.first !== first.id) return fail('Ese jugador ya no está')
+      const turn = { player: first.id, clockwise: action.clockwise ?? true }
       if (!dealt || dealt.deck.length < BARRIERS * present.length) return fail('No hay cartas para tantos jugadores')
       const deck = [...dealt.deck]
       const barriers = Object.fromEntries(present.map((p) => [p.id, deck.splice(-BARRIERS)]))
-      return { ok: true, state: { ...dealt, deck, barriers, gameNumber: (s.gameNumber ?? 0) + 1 } }
+      return { ok: true, state: { ...dealt, deck, barriers, turn, gameNumber: (s.gameNumber ?? 0) + 1 } }
+    }
+
+    case 'pass': {
+      if (s.turn?.player !== action.player) return fail('Ese turno ya terminó')
+      if (!canPass(s.players, s.turn, actor)) return fail('It is not your turn')
+      return { ok: true, state: { ...s, turn: passTurn(s.players, s.turn) } }
     }
 
     case 'play': {
@@ -358,7 +370,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       if (s.barriers?.[actor]?.length !== 0) return fail('You have barriers left')
       if (myTokens(s, actor).gem < GEMS_PER_BEER) return fail('Not enough gems')
       const { id, name } = s.players.find((p) => p.id === actor)!
-      return { ok: true, state: { ...s, winner: { id, name } } }
+      return { ok: true, state: { ...s, winner: { id, name }, turn: undefined } }
     }
 
     case 'recycleDiscard': {
@@ -384,6 +396,7 @@ function gather(s: GameState, rng: Rng): GameState {
     peeks: {},
     barriers: {},
     winner: undefined,
+    turn: undefined,
     players: s.players.map((p) => ({ ...p, tokens: undefined })),
   }
 }
@@ -429,7 +442,8 @@ const cardsOf = (s: GameState, id: PlayerId) => [...s.hands[id], ...(s.barriers?
 function standUp(s: GameState, id: PlayerId): GameState {
   const { [id]: _, ...hands } = s.hands
   const { [id]: __, ...barriers } = s.barriers ?? {}
-  return { ...s, hands, barriers, players: s.players.filter((p) => p.id !== id) }
+  const turn = turnWithout(s.players, s.turn, id)
+  return { ...s, hands, barriers, turn, players: s.players.filter((p) => p.id !== id) }
 }
 
 /** Leaving for good, unlike leave(). Their cards stay on the table, face down: they are still secret. */

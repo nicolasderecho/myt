@@ -145,6 +145,7 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
   background: color-mix(in srgb, var(--seat) 14%, transparent);
   pointer-events: none;
 }
+.player-area.current { border-color: var(--accent); box-shadow: 0 0 14px 2px var(--accent), inset 0 0 14px 2px color-mix(in srgb, var(--accent) 60%, transparent); }
 .player-area.offline, .corner.offline { opacity: 0.45; }
 .table-drop-area { position: absolute; inset: 0; }
 .table.drop-target { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -196,6 +197,8 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
 .corner.bottom { align-items: flex-end; }
 .corner-label { display: flex; flex-wrap: wrap; column-gap: 6px; min-width: 0; padding: 4px 8px; border-radius: 12px; background: rgb(18 19 28 / 0.75); font-size: 0.85em; }
 .corner-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.turn-icon { flex-shrink: 0; width: 1.2em; height: 1.2em; }
+.player .turn-icon { margin-right: 4px; vertical-align: -0.2em; }
 .corner-name .seat-dot { width: 1.2em; height: 1.2em; border: 1px solid rgb(0 0 0 / 0.4); }
 .area-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .corner-activity { color: var(--accent); }
@@ -244,7 +247,8 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 /* The button is always there, with a fixed width, so the hand doesn't move under a drag. */
 .hand-row { display: flex; gap: 8px; min-width: 0; }
 .hand-row .hand { flex: 1; min-width: 0; }
-.show-hand { flex-shrink: 0; width: 84px; padding: 8px 4px; }
+.hand-buttons { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; width: 84px; }
+.hand-buttons button { flex: 1; padding: 4px; }
 /* Reserve room for one row of cards (+ hover lift) so an empty hand doesn't collapse. */
 .hand { min-height: calc(var(--hand-card-w) / (677 / 977) + 20px); padding-top: 12px; }
 .card-row { display: flex; gap: 6px; }
@@ -340,6 +344,11 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 .game-over-dialog h2 { margin: 0 16px 8px; }
 .game-over-dialog p { margin: 0 16px 12px; overflow-wrap: anywhere; }
 .game-over-message { color: var(--muted); font-style: italic; }
+.start-dialog { width: min(420px, 100vw - 16px); }
+.start-options { overflow-y: auto; }
+.start-options p { margin: 0; padding: 0 12px 12px; color: var(--accent); }
+.start-options fieldset { padding-bottom: 12px; }
+.start-options label { min-width: 0; }
 .help-dialog { width: min(420px, 100vw - 16px); }
 .help-sections { display: flex; flex-direction: column; gap: 16px; padding: 0 12px 16px; overflow-y: auto; }
 .help-sections h3 { margin: 0 0 4px; font-size: 0.9em; color: var(--accent); }

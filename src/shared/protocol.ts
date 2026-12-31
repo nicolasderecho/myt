@@ -81,7 +81,10 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('changeCounter'), cardId, by: z.union([z.literal(1), z.literal(-1)]) }),
   z.object({ type: z.literal('recycleDiscard') }),
   z.object({ type: z.literal('reset') }),
-  z.object({ type: z.literal('start') }),
+  // Without `first`, somebody at random. The server chooses, so nobody can cheat.
+  z.object({ type: z.literal('start'), first: playerId.optional(), clockwise: z.boolean().optional() }),
+  // Whose turn I end. If two players press it for an absent one, the second is refused.
+  z.object({ type: z.literal('pass'), player: playerId }),
 ])
 
 /** Actions a player may request. (join/leave are server-only; see game.ts.) */

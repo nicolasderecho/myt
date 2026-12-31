@@ -479,7 +479,7 @@ orb per turn. Both need the same: a number on the card. So there is one `TableCa
 ### 38. Starting a game, and the barriers
 `start` gathers and shuffles everything, deals 3 cards to each connected player and sets 2 aside as their barriers.
 - **One action, not several messages**: nobody can draw in between, and nobody sees a half-started game. It works in the
-  middle of another game too, so "play again" is one click; the client asks first if there is something to lose.
+  middle of another game too; the dialog warns if there is something to lose.
 - **Shuffled once.** Fisher–Yates (`rng.ts`) gives every order the same chance, so a second pass adds nothing. Shuffling
   several times is for hands, which leave cards that were together near each other.
 - **`GameState.barriers`, not in `Player`**, which is public: the ids are secret even for their owner, who placed them
@@ -507,6 +507,19 @@ message for the winner or the losers.
 - **The message is picked at random in each browser**, not by the server: nobody needs to see the same one.
 - **Whoever joined after the start sees no dialog**, only the winner's corner: they didn't lose.
 - **Closing the dialog is remembered by `gameNumber`**, only on that screen, so it opens again if someone wins the next game.
+
+### 40. Turns
+`GameState.turn` says who has the turn and in which direction it goes. `src/shared/turns.ts` works out who is next.
+- **Only a sign.** The app doesn't stop anyone from acting out of turn, because the rules allow a lot of it (instants, Flash + Apurarse).
+- **The order is that of the seats around the table**, so nobody has to change places: the dialog only asks who is first
+  and the direction (with 3 or more). It relies on the half turn of §27.
+- **"Al azar" is chosen by the server**, as every shuffle.
+- **It can't get stuck.** Passing skips who is away, and anyone can pass for a player who went away during their turn. If that
+  player leaves for good, `standUp()` moves the turn on.
+- **`pass` says whose turn it ends**, so two players who press it for an absent one don't skip the next. It is
+  predicted (§15), which disables the button at once: a double click would be an error.
+- **A lightning bolt, not an hourglass**, which is the counter of Bomba (§37). It is just `public/tokens/turn.svg`. The
+  glow of the area is what is seen from afar, and the icon doesn't depend on telling colors apart.
 
 ## Testing strategy
 

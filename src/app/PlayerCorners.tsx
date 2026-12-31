@@ -6,10 +6,13 @@ import type { PlayerId } from '../shared/game'
 import type { PlayerSummary } from '../shared/view'
 import { activitiesOf } from './activity'
 import { tokenImage } from './Tokens'
+import { TurnIcon } from './TurnIcon'
 
 interface Props {
   players: PlayerSummary[]
   winner?: PlayerId
+  /** Whose turn it is. */
+  current?: PlayerId
   me: PlayerId
   /** Mine: it decides which side I see the table from. */
   seat: number
@@ -21,7 +24,7 @@ interface Props {
  * A layer over the table. Not inside the table: there the cards, which have to be draggable
  * anywhere, would cover it, and nobody would notice that someone is searching the deck.
  */
-export function PlayerCorners({ players, winner, me, seat, onOpenMenu }: Props) {
+export function PlayerCorners({ players, winner, current, me, seat, onOpenMenu }: Props) {
   return (
     <div className="corner-layer">
       {players.map((p) => {
@@ -46,6 +49,7 @@ export function PlayerCorners({ players, winner, me, seat, onOpenMenu }: Props) 
             <div className="corner-label">
               <div className="corner-name">
                 <span className="seat-dot" />
+                {p.id === current && <TurnIcon isMe={isMe} />}
                 <span className="area-name">{p.name}</span>
                 {isMe && <span>(yo)</span>}
               </div>

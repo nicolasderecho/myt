@@ -90,13 +90,11 @@ describe('when somebody wins', () => {
     expect(dialog()).toBeNull()
   })
 
-  it('"Iniciar partida" does not ask, since the game is over', async () => {
-    const confirm = vi.spyOn(window, 'confirm')
-    const { user, send } = setup(won('bob', 'Bob'))
+  it('"Iniciar partida" does not warn, since the game is over', async () => {
+    const { user } = setup(won('bob', 'Bob'))
     await user.click(screen.getByRole('button', { name: 'Cerrar' }))
     await user.click(screen.getByRole('button', { name: 'Opciones' }))
     await user.click(screen.getByRole('menuitem', { name: 'Iniciar partida' }))
-    expect(confirm).not.toHaveBeenCalled()
-    expect(send).toHaveBeenCalledWith({ type: 'start' })
+    expect(screen.getByRole('dialog', { name: 'Iniciar partida' })).not.toHaveTextContent('se pierde')
   })
 })

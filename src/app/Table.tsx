@@ -15,6 +15,8 @@ interface Props {
   ref: Ref<HTMLElement>
   cards: TableCardView[]
   players: PlayerSummary[]
+  /** Whose turn it is. */
+  current?: PlayerId
   me: PlayerId
   /** Mine: it decides which side I see the table from. */
   seat: number
@@ -29,7 +31,7 @@ interface Props {
   onFocused: () => void
 }
 
-export function Table({ ref, cards, players, me, seat, justDroppedId, selectedId, onSelect, onFlip, onHover, focusId, onFocused }: Props) {
+export function Table({ ref, cards, players, current, me, seat, justDroppedId, selectedId, onSelect, onFlip, onHover, focusId, onFocused }: Props) {
   const { ref: dropRef, isDropTarget } = useDroppable({
     id: TABLE_ID,
     // Only the pointer counts. By default an overlapping card would be enough.
@@ -40,7 +42,7 @@ export function Table({ ref, cards, players, me, seat, justDroppedId, selectedId
       {/* Fills the table. Separate because the section's ref belongs to our parent. */}
       <div className="table-drop-area" ref={dropRef} />
       {players.map((p) => (
-        <PlayerArea key={p.id} player={p} isMe={p.id === me} mySeat={seat} />
+        <PlayerArea key={p.id} player={p} isCurrent={p.id === current} isMe={p.id === me} mySeat={seat} />
       ))}
       {cards.map((c) => (
         <TableCard
@@ -61,14 +63,15 @@ export function Table({ ref, cards, players, me, seat, justDroppedId, selectedId
 }
 
 /** The color of a player's corner of the table; what it says is in PlayerCorners. Just drawn: it doesn't limit where cards can go. */
-function PlayerArea({ player, isMe, mySeat }: { player: PlayerSummary; isMe: boolean; mySeat: number }) {
+function PlayerArea(props: { player: PlayerSummary; isCurrent: boolean; isMe: boolean; mySeat: number }) {
+  const { player, isCurrent, isMe, mySeat } = props
   const { x, y: top } = areaOnScreen(mySeat, player.seat)
   return (
     <div
       role="group"
       aria-label={`Zona de ${player.name}${isMe ? ' (yo)' : ''}`}
       data-seat={player.seat}
-      className={['player-area', top === 0 ? 'top' : 'bottom', player.connected ? '' : 'offline'].join(' ').trim()}
+      className={['player-area', isCurrent ? 'current' : '', player.connected ? '' : 'offline'].filter(Boolean).join(' ')}
       style={{ left: `${x * 100}%`, top: `${top * 100}%`, width: `${AREA_SIZE * 100}%`, height: `${AREA_SIZE * 100}%` }}
     />
   )

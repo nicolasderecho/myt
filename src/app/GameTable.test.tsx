@@ -177,13 +177,16 @@ describe('GameTable', () => {
     const [ana, bob] = makeView().players
     const untouched = { hand: [], players: [ana, bob].map((p) => ({ ...p, handCount: 0 })) }
 
-    it('starts a game, without asking if there is none yet', async () => {
-      const confirm = vi.spyOn(window, 'confirm')
-      const { send, user } = await openOptions(makeView(untouched))
+    const openStart = async (view: PlayerView) => {
+      const { send, user } = await openOptions(view)
       expect(options()).toEqual(['Iniciar partida', 'Mostrar jugadores', 'Ayuda', 'Reiniciar', 'Salir'])
       await user.click(screen.getByRole('menuitem', { name: 'Iniciar partida' }))
-      expect(confirm).not.toHaveBeenCalled()
-      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'start' })
+      expect(send).not.toHaveBeenCalled()
+      return screen.getByRole('dialog', { name: 'Iniciar partida' })
+    }
+
+    it('starting a game has no warning if there is none yet', async () => {
+      expect(await openStart(makeView(untouched))).not.toHaveTextContent('se pierde')
     })
 
     it.each<[string, Partial<PlayerView>]>([
@@ -191,12 +194,8 @@ describe('GameTable', () => {
       ['barriers', { players: [ana, { ...bob, handCount: 0, barrierCount: 2 }], hand: [] }],
       ['a discarded card', { ...untouched, discard: [{ id: 'c7', kind: 'libros' }] }],
       ['an orb', { ...untouched, players: [{ ...untouched.players[0], tokens: { orb: 1, gem: 0 } }] }],
-    ])('asks before starting another game, if there is %s', async (_, over) => {
-      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
-      const { send, user } = await openOptions(makeView(over))
-      await user.click(screen.getByRole('menuitem', { name: 'Iniciar partida' }))
-      expect(confirm).toHaveBeenCalledOnce()
-      expect(send).not.toHaveBeenCalled()
+    ])('warns that the current game will be lost, if there is %s', async (_, over) => {
+      expect(await openStart(makeView(over))).toHaveTextContent('la partida actual se pierde')
     })
 
     it.each([true, false])('asks before starting over (answer: %s)', async (answer) => {
