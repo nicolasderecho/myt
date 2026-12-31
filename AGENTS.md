@@ -47,7 +47,7 @@ sandbox: it enforces physical card consistency, not the game's rules.
 - Components take dependencies via props (`send`, `api`) so they can be tested
   without a network. Query by role, label or alt text in tests (accessible UI).
 - Table coordinates are normalized `0..1` and shared by everyone. To put them on a screen, or read them from
-  one, use `seenFrom()` (`src/shared/seats.ts`): players at the top see the table flipped. The top of the deck and discard is the
+  one, use `seenFrom()` (`src/shared/seats.ts`): players at the top see the table turned half way. The top of the deck and discard is the
   **end** of the array.
 - After editing `cloudflare.config.ts`, run `npm run types`.
 - Card art: originals in `cartas/`; run `npm run cards` to regenerate

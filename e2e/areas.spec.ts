@@ -48,7 +48,7 @@ test('a card dropped by the player opposite lands where they drop it', async ({ 
   const [bobs, anas] = [await bob.tablePosition(bob.tableCards), await ana.tablePosition(ana.tableCards)]
   expect(bobs.x).toBeCloseTo(0.7, 1)
   expect(bobs.y).toBeCloseTo(0.8, 1)
-  expect(anas.x).toBeCloseTo(0.7, 1)
+  expect(anas.x).toBeCloseTo(0.3, 1)
   await ana.close()
   await bob.close()
 })

@@ -22,10 +22,10 @@ test.afterEach(async () => {
 
 /**
  * Within 2% of the table, for whoever is looking. `at` is as Ana sees it: Bob sits
- * opposite, so he sees the table upside down.
+ * opposite, so he sees the table turned half way.
  */
 async function expectAt(viewer: Player, card: Locator, at: Point) {
-  const { x, y } = viewer === bob ? { x: at.x, y: 1 - at.y } : at
+  const { x, y } = viewer === bob ? { x: 1 - at.x, y: 1 - at.y } : at
   await expect(card).toHaveCount(1)
   await viewer.expectCardsConfirmed()
   await expect.poll(async () => Math.abs((await viewer.tablePosition(card)).x - x)).toBeLessThan(0.02)

@@ -29,17 +29,19 @@ export const areaOf = (seat: number): Point => AREAS[seat % MAX_PLAYERS]
 
 /**
  * Converts a position between the shared table and the screen of whoever sits in `seat`, in
- * either direction. Players at the top see the table flipped, so their area is next to their hand.
+ * either direction. Players at the top see the table turned half way, as from the other side of a
+ * real one: their area is next to their hand, and clockwise is the same for everybody.
  */
 export function seenFrom(seat: number, { x, y }: Point): Point {
-  return { x, y: areaOf(seat).y === 0 ? 1 - y : y }
+  return areaOf(seat).y === 0 ? { x: 1 - x, y: 1 - y } : { x, y }
 }
 
 /** The top left corner of the area of `seat`, on the screen of whoever sits in `mySeat`. */
 export function areaOnScreen(mySeat: number, seat: number): Point {
   const { x, y } = areaOf(seat)
   const half = AREA_SIZE / 2
-  return { x, y: seenFrom(mySeat, { x, y: y + half }).y - half } // flip its center, not its corner
+  const center = seenFrom(mySeat, { x: x + half, y: y + half }) // turn its center, not its corner
+  return { x: center.x - half, y: center.y - half }
 }
 
 /** Places for cards in an area, from its corner. 3 × 2 cards fit side by side on a phone. */

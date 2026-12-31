@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areaOf, playPosition, seenFrom } from './seats'
+import { areaOf, areaOnScreen, playPosition, seenFrom } from './seats'
 
 type Point = { x: number; y: number }
 const isInside = (seat: number, { x, y }: Point) => {
@@ -27,9 +27,28 @@ describe('areas of the table', () => {
 describe('seenFrom', () => {
   const card = { x: 0.3, y: 0.9 }
 
-  it('changes nothing for the seats at the bottom, and flips the table for those at the top', () => {
-    expect([0, 1, 2, 3].map((seat) => seenFrom(seat, card).y)).toEqual([0.9, 1 - 0.9, 0.9, 1 - 0.9])
-    expect([0, 1, 2, 3].map((seat) => seenFrom(seat, card).x)).toEqual([0.3, 0.3, 0.3, 0.3])
+  it('changes nothing for the seats at the bottom, and turns the table half way for those at the top', () => {
+    for (const seat of [0, 2]) expect(seenFrom(seat, card)).toEqual(card)
+    for (const seat of [1, 3]) expect(seenFrom(seat, card)).toEqual({ x: 1 - 0.3, y: 1 - 0.9 })
+  })
+
+  it('is its own opposite, so it also converts back', () => {
+    for (const seat of [0, 1, 2, 3]) {
+      const { x, y } = seenFrom(seat, seenFrom(seat, card))
+      expect(x).toBeCloseTo(card.x)
+      expect(y).toBeCloseTo(card.y)
+    }
+  })
+
+  // A mirror would turn clockwise into counterclockwise for half of the players.
+  it.each([0, 1, 2, 3])('goes around the seats in the same direction on every screen (seat %i)', (mySeat) => {
+    const corners = [0, 1, 3, 2].map((seat) => areaOnScreen(mySeat, seat))
+    // The area of the polygon: positive is clockwise, because y grows downwards.
+    const area = corners.reduce((sum, p, i) => {
+      const next = corners[(i + 1) % 4]
+      return sum + p.x * next.y - next.x * p.y
+    }, 0)
+    expect(area).toBeGreaterThan(0)
   })
 
   it.each([0, 1, 2, 3])('puts the cards I play in the lower half of my screen (seat %i)', (seat) => {

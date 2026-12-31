@@ -67,7 +67,7 @@ test('E and R turn the card under the pointer, which keeps its angle when moved'
   await expectAngle(30)
 
   await ana.drag(ana.tableCards, await ana.tablePoint(0.7, 0.3))
-  await expect.poll(async () => (await bob.tablePosition(bob.tableCards)).x).toBeCloseTo(0.7, 1)
+  await expect.poll(async () => (await bob.tablePosition(bob.tableCards)).x).toBeCloseTo(0.3, 1)
   await expectAngle(30)
 })
 
