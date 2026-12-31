@@ -166,18 +166,18 @@ describe('GameTable', () => {
       await user.click(screen.getByRole('button', { name: 'Opciones' }))
       return { send, user }
     }
-    const options = () => screen.getAllByRole('menuitem').map((item) => item.textContent)
+    const options = () => [...screen.getByRole('menu').children].map((item) => item.textContent)
 
     it('deals the 3 cards everyone starts with', async () => {
       const { send, user } = await openOptions()
-      expect(options()).toEqual(['Repartir 3 a cada uno', 'Ayuda', 'Reiniciar'])
+      expect(options()).toEqual(['Repartir 3 a cada uno', 'Mostrar jugadores', 'Ayuda', 'Reiniciar', 'Salir'])
       await user.click(screen.getByRole('menuitem', { name: 'Repartir 3 a cada uno' }))
       expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'deal', count: 3 })
     })
 
     it.each([
-      [6, ['Repartir 3 a cada uno', 'Ayuda', 'Reiniciar']],
-      [5, ['Ayuda', 'Reiniciar']],
+      [6, ['Repartir 3 a cada uno', 'Mostrar jugadores', 'Ayuda', 'Reiniciar', 'Salir']],
+      [5, ['Mostrar jugadores', 'Ayuda', 'Reiniciar', 'Salir']],
     ])('offers to deal only if there are enough cards (2 players, %i cards)', async (deckCount, expected) => {
       await openOptions(makeView({ deckCount }))
       expect(options()).toEqual(expected)

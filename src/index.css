@@ -87,15 +87,14 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 /* ---------- Game layout ---------- */
 .game {
   height: 100dvh;
-  display: grid;
-  grid-template-rows: auto 1fr; /* header, board; then hand */
-  grid-auto-rows: auto;
+  display: flex;
+  flex-direction: column; /* players (can be hidden), board, hand */
   gap: 8px;
   padding: 8px;
 }
 /* It scrolls sideways, so it cuts off what is higher than itself: the areas for a finger and the focus outlines.
    The padding makes room for them, and the negative margin gives that room back to the table. */
-.players { display: flex; align-items: center; gap: 12px; margin: -8px; padding: 8px; overflow-x: auto; }
+.players { flex-shrink: 0; display: flex; align-items: center; gap: 12px; margin: -8px; padding: 8px; overflow-x: auto; }
 /* Always as high as the names: it stretches to them, without any height of its own.
    On one line always: if it wrapped, the table would move under a card being dragged. */
 .leave { position: relative; align-self: stretch; flex-shrink: 0; padding: 0 10px; border-radius: 999px; white-space: nowrap; font-size: 0.9em; }
@@ -112,7 +111,7 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
 .player-count { color: var(--muted); margin-left: 6px; }
 .player-searching { color: var(--accent); margin-left: 6px; }
 
-.board { display: flex; gap: 8px; min-height: 0; }
+.board { flex: 1; display: flex; gap: 8px; min-height: 0; }
 .table-wrap { position: relative; flex: 1; display: flex; min-height: 0; }
 .table {
   position: relative;
@@ -140,22 +139,13 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
 .table-card[data-dnd-dragging], .table-card.just-dropped { transition: none !important; }
 .player-area {
   position: absolute;
-  display: flex;
-  gap: 6px;
-  padding: 8px 12px;
   /* The tint alone is hard to tell apart on green, mostly red and pink. */
   border: 2px solid color-mix(in srgb, var(--seat) 55%, transparent);
   border-radius: 16px;
   background: color-mix(in srgb, var(--seat) 14%, transparent);
   pointer-events: none;
-  font-size: 0.85em;
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
 }
-.player-area.top { align-items: flex-start; }
-.player-area.bottom { align-items: flex-end; }
-.player-area .seat-dot { width: 1.2em; height: 1.2em; border: 1px solid rgb(0 0 0 / 0.4); }
-.player-area.offline { opacity: 0.45; }
-.area-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player-area.offline, .corner.offline { opacity: 0.45; }
 .table-drop-area { position: absolute; inset: 0; }
 .table.drop-target { outline: 2px solid var(--accent); outline-offset: -2px; }
 
@@ -198,12 +188,20 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
 .token-supply { display: flex; gap: 8px; flex-shrink: 0; }
 .token-supply button { width: 48px; height: 44px; padding: 5px; touch-action: manipulation; }
 .token-supply img { display: block; width: 100%; height: 100%; }
+
+/* ---------- What each corner of the table says ---------- */
 /* Over the cards (their flip can lift them), under the action bar. Only my own counts take clicks. */
-.token-layer { position: absolute; inset: 0; z-index: 1000; pointer-events: none; }
-.token-corner { position: absolute; display: flex; justify-content: flex-end; align-items: flex-start; padding: 6px; }
-.token-corner.bottom { align-items: flex-end; }
-.token-counts { display: flex; gap: 8px; padding: 4px 10px; border: 1px solid transparent; border-radius: 999px; background: rgb(18 19 28 / 0.75); color: var(--text); font-weight: 600; line-height: 1; }
-button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5f78; touch-action: manipulation; }
+.corner-layer { position: absolute; inset: 0; z-index: 1000; pointer-events: none; }
+.corner { position: absolute; display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; padding: 6px; }
+.corner.bottom { align-items: flex-end; }
+.corner-label { display: flex; flex-wrap: wrap; column-gap: 6px; min-width: 0; padding: 4px 8px; border-radius: 12px; background: rgb(18 19 28 / 0.75); font-size: 0.85em; }
+.corner-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.corner-name .seat-dot { width: 1.2em; height: 1.2em; border: 1px solid rgb(0 0 0 / 0.4); }
+.area-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.corner-activity { color: var(--accent); }
+.corner-counts { display: flex; align-items: center; flex-shrink: 0; padding-left: 10px; border-radius: 999px; background: rgb(18 19 28 / 0.75); font-weight: 600; line-height: 1; }
+.token-counts { display: flex; gap: 8px; padding: 4px 10px; border: 1px solid transparent; border-radius: 999px; color: var(--text); font-weight: 600; line-height: 1; }
+button.token-counts { pointer-events: auto; min-height: 36px; margin-left: 8px; border-color: #5a5f78; background: none; touch-action: manipulation; }
 button.token-counts:disabled { opacity: 1; }
 .token-count { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .token-count img { width: 20px; height: 20px; }
@@ -288,6 +286,9 @@ button.token-counts:disabled { opacity: 1; }
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
 }
 .pile-menu button { width: 100%; text-align: left; background: none; border-color: transparent; }
+/* As on Windows: with an option that can be checked, the whole menu leaves room for the ✓. */
+.pile-menu:has([role='menuitemcheckbox']) button { position: relative; padding-left: 36px; }
+.pile-menu [aria-checked='true']::before { content: '✓' / ''; position: absolute; left: 12px; }
 .pile-menu button.danger { color: color-mix(in srgb, var(--danger), white 30%); } /* lighter, to be readable as text */
 .pile-menu button.repeatable { width: calc(100% / 3 - 4px); height: 40px; margin: 0 2px; padding-block: 0; vertical-align: top; text-align: center; background: var(--panel-2); }
 
@@ -406,7 +407,7 @@ kbd { padding: 1px 6px; border: 1px solid #5a5f78; border-radius: 4px; backgroun
 /* Phones: piles go above the table as a row. */
 @media (max-width: 640px) {
   .board { flex-direction: column-reverse; }
-  .piles { flex-direction: row; width: 100%; justify-content: space-between; align-items: flex-start; }
+  .piles { flex-direction: row; overflow: visible; /* or it cuts off the focus outlines */ width: 100%; justify-content: space-between; align-items: flex-start; }
   .game-options { margin-left: auto; }
   .pile-label { display: none; }
   /* Out of the flow, so the pile is as high as a card. "Descarte" fits inside the dashed line at this size. */
@@ -414,8 +415,11 @@ kbd { padding: 1px 6px; border: 1px solid #5a5f78; border-radius: 4px; backgroun
   .pile-label.short.empty { bottom: 50%; transform: translate(-50%, 50%); padding: 0; background: none; color: var(--muted); font-size: 0.7em; font-weight: 400; }
   .action-bar .wide-only { display: none; }
   .action-bar .bar-more { display: inline-block; min-width: 44px; }
-  /* An area is too narrow for the name and the counts side by side: they go on the next line. */
-  .token-corner { justify-content: flex-start; padding: 6px 8px; }
-  .token-corner.top { padding-top: 32px; }
-  .token-corner.bottom { padding-bottom: 32px; }
+  /* A corner is too narrow for the name and the counts side by side: one above the other, the name at the edge. */
+  .corner { flex-direction: column; justify-content: flex-start; align-items: flex-start; }
+  .corner.bottom { flex-direction: column-reverse; align-items: flex-start; }
+  .corner-label { display: block; max-width: 100%; }
+  .corner-counts { padding-left: 8px; }
+  .token-counts { gap: 6px; padding-inline: 6px; }
+  button.token-counts { margin-left: 6px; }
 }

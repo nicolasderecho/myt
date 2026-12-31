@@ -1,0 +1,99 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { PlayerView } from '../shared/view'
+import { GameTable } from './GameTable'
+
+const view: PlayerView = {
+  me: 'ana',
+  version: 1,
+  players: [
+    { id: 'ana', name: 'Ana', seat: 0, connected: true, handCount: 1 },
+    { id: 'bob', name: 'Bob', seat: 1, connected: true, handCount: 5 },
+  ],
+  hand: [{ id: 'c1', kind: 'fuego' }],
+  deckCount: 30,
+  discard: [],
+  table: [],
+}
+
+function setup(over: Partial<PlayerView> = {}) {
+  const onLeave = vi.fn()
+  const { unmount } = render(
+    <GameTable view={{ ...view, ...over }} send={vi.fn()} onLeave={onLeave} onRename={vi.fn()} />,
+  )
+  const user = userEvent.setup()
+  const openOptions = () => user.click(screen.getByRole('button', { name: 'Opciones' }))
+  return { onLeave, user, openOptions, unmount }
+}
+const row = () => screen.queryByRole('banner')
+const option = () => screen.getByRole('menuitemcheckbox', { name: 'Mostrar jugadores' })
+const phone = (matches: boolean) => vi.stubGlobal('matchMedia', () => ({ matches }))
+
+beforeEach(() => localStorage.clear())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe('the row of players', () => {
+  it.each([
+    ['a phone', true],
+    ['a wide screen', false],
+  ])('on %s, starts hidden: %s', async (_, isPhone) => {
+    phone(isPhone)
+    const { openOptions } = setup()
+    expect(row() === null).toBe(isPhone)
+    await openOptions()
+    expect(option()).toHaveAttribute('aria-checked', String(!isPhone))
+  })
+
+  it.each([true, false])('"Mostrar jugadores" switches it, and is remembered (phone: %s)', async (isPhone) => {
+    phone(isPhone)
+    const { user, openOptions, unmount } = setup()
+    await openOptions()
+    await user.click(option())
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(row() !== null).toBe(isPhone)
+
+    unmount()
+    setup()
+    expect(row() !== null).toBe(isPhone)
+  })
+})
+
+describe('"Salir" in the ☰ menu', () => {
+  it.each([true, false])('asks first, like the button (answer: %s)', async (answer) => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(answer)
+    const { onLeave, user, openOptions } = setup()
+    await openOptions()
+    await user.click(screen.getByRole('menuitem', { name: 'Salir' }))
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/tu carta quedará/i))
+    expect(onLeave).toHaveBeenCalledTimes(answer ? 1 : 0)
+  })
+})
+
+describe('the corners say the same as the row', () => {
+  beforeEach(() => phone(true))
+  const [ana, bob] = view.players
+
+  it('how many cards everybody holds', () => {
+    setup()
+    expect(screen.getByRole('img', { name: 'Mis cartas en la mano: 1' })).toHaveTextContent('1')
+    expect(screen.getByRole('img', { name: 'Cartas en la mano de Bob: 5' })).toHaveTextContent('5')
+  })
+
+  it.each<[string, PlayerView['players']]>([
+    ['(buscando en el mazo)', [ana, { ...bob, searchingDeck: true }]],
+    ['(mirando 3 cartas del mazo)', [ana, { ...bob, peekCount: 3 }]],
+    ['(mirando 1 carta de Ana)', [{ ...ana, showing: { to: 'bob', count: 1 } }, bob]],
+  ])('who is looking at cards: Bob %s', (text, players) => {
+    setup({ players })
+    expect(within(screen.getByText('Bob').closest<HTMLElement>('.corner-label')!).getByText(text)).toBeInTheDocument()
+  })
+
+  it('and nothing else when nobody is', () => {
+    setup()
+    expect(screen.queryByText(/^\(.*(buscando|mirando)/)).toBeNull()
+  })
+})

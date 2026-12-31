@@ -303,6 +303,11 @@ the back button left the room.
   "this pile or card". Without those buttons the row above the table on phones is only as high as a card.
 - **"Ayuda", also there, replaces the hints that were always on the screen** (`HelpDialog.tsx`), so adding one takes no
   room from the table. It shows the keyboard and the touch hints everywhere: guessing the device is unreliable.
+- **The row of players can be hidden** ("Mostrar jugadores"), and is at first on phones, where it takes a tenth of the table. So
+  everything needed while playing is also in the corners (`PlayerCorners.tsx`): the hand size, and "(buscando en el mazo)",
+  or someone could look at the deck unnoticed. Flights to a player go to their corner if there is no row. Renaming
+  and removing someone need the row, but they are rare. The choice is of this browser (`localStorage`), not of the room.
+- **The corners are a layer over the cards**, names included, so no card can cover the notice.
 - **There is no "draw N"**: the rules draw one card per action, and a click on the deck does that. Dealing has no
   number either: everyone starts with 3. The server still accepts any number in `draw` and `deal`, so bringing
   the inputs back would only be a change of the UI.
@@ -430,7 +435,7 @@ a gem in one action. They are public, so they are part of `Player` and need no f
 - **They fly like cards** (§17), worked out from two views by `tokensMoved()`. That is how others notice it in time.
   It isn't predicted (§15): with my own guess on screen there would be no change left to animate.
 - **The counts are in each player's corner**, not in the top bar, which doesn't fit on a phone. They are a layer
-  over the table (`TokenCounts`), so that cards never cover them, and only mine take clicks.
+  over the table (`PlayerCorners`), so that cards never cover them, and only mine take clicks.
 - **SVG drawings** (`public/tokens/`), sharp at any size and under 2 kB each.
 - An absent player with orbs or gems keeps the seat, as with cards (§25).
 

@@ -12,6 +12,7 @@ import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
 import { playPosition } from '../shared/seats'
 import { ORBS_PER_GEM, hasTokens, tokensOf } from '../shared/tokens'
 import { mySeat, type PlayerSummary, type PlayerView, type TableCardView } from '../shared/view'
+import { activitiesOf } from './activity'
 import { CounterStepper } from './Counter'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
 import { Hand } from './Hand'
@@ -21,15 +22,17 @@ import { NameDialog } from './NameDialog'
 import { PeekCountDialog, PeekDialog } from './PeekDialog'
 import { Pile } from './Pile'
 import { PileMenu, type MenuItem } from './PileMenu'
+import { PlayerCorners } from './PlayerCorners'
 import { SearchDialog } from './SearchDialog'
 import { ShowHandDialog } from './ShowHandDialog'
 import { ShownCardsDialog } from './ShownCardsDialog'
 import { Table } from './Table'
-import { TokenCounts, TokenSupply } from './Tokens'
+import { TokenSupply } from './Tokens'
 import { useCardFlights } from './useCardFlights'
 import { useCardKeys } from './useCardKeys'
 import { useCardZoom } from './useCardZoom'
 import { useCloseRequest } from './useCloseRequest'
+import { usePlayersRow } from './usePlayersRow'
 import { useTouchZoom } from './useTouchZoom'
 import { TouchZoomPreview, ZoomPreview } from './ZoomPreview'
 
@@ -56,6 +59,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [choosingShow, setChoosingShow] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [helping, setHelping] = useState(false)
+  const [playersShown, togglePlayers] = usePlayersRow()
   const [menu, setMenu] = useState<Menu>(null)
   const [dropped, setDropped] = useState<{ id: CardId; version: number } | null>(null)
   const [focusNext, setFocusNext] = useState<{ id?: CardId; x: number; y: number } | null>(null)
@@ -222,12 +226,14 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
         onSelect: () => send({ type: 'deal', count: STARTING_HAND }),
       })
     }
+    items.push({ label: 'Mostrar jugadores', checked: playersShown, onSelect: togglePlayers })
     items.push({ label: 'Ayuda', onSelect: () => setHelping(true) })
     items.push({
       label: 'Reiniciar',
       danger: true,
       onSelect: () => confirm('¿Juntar todas las cartas y barajar?') && send({ type: 'reset' }),
     })
+    items.push({ label: 'Salir', onSelect: leave })
     return items
   }
 
@@ -377,61 +383,55 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
         {menu && (
           <PileMenu x={menu.x} y={menu.y} items={menuItems(menu.of)} onClose={closeMenu} />
         )}
-        <header className="players">
-          <button onClick={leave} className="leave">
-            ← Salir
-          </button>
-          <ul>
-            {view.players.map((p) => (
-              <li
-                key={p.id}
-                data-player-id={p.id}
-                data-seat={p.seat}
-                className={['player', p.id === view.me ? 'me' : '', p.connected ? '' : 'offline']
-                  .filter(Boolean)
-                  .join(' ')}
-              >
-                <span className="seat-dot" />
-                {p.id === view.me ? (
-                  <button
-                    className="player-name"
-                    aria-label={`Cambiar mi nombre (${p.name})`}
-                    title="Cambiar mi nombre"
-                    onClick={() => setRenaming(true)}
-                  >
-                    {p.name} <span aria-hidden="true">✎</span>
-                  </button>
-                ) : (
-                  <span className="player-name">{p.name}</span>
-                )}
-                <span className="player-count">{p.handCount} cartas</span>
-                {p.peekCount && (
-                  <span className="player-searching">
-                    mirando {p.peekCount} {p.peekCount === 1 ? 'carta' : 'cartas'} del mazo
-                  </span>
-                )}
-                {view.players
-                  .filter((owner) => owner.showing?.to === p.id)
-                  .map(({ id, name, showing }) => (
-                    <span key={id} className="player-searching">
-                      mirando {showing!.count} {showing!.count === 1 ? 'carta' : 'cartas'} de {name}
+        {playersShown && (
+          <header className="players">
+            <button onClick={leave} className="leave">
+              ← Salir
+            </button>
+            <ul>
+              {view.players.map((p) => (
+                <li
+                  key={p.id}
+                  data-player-id={p.id}
+                  data-seat={p.seat}
+                  className={['player', p.id === view.me ? 'me' : '', p.connected ? '' : 'offline']
+                    .filter(Boolean)
+                    .join(' ')}
+                >
+                  <span className="seat-dot" />
+                  {p.id === view.me ? (
+                    <button
+                      className="player-name"
+                      aria-label={`Cambiar mi nombre (${p.name})`}
+                      title="Cambiar mi nombre"
+                      onClick={() => setRenaming(true)}
+                    >
+                      {p.name} <span aria-hidden="true">✎</span>
+                    </button>
+                  ) : (
+                    <span className="player-name">{p.name}</span>
+                  )}
+                  <span className="player-count">{p.handCount} cartas</span>
+                  {activitiesOf(p, view.players).map((activity) => (
+                    <span key={activity} className="player-searching">
+                      {activity}
                     </span>
                   ))}
-                {p.searchingDeck && <span className="player-searching">buscando en el mazo</span>}
-                {!p.connected && (
-                  <button
-                    className="player-remove"
-                    aria-label={`Sacar a ${p.name}`}
-                    title={`Sacar a ${p.name}`}
-                    onClick={() => removePlayer(p)}
-                  >
-                    ✕
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </header>
+                  {!p.connected && (
+                    <button
+                      className="player-remove"
+                      aria-label={`Sacar a ${p.name}`}
+                      title={`Sacar a ${p.name}`}
+                      onClick={() => removePlayer(p)}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </header>
+        )}
 
         <div className="board">
           <div className="table-wrap">
@@ -449,7 +449,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             focusId={toFocus && !toFocus.provisional ? toFocus.id : undefined}
             onFocused={() => setFocusNext(null)}
           />
-          <TokenCounts players={view.players} me={view.me} seat={seat} onOpenMenu={(e) => openMenuBelow(e, 'tokens')} />
+          <PlayerCorners players={view.players} me={view.me} seat={seat} onOpenMenu={(e) => openMenuBelow(e, 'tokens')} />
           {/* Floats over the bottom of the table so selecting a card never
               shifts the layout. */}
           {sel && selectedCard && (

@@ -48,7 +48,7 @@ export class Player {
     browser: Browser,
     testInfo: TestInfo,
     baseName: string,
-    { lagMs = 0 } = {},
+    { lagMs = 0, showPlayers = true as boolean | null } = {},
   ): Promise<Player> {
     const name = `${baseName} ${testInfo.workerIndex}${Math.random().toString(36).slice(2, 6)}`
     const project = testInfo.project.use
@@ -57,6 +57,14 @@ export class Player {
     await context.addInitScript((identity) => {
       localStorage.setItem('myt.identity', JSON.stringify(identity))
     }, { id: crypto.randomUUID(), name })
+    // Most specs look at the row of players, which phones hide at first. null: as in a new browser.
+    if (showPlayers !== null) {
+      await context.addInitScript(
+        // Only the first time, so a choice made during the test survives a reload.
+        (shown) => localStorage.getItem('myt.showPlayers') ?? localStorage.setItem('myt.showPlayers', shown),
+        String(showPlayers),
+      )
+    }
     if (lagMs > 0) {
       // Simulate a slow connection: everything the server says arrives late.
       await context.routeWebSocket(/\/api\/rooms\//, (ws) => {
@@ -220,6 +228,12 @@ export class Player {
     for (const i of leaveOut) await this.searchCards.nth(i).click()
     await this.searchDialog.getByRole('button', { name: /^Mostrar \d/ }).click()
     await expect(this.searchDialog).toHaveCount(0)
+  }
+
+  /** What a player's corner says about their cards, which others see instead of the row of players. */
+  handSizeOf(player: Player) {
+    const name = player === this ? 'Mis cartas en la mano' : `Cartas en la mano de ${player.name}`
+    return this.page.getByRole('img', { name: new RegExp(`^${name}: `) })
   }
 
   // ---------- Orbs and gems ----------

@@ -1,5 +1,5 @@
 /**
- * Flies cards between a hand (mine, or the name of another player) and the deck, discard pile
+ * Flies cards between a hand (mine, or the name or corner of another player) and the deck, discard pile
  * or table, in both directions. Also from the table to the discard pile, and orbs and gems
  * between their supply and the counts of a player.
  *
@@ -208,8 +208,13 @@ function myHandSpot(root: HTMLElement): Spot | null {
 
 function playerSpot(root: HTMLElement, id: PlayerId): Spot | null {
   const player = root.querySelector(`[data-player-id="${id}"]`)
+  if (!player) {
+    // The row of players is hidden: how many cards they hold, in their corner of the table.
+    const hand = root.querySelector(`[data-hand-of="${id}"] img`)
+    return hand && spotOf(hand)
+  }
   // About the height of the name, so the card seems to go into it, or come out of it.
-  return player && { ...visibleSpot(player, '.players'), width: player.clientHeight }
+  return { ...visibleSpot(player, '.players'), width: player.clientHeight }
 }
 
 function spotOf(element: Element): Spot {

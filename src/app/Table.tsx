@@ -60,7 +60,7 @@ export function Table({ ref, cards, players, me, seat, justDroppedId, selectedId
   )
 }
 
-/** A player's corner of the table. Just drawn: it doesn't limit where cards can go. */
+/** The color of a player's corner of the table; what it says is in PlayerCorners. Just drawn: it doesn't limit where cards can go. */
 function PlayerArea({ player, isMe, mySeat }: { player: PlayerSummary; isMe: boolean; mySeat: number }) {
   const { x, y: top } = areaOnScreen(mySeat, player.seat)
   return (
@@ -70,11 +70,7 @@ function PlayerArea({ player, isMe, mySeat }: { player: PlayerSummary; isMe: boo
       data-seat={player.seat}
       className={['player-area', top === 0 ? 'top' : 'bottom', player.connected ? '' : 'offline'].join(' ').trim()}
       style={{ left: `${x * 100}%`, top: `${top * 100}%`, width: `${AREA_SIZE * 100}%`, height: `${AREA_SIZE * 100}%` }}
-    >
-      <span className="seat-dot" />
-      <span className="area-name">{player.name}</span>
-      {isMe && <span>(yo)</span>}
-    </div>
+    />
   )
 }
 

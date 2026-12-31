@@ -1,0 +1,84 @@
+/** Each player's corner of the table: name, what they are looking at, and how many cards, orbs and gems they have. */
+import type { MouseEvent } from 'react'
+import { AREA_SIZE, areaOnScreen } from '../shared/seats'
+import { TOKENS, hasTokens, tokensOf } from '../shared/tokens'
+import type { PlayerId } from '../shared/game'
+import type { PlayerSummary } from '../shared/view'
+import { activitiesOf } from './activity'
+import { tokenImage } from './Tokens'
+
+interface Props {
+  players: PlayerSummary[]
+  me: PlayerId
+  /** Mine: it decides which side I see the table from. */
+  seat: number
+  /** Click on my own orbs and gems. Those of others can only be looked at. */
+  onOpenMenu: (e: MouseEvent<HTMLElement>) => void
+}
+
+/**
+ * A layer over the table. Not inside the table: there the cards, which have to be draggable
+ * anywhere, would cover it, and nobody would notice that someone is searching the deck.
+ */
+export function PlayerCorners({ players, me, seat, onOpenMenu }: Props) {
+  return (
+    <div className="corner-layer">
+      {players.map((p) => {
+        const { x, y } = areaOnScreen(seat, p.seat)
+        const isMe = p.id === me
+        const { orb, gem } = tokensOf(p)
+        const activities = activitiesOf(p, players)
+        const counts = TOKENS.map((token) => (
+          <span key={token} data-token={token} className="token-count">
+            <img src={tokenImage(token)} alt="" draggable={false} />
+            {tokensOf(p)[token]}
+          </span>
+        ))
+        const common = { className: 'token-counts', 'data-tokens-of': p.id }
+        return (
+          <div
+            key={p.id}
+            data-seat={p.seat}
+            className={['corner', y === 0 ? 'top' : 'bottom', p.connected ? '' : 'offline'].join(' ').trim()}
+            style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${AREA_SIZE * 100}%`, height: `${AREA_SIZE * 100}%` }}
+          >
+            <div className="corner-label">
+              <div className="corner-name">
+                <span className="seat-dot" />
+                <span className="area-name">{p.name}</span>
+                {isMe && <span>(yo)</span>}
+              </div>
+              {activities.length > 0 && <span className="corner-activity">({activities.join(', ')})</span>}
+            </div>
+            <div className="corner-counts">
+              <span
+                className="token-count"
+                data-hand-of={p.id}
+                role="img"
+                aria-label={`${isMe ? 'Mis cartas en la mano' : `Cartas en la mano de ${p.name}`}: ${p.handCount}`}
+              >
+                <img src="/tokens/hand.svg" alt="" draggable={false} />
+                {p.handCount}
+              </span>
+              {isMe ? (
+                <button
+                  {...common}
+                  aria-label={`Mis orbes y gemas: ${orb} y ${gem}`}
+                  aria-haspopup="menu"
+                  disabled={!hasTokens(p)}
+                  onClick={onOpenMenu}
+                >
+                  {counts}
+                </button>
+              ) : (
+                <div {...common} role="img" aria-label={`Orbes y gemas de ${p.name}: ${orb} y ${gem}`}>
+                  {counts}
+                </div>
+              )}
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}

@@ -74,7 +74,7 @@ test('the table does not move when the players bar says that I am searching', as
   await player.hostGame()
   const before = await player.table.boundingBox()
   await player.search(player.deck)
-  await expect(player.page.getByText('buscando en el mazo')).toBeAttached()
+  await expect(player.seat(player).getByText('buscando en el mazo')).toBeAttached()
   expect(await player.table.boundingBox()).toEqual(before)
   await player.close()
 })

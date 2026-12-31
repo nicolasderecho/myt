@@ -10,6 +10,8 @@ export interface MenuItem {
   repeatable?: boolean
   /** Red: it affects everyone and can't be undone. */
   danger?: boolean
+  /** For an option that is on or off: a ✓ says which. */
+  checked?: boolean
 }
 
 interface Props {
@@ -64,10 +66,11 @@ export function PileMenu({ x, y, items, onClose }: Props) {
         onKeyDown={onKeyDown}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {items.map(({ label, onSelect, icon, repeatable, danger }) => (
+        {items.map(({ label, onSelect, icon, repeatable, danger, checked }) => (
           <button
             key={label}
-            role="menuitem"
+            role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+            aria-checked={checked}
             className={repeatable ? 'repeatable' : danger ? 'danger' : undefined}
             aria-label={icon && label}
             onClick={() => {
