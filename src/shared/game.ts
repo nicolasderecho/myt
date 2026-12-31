@@ -364,6 +364,21 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       return { ok: true, state: addTokens(s, actor, { orb: -ORBS_PER_GEM, gem: 1 }) }
     }
 
+    // The only action that changes the orbs and gems of somebody else. By hand, both would have to
+    // remember how many there were and add or discard them one by one.
+    case 'swapTokens': {
+      if (s.game !== 'expansion') return fail('There is no Balanza in this game')
+      if (action.with === actor) return fail('You cannot swap with yourself')
+      const other = s.players.find((p) => p.id === action.with)
+      // In Spanish: they can leave while I choose.
+      if (!other) return fail('Ese jugador ya no está')
+      const mine = myTokens(s, actor)
+      return {
+        ok: true,
+        state: updatePlayer(updatePlayer(s, actor, { tokens: tokensOf(other) }), other.id, { tokens: mine }),
+      }
+    }
+
     // Not by itself either, for the same reason: they may want to destroy the third gem.
     // The first in line, so after undoing a broken barrier the next one to break is the same card.
     case 'addBarrier': {

@@ -114,7 +114,8 @@ test('everybody sees the turns that the ring of Posibilidades has counted', asyn
   await ana.page.getByRole('button', { name: /^Mis anillos/ }).click()
   const ring = ana.page.getByRole('dialog', { name: 'Mis anillos' }).getByRole('listitem')
   const name = () => ring.getByRole('img').first().getAttribute('alt')
-  for (let i = 0; i < 80 && (await name()) !== 'Anillo de Posibilidades'; i++) {
+  // With 80 swaps it once didn't come up. With 200 it always does, in practice.
+  for (let i = 0; i < 200 && (await name()) !== 'Anillo de Posibilidades'; i++) {
     const before = (await name())!
     await ring.getByRole('button', { name: 'Cambiar por otro' }).click()
     await ana.confirm('Cambiar')
@@ -174,4 +175,23 @@ test('any ring can be read from ☰, whoever has it', async ({ browser }, testIn
   await ana.page.keyboard.press('Escape')
   await expect(list).toHaveCount(0)
   await ana.close()
+})
+
+test('Balanza: Ana swaps all her orbs and gems with Bob', async ({ browser }, testInfo) => {
+  const ana = await Player.create(browser, testInfo, 'Ana')
+  await ana.hostGame({ game: 'Expansión' })
+  const bob = await Player.create(browser, testInfo, 'Bob')
+  await bob.joinGame(ana)
+  await ana.supply('orbe').click()
+  for (const token of ['orbe', 'orbe', 'gema'] as const) await bob.supply(token).click()
+  await expect(ana.tokensOf(bob)).toHaveAccessibleName(/: 2 y 1$/)
+
+  await ana.tokenAction('Intercambiar todo con')
+  await ana.page.getByRole('dialog').getByRole('button', { name: 'Intercambiar' }).click()
+  for (const viewer of [ana, bob]) {
+    await expect(viewer.tokensOf(ana)).toHaveAccessibleName(/: 2 y 1$/)
+    await expect(viewer.tokensOf(bob)).toHaveAccessibleName(/: 1 y 0$/)
+  }
+  await ana.close()
+  await bob.close()
 })

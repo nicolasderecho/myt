@@ -432,6 +432,8 @@ a gem in one action. They are public, so they are part of `Player` and need no f
 - **Nothing is automatic**, not even 3 orbs becoming a gem, although the manual says so. Someone can answer to the
   third orb (Interrupción, Anulador), and the app can't know when everybody has finished (§4). There is no
   limit either: with 2 orbs, Energía takes you to 4.
+- **Except for Balanza** (expansion), which swaps everything two players have: `swapTokens`. By hand, both would have to remember the
+  numbers and change them one by one. It doesn't ask the other player, as at a real table, and doing it again undoes it.
 - **Only mine.** Paying an orb is discarding it while the other player asks for one, and whoever loses a gem in an
   attack discards it. So no action is needed to give or destroy.
 - **The supply is also the button**, like the deck. It takes no more room than the picture the orbs fly from.

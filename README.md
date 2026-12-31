@@ -64,6 +64,7 @@ card images of a game take about 1-2 MB.
   happening, but not the cards. "Dejar de mostrar" ends it.
 - **Orbs and gems**: tap the orb or the gem next to the piles to ask for one. Everyone sees how many each player
   has, in their corner of the table. Tap yours to discard one, to form a gem with 3 orbs, or to break a barrier with 3 gems and get its card.
+  In the expansion, "Intercambiar todo con…" swaps all of yours with those of another player (Balanza).
   Without barriers, 3 gems win the game: "Tomar cerveza" tells everybody if they won or lost. Nothing
   happens by itself, so the others have time to respond.
 - **Rings** (expansion): starting a game gives 2 random ones to each player. They are public: tap those in any corner to read them, or "Ver anillos" in ☰ to look up any of the 10.

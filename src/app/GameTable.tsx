@@ -34,6 +34,7 @@ import { SearchDialog } from './SearchDialog'
 import { ShareDialog } from './ShareDialog'
 import { ShowHandDialog } from './ShowHandDialog'
 import { ShownCardsDialog } from './ShownCardsDialog'
+import { SwapTokensDialog } from './SwapTokensDialog'
 import { Table } from './Table'
 import { TokenSupply } from './Tokens'
 import { TurnDialog } from './TurnDialog'
@@ -80,6 +81,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [choosingOptions, setChoosingOptions] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [helping, setHelping] = useState(false)
+  const [swapping, setSwapping] = useState(false)
   const [showingRings, setShowingRings] = useState(false)
   /** Whose rings I am reading. */
   const [ringsOf, setRingsOf] = useState<PlayerId | null>(null)
@@ -265,6 +267,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       choosingShow ||
       renaming ||
       helping ||
+      swapping ||
       showingRings ||
       !!ringsOwner ||
       starting ||
@@ -337,6 +340,15 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
         disabled: gem < 1,
         onSelect: () => send({ type: 'discardToken', token: 'gem' }),
       },
+      ...(view.game === 'expansion'
+        ? [
+            {
+              label: 'Intercambiar todo con…',
+              disabled: view.players.length < 2 || !view.players.some(hasTokens),
+              onSelect: () => setSwapping(true),
+            },
+          ]
+        : []),
     ]
   }
 
@@ -509,6 +521,14 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             onCount={(ring, by) => send({ type: 'changeRingCounter', ring, by })}
             onSwap={(ring) => setAsking({ about: 'swapRing', ring })}
             onDiscard={(ring) => setAsking({ about: 'discardRing', ring })}
+          />
+        )}
+        {swapping && me && (
+          <SwapTokensDialog
+            me={me}
+            others={view.players.filter((p) => p.id !== view.me)}
+            onSwap={(playerId) => send({ type: 'swapTokens', with: playerId })}
+            onClose={() => setSwapping(false)}
           />
         )}
         {showingRings && <AllRingsDialog players={view.players} me={view.me} onClose={() => setShowingRings(false)} />}

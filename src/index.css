@@ -370,6 +370,13 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 .ring-row button { min-height: 44px; }
 .ring-row > button { flex: 1 1 auto; } /* by its text, or the long one takes two lines on a phone */
 
+/* Swapping my orbs and gems (expansion). */
+.swap-dialog { width: min(420px, 100vw - 16px); }
+.swap-dialog p { margin: 0; padding: 0 12px 12px; line-height: 1.6; }
+.swap-dialog .show-players { flex-direction: column; flex-wrap: nowrap; min-width: 0; padding-block: 4px; overflow-y: auto; } /* the padding: or it cuts the outline of the first */
+.swap-dialog label .swap-counts { margin-left: auto; }
+.swap-counts { display: inline-flex; flex-shrink: 0; gap: 8px; vertical-align: middle; font-weight: 600; }
+
 /* All the rings (expansion), and one of them large. */
 .all-rings-dialog { width: min(560px, 100vw - 16px); }
 .all-rings-dialog h2 { flex: 1; }
