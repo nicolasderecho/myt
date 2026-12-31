@@ -98,7 +98,7 @@ test('taking a table card flies from where it lay', async () => {
   expect(seen.face).not.toContain('back')
 })
 
-test('taking from the discard pile flies above the open search dialog', async () => {
+test('a card taken from the discard pile flies face up for me, and face down for the others', async () => {
   await ana.draw(1)
   await expect(ana.hand).toHaveCount(1)
   await ana.handAction(0, 'Descartar')
@@ -106,11 +106,16 @@ test('taking from the discard pile flies above the open search dialog', async ()
   await ana.discardPile.click()
 
   await recordFlights(ana)
+  await recordFlights(bob)
   await ana.searchCards.first().click()
   await ana.searchDialog.getByRole('button', { name: 'A mi mano' }).click()
   const [mine] = await flightsOf(ana)
   near(mine.start, await centerOf(pileCards(ana.discardPile)))
   expect(mine.face).not.toContain('back')
+  const [seen] = await flightsOf(bob)
+  near(seen.start, await centerOf(pileCards(bob.discardPile)))
+  near(seen.end, await centerOf(bob.seat(ana)))
+  expect(seen.face).toContain('back')
 })
 
 for (const [action, isFaceUp] of [['Jugar boca arriba', true], ['Jugar boca abajo', false]] as const) {

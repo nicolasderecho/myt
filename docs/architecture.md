@@ -180,6 +180,8 @@ card and from where.
   them (`cardsTaken()` in `src/app/takes.ts`, pure). No event had to be added to the
   protocol, and nothing can leak: the view is all it uses. A card from the deck always
   flies face down, even mine.
+- **A card taken from the discard pile flies face down for the others**, as Libros says that it needn't be shown.
+  Accepted: the pile is public, so whoever compares it before and after can work out which one it was.
 - If the `version` jumps (updates missed while reconnecting, or two rendered at once)
   nothing flies. The state on screen is still right.
 - `useCardFlights` moves a throwaway `<img>` with the Web Animations API, outside

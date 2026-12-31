@@ -47,8 +47,7 @@ test('searching the discard pile and taking a card back', async () => {
   await expect(bob.searchCards).toHaveCount(1)
   await bob.searchCards.first().click()
   await bob.searchDialog.getByRole('button', { name: 'A mi mano' }).click()
-  await expect(bob.searchDialog).toHaveAccessibleName('Descarte (0)')
-  await bob.searchDialog.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(bob.searchDialog).toHaveCount(0)
   await expect(bob.hand).toHaveCount(1)
 })
 

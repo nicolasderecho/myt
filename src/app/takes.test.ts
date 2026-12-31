@@ -43,12 +43,15 @@ describe('cardsTaken', () => {
     expect(takes.map((t) => t.by)).toEqual(['ana', 'bob', 'ana', 'bob'])
   })
 
-  it('sees a card taken from the discard pile, face up', () => {
+  it.each([
+    ['who takes it', 'ana', true],
+    ['the others', 'bob', false],
+  ])('a card taken from the discard pile: what %s can see', (_, viewer, isMine) => {
     act('ana', { type: 'draw', count: 1 })
     const cardId = s.hands.ana[0]
     act('ana', { type: 'discard', cardId })
-    expect(takesSeenBy('bob', 'ana', { type: 'takeToHand', cardId })).toEqual([
-      { by: 'ana', from: 'discard', kind: s.cards[cardId] },
+    expect(takesSeenBy(viewer, 'ana', { type: 'takeToHand', cardId })).toEqual([
+      { by: 'ana', from: 'discard', ...(isMine && { cardId, kind: s.cards[cardId] }) },
     ])
   })
 

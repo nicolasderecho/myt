@@ -31,10 +31,22 @@ export function SearchDialog({ pile, cards, send, onClose, playAt, children }: P
   // Derived, so the selection disappears if anyone takes the card away.
   const selected = cards.find((c) => c.id === selectedId)
 
-  function act(action: ClientAction) {
+  function act(action: ClientAction, closes = false) {
     send(action)
     setSelectedId(undefined)
+    if (closes) ref.current?.close()
   }
+
+  const actions: { label: string; action: (cardId: CardId) => ClientAction; closes?: boolean }[] = [
+    // From the discard pile a card lets you take just one (Libros). From the deck you may want several.
+    { label: 'A mi mano', action: (cardId) => ({ type: 'takeToHand', cardId }), closes: pile === 'discard' },
+    ...(playAt
+      ? [{ label: 'Jugar en la mesa', action: (cardId: CardId) => ({ type: 'play', cardId, ...playAt, faceUp: true }) as const }]
+      : []),
+    ...(pile === 'deck' ? [{ label: 'Descartar', action: (cardId: CardId) => ({ type: 'discard', cardId }) as const }] : []),
+    { label: 'Arriba del mazo', action: (cardId) => ({ type: 'returnToDeck', cardId, position: 'top' }) },
+    { label: 'Abajo del mazo', action: (cardId) => ({ type: 'returnToDeck', cardId, position: 'bottom' }) },
+  ]
 
   return (
     <dialog
@@ -63,24 +75,15 @@ export function SearchDialog({ pile, cards, send, onClose, playAt, children }: P
             <p>No hay cartas.</p>
           )}
         </div>
-        {selected && (
-          <div className="search-actions" role="toolbar" aria-label={`Acciones: ${CARD_LABELS[selected.kind]}`}>
-            <strong>{CARD_LABELS[selected.kind]}</strong>
-            <button onClick={() => act({ type: 'takeToHand', cardId: selected.id })}>A mi mano</button>
-            {playAt && (
-              <button onClick={() => act({ type: 'play', cardId: selected.id, ...playAt, faceUp: true })}>
-                Jugar en la mesa
+        {/* Always there, so that everybody sees what can be done before choosing a card. */}
+        {cards.length > 0 && (
+          <div className="search-actions" role="toolbar" aria-label="Acciones">
+            <strong>{selected ? CARD_LABELS[selected.kind] : 'Elegí una carta'}</strong>
+            {actions.map(({ label, action, closes }) => (
+              <button key={label} disabled={!selected} onClick={() => selected && act(action(selected.id), closes)}>
+                {label}
               </button>
-            )}
-            {pile === 'deck' && (
-              <button onClick={() => act({ type: 'discard', cardId: selected.id })}>Descartar</button>
-            )}
-            <button onClick={() => act({ type: 'returnToDeck', cardId: selected.id, position: 'top' })}>
-              Arriba del mazo
-            </button>
-            <button onClick={() => act({ type: 'returnToDeck', cardId: selected.id, position: 'bottom' })}>
-              Abajo del mazo
-            </button>
+            ))}
           </div>
         )}
       </div>

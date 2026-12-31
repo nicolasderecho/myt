@@ -15,7 +15,8 @@ export type Take = {
   cardId?: CardId
 } & (
   | { from: 'deck' }
-  | { from: 'discard'; kind: CardKind }
+  /** `kind` only if I took it: Libros says that it needn't be shown. */
+  | { from: 'discard'; kind?: CardKind }
   /** `kind` is absent if the card was face down. */
   | { from: 'table'; card: TableCardView; kind?: CardKind }
   /** Kept by a player it was shown to. `kind` only if it's mine now, or was. */
@@ -60,6 +61,9 @@ function sourceOf(before: PlayerView, after: PlayerView) {
   const card = before.table.find((c) => !c.provisional && !after.table.some((a) => a.id === c.id))
   if (card) return { from: 'table', card, kind: card.kind } as const
   const discarded = before.discard.find((c) => !after.discard.some((a) => a.id === c.id))
-  if (discarded) return { from: 'discard', kind: discarded.kind } as const
+  if (discarded) {
+    const isMine = after.hand.some((c) => c.id === discarded.id)
+    return { from: 'discard', ...(isMine && { kind: discarded.kind }) } as const
+  }
   return { from: 'deck' } as const
 }

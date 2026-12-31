@@ -39,7 +39,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   is straight again once it leaves the table.
 - **Closing a menu**: ✕, a click outside, Escape, or the back button on Android (which leaves the room
   only if nothing is open).
-- **Discard pile** (public): click to browse it and take any card back.
+- **Discard pile** (public): click to browse it, and choose a card to take into your hand. The others see that you
+  took one, but not which.
 - **Animations**: a card drawn or taken flies from where it was to your hand, or to the
   player's name if someone else took it, so everybody sees where it came from. Cards played or discarded
   fly the other way, to the table or the discard pile (except the ones you drag yourself).

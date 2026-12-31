@@ -145,6 +145,14 @@ describe('searching the deck', () => {
     expect(send).toHaveBeenCalledExactlyOnceWith(action)
   })
 
+  it('stays open after taking a card, to take more', async () => {
+    const { user } = setup({ deckSearch })
+    await user.click(screen.getByAltText('Escudo'))
+    await user.click(screen.getByRole('button', { name: 'A mi mano' }))
+    expect(dialog()).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'A mi mano' })).toBeDisabled()
+  })
+
   it('tells the server when I close the dialog', async () => {
     const { send, user } = setup({ deckSearch })
     await user.click(screen.getByRole('button', { name: 'Cerrar' }))
@@ -170,6 +178,28 @@ describe('searching the discard pile', () => {
     await user.click(within(d).getByRole('button', { name: 'Cerrar' }))
     expect(dialog()).toBeNull()
     expect(send).not.toHaveBeenCalled()
+  })
+
+  it('takes one card: the button waits for me to choose, and then the dialog closes', async () => {
+    const { send, user } = setup()
+    await user.click(screen.getByRole('button', { name: /^descarte/i }))
+    const take = screen.getByRole('button', { name: 'A mi mano' })
+    expect(take).toBeDisabled()
+    await user.click(screen.getByAltText('Libros'))
+    expect(take).toBeEnabled()
+    await user.click(screen.getByAltText('Libros')) // again: not that one
+    expect(take).toBeDisabled()
+
+    await user.click(screen.getByAltText('Libros'))
+    await user.click(take)
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'takeToHand', cardId: 'c7' })
+    expect(dialog()).toBeNull()
+  })
+
+  it('offers no actions when there are no cards', async () => {
+    const { user } = setup({ discard: [] })
+    await user.click(screen.getByRole('button', { name: /^descarte/i }))
+    expect(within(dialog()!).queryByRole('button', { name: 'A mi mano' })).toBeNull()
   })
 
   it('plays any discarded card on the table, face up', async () => {
