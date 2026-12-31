@@ -14,6 +14,7 @@ import { GEMS_PER_BARRIER, GEMS_PER_BEER, ORBS_PER_GEM, hasTokens, tokensOf } fr
 import { canPass } from '../shared/turns'
 import { RING_LABELS, type RingKind } from '../shared/rings'
 import { mySeat, type PlayerView, type TableCardView } from '../shared/view'
+import { AllRingsDialog } from './AllRingsDialog'
 import { activitiesOf } from './activity'
 import { ConfirmDialog, type Question } from './ConfirmDialog'
 import { CounterStepper } from './Counter'
@@ -79,6 +80,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [choosingOptions, setChoosingOptions] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [helping, setHelping] = useState(false)
+  const [showingRings, setShowingRings] = useState(false)
   /** Whose rings I am reading. */
   const [ringsOf, setRingsOf] = useState<PlayerId | null>(null)
   const ringsOwner = view.players.find((p) => p.id === ringsOf && p.rings?.length)
@@ -263,6 +265,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       choosingShow ||
       renaming ||
       helping ||
+      showingRings ||
+      !!ringsOwner ||
       starting ||
       assigningTurn ||
       !!question ||
@@ -357,6 +361,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
         onSelect: () => setStarting(true),
       },
       { label: 'Asignar turno', disabled: !!view.winner, onSelect: () => setAssigningTurn(true) },
+      ...(view.game === 'expansion' ? [{ label: 'Ver anillos', onSelect: () => setShowingRings(true) }] : []),
       { label: 'Compartir', onSelect: () => setSharing(true) },
       { label: 'Opciones', onSelect: () => setChoosingOptions(true) },
       { label: 'Editar nombre', onSelect: () => setRenaming(true) },
@@ -506,6 +511,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             onDiscard={(ring) => setAsking({ about: 'discardRing', ring })}
           />
         )}
+        {showingRings && <AllRingsDialog players={view.players} me={view.me} onClose={() => setShowingRings(false)} />}
         {helping && <HelpDialog onClose={() => setHelping(false)} />}
         {choosingPeek && (
           <PeekCountDialog

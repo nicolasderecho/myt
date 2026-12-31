@@ -590,6 +590,8 @@ Each player gets 2 of the 10 rings at random when a game starts: public powers, 
   goes 1, 2, 3, 1: one + per turn, and nothing to reset. At 3 the icon lights up. It isn't moved by "Paso", since turns can be
   skipped or corrected, and a count that is wrong by itself is worse than one that is forgotten. Trucos has it too, because it can
   copy that ring, but shows it only above zero.
+- **"Ver anillos" in ☰ shows all 10** (`AllRingsDialog`), with who has each one, to look up those that nobody has. Only to read. It isn't a
+  button next to the orb and the gem: those give one, so that one would seem to give a ring. Escape or "back" goes from a ring to the list.
 - **In the dialog both rings share their rows** (CSS `subgrid`), so the same buttons are aligned although only some rings have a counter
   or a power.
 - **An empty place in my corner takes a random one**, for a game started by hand. It isn't a button next to the orb and the gem because it is

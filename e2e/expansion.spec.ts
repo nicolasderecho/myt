@@ -157,3 +157,21 @@ test('the same buttons of both rings are side by side, whatever else each ring h
   }
   await ana.close()
 })
+
+test('any ring can be read from ☰, whoever has it', async ({ browser }, testInfo) => {
+  const ana = await Player.create(browser, testInfo, 'Ana')
+  await ana.hostGame({ game: 'Expansión' })
+  await ana.start()
+  await ana.gameAction('Ver anillos')
+  const list = ana.page.getByRole('dialog', { name: 'Todos los anillos' })
+  await expect(list.getByRole('listitem')).toHaveCount(10)
+  await expect(list.getByRole('button', { name: /, mío$/ })).toHaveCount(2)
+  await list.getByRole('button', { name: /^Anillo de los Trucos/ }).click()
+  const ring = ana.page.getByRole('dialog', { name: 'Anillo de los Trucos' })
+  await expect(ring.getByRole('img', { name: 'Anillo de los Trucos' })).toHaveJSProperty('naturalWidth', 700)
+  await ana.page.keyboard.press('Escape')
+  await expect(list).toBeVisible()
+  await ana.page.keyboard.press('Escape')
+  await expect(list).toHaveCount(0)
+  await ana.close()
+})

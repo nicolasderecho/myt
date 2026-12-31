@@ -2,6 +2,7 @@
 import { useId } from 'react'
 import { counterImage } from '../shared/cards'
 import { RING_COUNTERS, RING_LABELS, hasPower, ringImage, showsCounter, type Ring, type RingKind } from '../shared/rings'
+import type { PlayerSummary } from '../shared/view'
 import { CloseButton } from './CloseButton'
 import { Stepper } from './Stepper'
 import { useModal } from './useModal'
@@ -18,10 +19,27 @@ const titleOf = (owner: string | null) => (owner === null ? 'Mis anillos' : `Ani
 const progressOf = (ring: Ring) =>
   showsCounter(ring) ? `${ring.counter ?? 0} de ${RING_COUNTERS[ring.kind]}` : undefined
 
-function describe(ring: Ring) {
+/** Its name, and what happened to it: for screen readers. */
+export function describeRing(ring: Ring) {
   const progress = progressOf(ring)
   const notes = [ring.used && 'poder usado', progress && `contador: ${progress}`].filter(Boolean)
   return RING_LABELS[ring.kind] + (notes.length > 0 ? ` (${notes.join(', ')})` : '')
+}
+
+/** Over the large picture. `owner`: where it isn't clear whose it is. */
+export function RingNotes({ ring, owner, isMine }: { ring: Ring; owner?: PlayerSummary; isMine: boolean }) {
+  return (
+    <div className="ring-notes">
+      {owner && (
+        <span data-seat={owner.seat}>
+          <span className="seat-dot" /> {isMine ? 'Mío' : `De ${owner.name}`}
+        </span>
+      )}
+      {ring.used && <span>Poder usado</span>}
+      {/* With the buttons to change it, mine already shows it. */}
+      {(owner || !isMine) && showsCounter(ring) && <span>Contador: {progressOf(ring)}</span>}
+    </div>
+  )
 }
 
 /** In the corner of the player. One button for both: each icon alone is too small for a finger. */
@@ -29,7 +47,7 @@ export function RingsButton({ rings, owner, onClick }: Props & { onClick: () => 
   return (
     <button
       className="corner-rings"
-      aria-label={`${titleOf(owner)}: ${rings.map(describe).join(' y ')}`}
+      aria-label={`${titleOf(owner)}: ${rings.map(describeRing).join(' y ')}`}
       aria-haspopup="dialog"
       onClick={onClick}
     >
@@ -86,10 +104,7 @@ export function RingsDialog({ rings, owner, onClose, onUse, onCount, onSwap, onD
             <li key={kind}>
               {/* Not greyed out: what is always on still works. */}
               <img src={ringImage(kind, 'large')} alt={RING_LABELS[kind]} draggable={false} />
-              <div className="ring-notes">
-                {used && <span>Poder usado</span>}
-                {owner !== null && showsCounter({ kind, counter }) && <span>Contador: {progressOf({ kind, counter })}</span>}
-              </div>
+              <RingNotes ring={{ kind, used, counter }} isMine={owner === null} />
               {/* Always the same rows, even if empty, so the buttons of both rings are aligned. */}
               {owner === null && (
                 <>

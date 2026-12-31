@@ -66,7 +66,7 @@ card images of a game take about 1-2 MB.
   has, in their corner of the table. Tap yours to discard one, to form a gem with 3 orbs, or to break a barrier with 3 gems and get its card.
   Without barriers, 3 gems win the game: "Tomar cerveza" tells everybody if they won or lost. Nothing
   happens by itself, so the others have time to respond.
-- **Rings** (expansion): starting a game gives 2 random ones to each player. They are public: tap those in any corner to read them.
+- **Rings** (expansion): starting a game gives 2 random ones to each player. They are public: tap those in any corner to read them, or "Ver anillos" in ☰ to look up any of the 10.
   Under yours, "Usar poder" marks its Ring Power as spent (the icon turns grey for everybody), and you can swap it for another random one or discard it.
   The ring of Posibilidades has a counter (and Trucos, which can copy it): + once per turn, and it lights up on the third, when there is a free card to draw.
   With fewer than 2, a dashed circle in your corner gives you one, also before the game starts.

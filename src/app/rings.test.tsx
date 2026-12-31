@@ -149,3 +149,21 @@ it('Trucos can always count, but only shows it once it does: it may be copying a
   update([{ ...ana, rings: [{ kind: 'trucos', counter: 1 }, { kind: 'fuego' }] }, bob])
   expect(button()).toHaveAccessibleName('Mis anillos: Anillo de los Trucos (contador: 1 de 3) y Anillo de Fuego')
 })
+
+it('F does not turn the card under the pointer while I read the rings', async () => {
+  const send = vi.fn()
+  const view: PlayerView = {
+    me: 'ana', version: 1, game: 'expansion', players: withRings, hand: [], deckCount: 49, discard: [],
+    table: [{ id: 'x', x: 0.5, y: 0.5, rotation: 0, faceUp: true, kind: 'fuego' }],
+  }
+  render(<GameTable view={view} send={send} onLeave={vi.fn()} onRename={vi.fn()} />)
+  const user = userEvent.setup()
+  await user.hover(screen.getByRole('button', { name: 'Fuego' }))
+  await user.keyboard('f')
+  expect(send).toHaveBeenCalledOnce()
+  screen.getByRole('button', { name: /^Anillos de Bob/ }).focus()
+  await user.keyboard('{Enter}')
+  expect(screen.getByRole('dialog')).toBeInTheDocument()
+  await user.keyboard('f')
+  expect(send).toHaveBeenCalledOnce()
+})
