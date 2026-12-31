@@ -72,6 +72,40 @@ describe('starting a game', () => {
   })
 })
 
+describe('"Asignar turno"', () => {
+  async function open(over?: Partial<PlayerView>) {
+    const { send, user } = setup(over)
+    await user.click(screen.getByRole('button', { name: 'Opciones' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Asignar turno' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Asignar turno' }))
+    const assign = () => user.click(dialog.getByRole('button', { name: 'Asignar' }))
+    return { send, user, dialog, assign }
+  }
+
+  it('in a game started by hand, somebody at random and clockwise by default', async () => {
+    const { send, dialog, assign } = await open({ players: [{ ...ana, handCount: 3 }, bob, eva] })
+    expect(dialog.queryByText(/se pierde/)).toBeNull() // it touches no cards
+    await assign()
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'setTurn', clockwise: true })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('opens with the current turn, so I change only what I want', async () => {
+    const { send, user, dialog, assign } = await open({ turn: { player: 'bob', clockwise: false } })
+    expect(dialog.getByRole('radio', { name: 'Bob' })).toBeChecked()
+    expect(dialog.getByRole('radio', { name: 'Antihorario' })).toBeChecked()
+    await user.click(dialog.getByRole('radio', { name: 'Eva' }))
+    await assign()
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'setTurn', player: 'eva', clockwise: false })
+  })
+
+  it('is disabled when the game is over', async () => {
+    const { user } = setup({ winner: { id: 'bob', name: 'Bob' } })
+    await user.click(screen.getByRole('button', { name: 'Opciones' }))
+    expect(screen.getByRole('menuitem', { name: 'Asignar turno' })).toHaveAttribute('aria-disabled', 'true')
+  })
+})
+
 describe('whose turn it is', () => {
   const turnOf = (id: string) => ({ turn: { player: id, clockwise: true } })
   const pass = () => screen.getByRole('button', { name: 'Paso' })

@@ -28,9 +28,9 @@ import { PlayerCorners } from './PlayerCorners'
 import { SearchDialog } from './SearchDialog'
 import { ShowHandDialog } from './ShowHandDialog'
 import { ShownCardsDialog } from './ShownCardsDialog'
-import { StartDialog } from './StartDialog'
 import { Table } from './Table'
 import { TokenSupply } from './Tokens'
+import { TurnDialog } from './TurnDialog'
 import { TurnIcon } from './TurnIcon'
 import { useCardFlights } from './useCardFlights'
 import { useCardKeys } from './useCardKeys'
@@ -60,6 +60,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [choosingShow, setChoosingShow] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [starting, setStarting] = useState(false)
+  const [assigningTurn, setAssigningTurn] = useState(false)
   const [helping, setHelping] = useState(false)
   /** The game whose end I have already seen. The first one has no number if it was started by hand. */
   const [seenEndOf, setSeenEndOf] = useState<number | null>(null)
@@ -163,6 +164,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       renaming ||
       helping ||
       starting ||
+      assigningTurn ||
       !!winner,
     keys: {
       f: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
@@ -258,6 +260,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
         label: 'Iniciar partida',
         onSelect: () => setStarting(true),
       },
+      { label: 'Asignar turno', disabled: !!view.winner, onSelect: () => setAssigningTurn(true) },
       { label: 'Mostrar jugadores', checked: playersShown, onSelect: togglePlayers },
       { label: 'Ayuda', onSelect: () => setHelping(true) },
       {
@@ -362,11 +365,27 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
           />
         )}
         {starting && (
-          <StartDialog
+          <TurnDialog
+            title="Iniciar partida"
+            question="¿Quién empieza?"
+            confirm="Iniciar"
+            warning={
+              inProgress ? 'Se juntan y se barajan todas las cartas: la partida actual se pierde.' : undefined
+            }
             players={view.players.filter((p) => p.connected)}
-            inProgress={inProgress}
-            send={send}
+            onConfirm={(first, clockwise) => send({ type: 'start', clockwise, ...(first && { first }) })}
             onClose={() => setStarting(false)}
+          />
+        )}
+        {assigningTurn && (
+          <TurnDialog
+            title="Asignar turno"
+            question="¿A quién le toca?"
+            confirm="Asignar"
+            players={view.players.filter((p) => p.connected)}
+            turn={view.turn}
+            onConfirm={(player, clockwise) => send({ type: 'setTurn', clockwise, ...(player && { player }) })}
+            onClose={() => setAssigningTurn(false)}
           />
         )}
         {helping && <HelpDialog onClose={() => setHelping(false)} />}

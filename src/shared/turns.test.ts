@@ -89,6 +89,35 @@ describe('turns', () => {
     expect(viewFor(s, 'eva').turn?.player).toBe('leo')
   })
 
+  it('can be assigned at any moment by anyone, without touching the cards', () => {
+    act('ana', { type: 'draw', count: 2 })
+    const { turn: _, ...before } = s
+    act('eva', { type: 'setTurn', player: 'bob', clockwise: false }) // a game started by hand
+    const { turn, ...after } = s
+    expect(turn).toEqual({ player: 'bob', clockwise: false })
+    expect({ ...after, version: 0 }).toEqual({ ...before, version: 0 })
+    expect(passes(2)).toEqual(['bob', 'ana'])
+    act('ana', { type: 'setTurn', player: 'ana', clockwise: true }) // back, and the other way
+    expect(passes(2)).toEqual(['ana', 'bob'])
+  })
+
+  it('assigned at random, go to anyone here', () => {
+    act('leo', { type: 'leave' })
+    const players = new Set<string>()
+    for (let i = 0; i < 40; i++) {
+      act('ana', { type: 'setTurn', clockwise: true })
+      players.add(current()!)
+    }
+    expect([...players].toSorted()).toEqual(['ana', 'bob', 'eva'])
+  })
+
+  it('cannot be assigned to somebody who is away, nor when the game is over', () => {
+    act('bob', { type: 'leave' })
+    expect(attempt('ana', { type: 'setTurn', player: 'bob', clockwise: true }).ok).toBe(false)
+    s = { ...s, winner: { id: 'eva', name: 'eva' } }
+    expect(attempt('ana', { type: 'setTurn', player: 'ana', clockwise: true }).ok).toBe(false)
+  })
+
   it('end with the last player, with a reset and when somebody wins', () => {
     act('ana', { type: 'start', first: 'ana' })
     for (const id of ['bob', 'eva', 'leo']) act(id, { type: 'giveUpSeat' })

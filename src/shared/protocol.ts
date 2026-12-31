@@ -85,6 +85,8 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('reset') }),
   // Without `first`, somebody at random. The server chooses, so nobody can cheat.
   z.object({ type: z.literal('start'), first: playerId.optional(), clockwise: z.boolean().optional() }),
+  // Only the turn, without touching the cards. Without `player`, somebody at random.
+  z.object({ type: z.literal('setTurn'), player: playerId.optional(), clockwise: z.boolean() }),
   // Whose turn I end. If two players press it for an absent one, the second is refused.
   z.object({ type: z.literal('pass'), player: playerId }),
 ])

@@ -66,7 +66,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   Without barriers, 3 gems win the game: "Tomar cerveza" tells everybody if they won or lost. Nothing
   happens by itself, so the others have time to respond.
 - **Turns**: a lightning bolt and a yellow border show whose turn it is. "Paso", next to your hand, ends yours. If the
-  player is away, anyone can press it. It is only a sign: everything can still be done out of turn.
+  player is away, anyone can press it. "Asignar turno" in ☰ gives it to anybody and sets the direction, without touching the
+  cards: for a game started by hand, or to correct a mistake. It is only a sign: everything can still be done out of turn.
 - **Red gems**: an object shows the ones it has printed (its life). Select it to add or remove one with + and −.
   Without any, the gem turns grey and the card stays until someone discards it.
 - **Counters**: the Bomba has one in its corner, to count the turns since it was played. Select the card to

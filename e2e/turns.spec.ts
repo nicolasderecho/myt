@@ -23,5 +23,15 @@ test('the turn goes around the table, the same way for everybody', async ({ brow
     await pass(current).dblclick() // the second click must not pass for anyone else, nor be an error
     await expect(current.page.getByRole('alert')).toHaveCount(0)
   }
+
+  // Ana now has the turn. She gives it back to Bob, the last who passed.
+  await ana.gameAction('Asignar turno')
+  const dialog = ana.page.getByRole('dialog', { name: 'Asignar turno' })
+  await expect(dialog.getByRole('radio', { name: ana.name })).toBeChecked()
+  await expect(dialog.getByRole('radio', { name: 'Antihorario' })).toBeChecked()
+  await dialog.getByRole('radio', { name: bob.name }).check()
+  await dialog.getByRole('button', { name: 'Asignar', exact: true }).click()
+  for (const viewer of players) await expect(viewer.area(bob)).toHaveClass(/current/)
+  await expect(ana.hand).toHaveCount(3)
   for (const player of players) await player.close()
 })

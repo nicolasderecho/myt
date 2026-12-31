@@ -497,7 +497,7 @@ orb per turn. Both need the same: a number on the card. So there is one `TableCa
 - **Adding one** (`addBarrier`, in the deck's menu) serves two needs with one action: starting a game by hand, and
   undoing a barrier broken too soon, after sending its card to the top of the deck. That is why it goes first in line:
   the next one to break is the same card. The 3 gems don't come back by themselves, and there is no limit of 2, because
-  the app doesn't enforce the rules (§4). A game started by hand has no turns (§40).
+  the app doesn't enforce the rules (§4). A game started by hand has no turns until someone uses "Asignar turno" (§40).
 - **`reset` changes `gameNumber` too**, since the next game may be started by hand. The first one in a room may have no number.
 - **The menu of orbs and gems always shows every option**, disabled if it can't be used now, so that players learn what
   they are for. With `aria-disabled` instead of `disabled`, or the keyboard and screen readers would skip them.
@@ -523,6 +523,9 @@ message for the winner or the losers.
   player leaves for good, `standUp()` moves the turn on.
 - **`pass` says whose turn it ends**, so two players who press it for an absent one don't skip the next. It is
   predicted (§15), which disables the button at once: a double click would be an error.
+- **"Asignar turno"** (`setTurn`) changes only the turn: for a game started by hand, a "Paso" by mistake or the wrong
+  direction. Anyone can use it. It shares `TurnDialog` with "Iniciar partida", but opens with the current turn, so
+  accepting changes nothing by surprise. Not after somebody wins, since a finished game has no turns.
 - **A lightning bolt, not an hourglass**, which is the counter of Bomba (§37). It is just `public/tokens/turn.svg`. The
   glow of the area is what is seen from afar, and the icon doesn't depend on telling colors apart.
 

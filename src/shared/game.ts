@@ -237,13 +237,19 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     case 'start': {
       const dealt = deal(gather(s, rng), STARTING_HAND)
       const present = s.players.filter((p) => p.connected)
-      const first = present.find((p) => p.id === action.first) ?? present[Math.floor(rng() * present.length)]
-      if (action.first && action.first !== first.id) return fail('Ese jugador ya no está')
-      const turn = { player: first.id, clockwise: action.clockwise ?? true }
+      const turn = turnFor(s, action.first, action.clockwise ?? true, rng)
+      if (!turn) return fail('Ese jugador ya no está')
       if (!dealt || dealt.deck.length < BARRIERS * present.length) return fail('No hay cartas para tantos jugadores')
       const deck = [...dealt.deck]
       const barriers = Object.fromEntries(present.map((p) => [p.id, deck.splice(-BARRIERS)]))
       return { ok: true, state: { ...dealt, deck, barriers, turn } }
+    }
+
+    // For a game started by hand, or to correct the turn or the direction in any other.
+    case 'setTurn': {
+      if (s.winner) return fail('La partida ya terminó')
+      const turn = turnFor(s, action.player, action.clockwise, rng)
+      return turn ? { ok: true, state: { ...s, turn } } : fail('Ese jugador ya no está')
     }
 
     case 'pass': {
@@ -408,6 +414,13 @@ function gather(s: GameState, rng: Rng): GameState {
     gameNumber: (s.gameNumber ?? 0) + 1,
     players: s.players.map((p) => ({ ...p, tokens: undefined })),
   }
+}
+
+/** The turn of that player, or of anybody here if none was chosen. Null if the chosen one is away. */
+function turnFor(s: GameState, chosen: PlayerId | undefined, clockwise: boolean, rng: Rng): Turn | null {
+  const present = s.players.filter((p) => p.connected)
+  const player = chosen ? present.find((p) => p.id === chosen) : present[Math.floor(rng() * present.length)]
+  return player ? { player: player.id, clockwise } : null
 }
 
 /** One card per round to each player who is here. Returns null if there aren't enough. */
