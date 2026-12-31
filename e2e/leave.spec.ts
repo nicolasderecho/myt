@@ -22,8 +22,8 @@ const inLobby = (player: Player) => expect(player.page.getByRole('button', { nam
 test('"Salir" asks, leaves my cards face down on the table and frees my seat', async () => {
   await bob.draw(2)
   await expect(ana.seat(bob)).toContainText('2 cartas')
-  bob.page.once('dialog', (dialog) => dialog.accept())
   await leave(bob)
+  await bob.confirm('Salir')
   await inLobby(bob)
 
   await expect(ana.seat(bob)).toHaveCount(0)
@@ -40,16 +40,21 @@ test('"Salir" asks, leaves my cards face down on the table and frees my seat', a
 test('my barriers stay on the table with my hand', async () => {
   await ana.start()
   await expect(bob.hand).toHaveCount(3)
-  bob.page.once('dialog', (dialog) => dialog.accept())
   await leave(bob)
+  await bob.confirm('Salir')
   await expect(ana.tableCard('Carta boca abajo')).toHaveCount(5)
 })
 
 test('changing my mind keeps me in the room', async () => {
   await bob.draw(1)
   await expect(bob.hand).toHaveCount(1)
-  bob.page.once('dialog', (dialog) => dialog.dismiss())
   await leave(bob)
+  await expect(bob.question.getByRole('button', { name: 'Cancelar' })).toBeFocused()
+  await bob.page.keyboard.press('Enter') // by accident
+  await expect(bob.question).toHaveCount(0)
+  await leave(bob)
+  await bob.page.keyboard.press('Escape')
+  await expect(bob.question).toHaveCount(0)
   await bob.draw(1)
   await expect(bob.hand).toHaveCount(2)
 })
@@ -87,8 +92,8 @@ test('anyone can remove a player who closed the tab, and they can come back', as
   await expect(remove).toBeVisible()
   expect(await ana.table.boundingBox()).toEqual(tableBefore) // the ✕ doesn't push the table
 
-  ana.page.once('dialog', (dialog) => dialog.accept())
   await remove.click()
+  await ana.confirm('Sacar')
   await expect(ana.seat(bob)).toHaveCount(0)
   await expect(ana.tableCard('Carta boca abajo')).toHaveCount(2)
 
@@ -103,13 +108,10 @@ test('someone who comes back while I decide is not removed', async () => {
   await expect(bob.hand).toHaveCount(1)
   const url = bob.page.url()
   await bob.page.goto('about:blank')
-  ana.page.once('dialog', async (dialog) => {
-    await bob.page.goto(url)
-    await expect(bob.hand).toHaveCount(1)
-    await dialog.accept()
-  })
   await ana.page.getByRole('button', { name: `Sacar a ${bob.name}` }).click()
-  await expect(ana.page.getByRole('alert')).toHaveText('Ese jugador ya volvió')
+  await expect(ana.question).toBeVisible()
+  await bob.page.goto(url)
+  await expect(ana.question).toHaveCount(0) // nothing to decide any more
   await expect(bob.hand).toHaveCount(1)
   await expect(ana.seat(bob)).not.toHaveClass(/offline/)
 })

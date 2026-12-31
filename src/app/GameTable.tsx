@@ -6,14 +6,15 @@
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
 import { useRef, useState, type MouseEvent } from 'react'
 import { CARD_LABELS, isObject, lifeGemsOf } from '../shared/cards'
-import type { CardId } from '../shared/game'
+import type { CardId, PlayerId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
 import { playPosition } from '../shared/seats'
 import { GEMS_PER_BARRIER, GEMS_PER_BEER, ORBS_PER_GEM, hasTokens, tokensOf } from '../shared/tokens'
 import { canPass } from '../shared/turns'
-import { mySeat, type PlayerSummary, type PlayerView, type TableCardView } from '../shared/view'
+import { mySeat, type PlayerView, type TableCardView } from '../shared/view'
 import { activitiesOf } from './activity'
+import { ConfirmDialog, type Question } from './ConfirmDialog'
 import { CounterStepper } from './Counter'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
 import { GameOverDialog } from './GameOverDialog'
@@ -44,6 +45,10 @@ type Selection = { zone: 'hand' | 'table'; id: CardId } | null
 type PileId = 'deck' | 'discard'
 type MenuId = PileId | 'tokens' | 'card' | 'game'
 type Menu = { of: MenuId; x: number; y: number; trigger: HTMLElement } | null
+/** What I have been asked to confirm. */
+type Asking = { about: 'leave' | 'reset' | 'beer' } | { about: 'removePlayer'; playerId: PlayerId }
+
+const GATHER_WARNING = 'Se juntan y se barajan todas las cartas: la partida actual se pierde.'
 
 interface Props {
   view: PlayerView
@@ -61,6 +66,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [renaming, setRenaming] = useState(false)
   const [starting, setStarting] = useState(false)
   const [assigningTurn, setAssigningTurn] = useState(false)
+  /** The action I have to confirm. */
+  const [asking, setAsking] = useState<Asking | null>(null)
   const [helping, setHelping] = useState(false)
   /** The game whose end I have already seen. The first one has no number if it was started by hand. */
   const [seenEndOf, setSeenEndOf] = useState<number | null>(null)
@@ -85,6 +92,19 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
 
   // Only for who was in that game, which is who got barriers: the others didn't lose.
   const winner = me?.barrierCount !== undefined && (view.gameNumber ?? 0) !== seenEndOf ? view.winner : undefined
+
+  /** Something would be lost by starting another game. */
+  const inProgress =
+    !view.winner &&
+    (view.table.length > 0 ||
+      view.discard.length > 0 ||
+      view.players.some((p) => p.handCount > 0 || p.barrierCount !== undefined || p.peekCount || hasTokens(p)))
+
+  const canDrink = tokensOf(me).gem >= GEMS_PER_BEER && me?.barrierCount === 0 && !view.winner
+
+  const question = asking && questionAbout(asking)
+  // Forget it, or it would come back by itself if it made sense again.
+  if (asking && !question) setAsking(null)
 
   // Drop the selection if the card left the zone we selected it in.
   const selectedCard = findSelected(view, selected)
@@ -111,7 +131,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
     if (!(e.target as Element).closest('[data-card-id], .action-bar, .pile-menu, .pile-menu-backdrop')) setSelected(null)
   }
 
-  function leave() {
+  /** What I would lose, or null if there is nothing. */
+  function leaveLosses() {
     const n = view.hand.length
     const losses = []
     const cards = n === 1 ? 'tu carta' : `tus ${n} cartas`
@@ -119,18 +140,65 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
     else if (n > 0) losses.push(`${cards} ${n === 1 ? 'quedará' : 'quedarán'} boca abajo en la mesa`)
     if (hasTokens(me)) losses.push('perderás tus orbes y gemas')
     const text = losses.join(', ')
-    const sentence = text.charAt(0).toUpperCase() + text.slice(1)
-    if (!text || confirm(`¿Salir de la partida? ${sentence} y se liberará tu lugar.`)) onLeave()
+    return text ? text.charAt(0).toUpperCase() + text.slice(1) : null
   }
 
-  function removePlayer(p: PlayerSummary) {
-    const count = p.handCount + (p.barrierCount ?? 0)
-    const cards =
-      count === 0
-        ? 'Se'
-        : `${count === 1 ? 'Su carta quedará' : `Sus ${count} cartas quedarán`} boca abajo en la mesa y se`
-    const tokens = hasTokens(p) ? ' También perderá sus orbes y gemas.' : ''
-    if (confirm(`¿Sacar a ${p.name}? ${cards} liberará su lugar.${tokens}`)) send({ type: 'removePlayer', playerId: p.id })
+  function leave() {
+    if (leaveLosses()) setAsking({ about: 'leave' })
+    else onLeave()
+  }
+
+  /** Worked out on every render, since the game goes on meanwhile. Null if it makes no sense any more. */
+  function questionAbout(asked: Asking): Question | null {
+    switch (asked.about) {
+      case 'leave': {
+        const losses = leaveLosses()
+        return {
+          title: '¿Salir de la partida?',
+          text: losses ? `${losses} y se liberará tu lugar.` : 'Se liberará tu lugar.',
+          confirm: 'Salir',
+          danger: true,
+          onConfirm: onLeave,
+        }
+      }
+
+      case 'reset':
+        return {
+          title: '¿Reiniciar la partida?',
+          text: inProgress ? GATHER_WARNING : 'Se juntan y se barajan todas las cartas.',
+          confirm: 'Reiniciar',
+          danger: true,
+          onConfirm: () => send({ type: 'reset' }),
+        }
+
+      case 'beer':
+        if (!canDrink) return null
+        return {
+          title: '¿Tomar la cerveza?',
+          text: 'Ganás la partida y se termina para todos.',
+          confirm: 'Tomar cerveza',
+          image: '/tokens/beer.svg',
+          onConfirm: () => send({ type: 'drinkBeer' }),
+        }
+
+      case 'removePlayer': {
+        const p = view.players.find((p) => p.id === asked.playerId)
+        if (!p || p.connected) return null
+        const count = p.handCount + (p.barrierCount ?? 0)
+        const cards =
+          count === 0
+            ? 'Se'
+            : `${count === 1 ? 'Su carta quedará' : `Sus ${count} cartas quedarán`} boca abajo en la mesa y se`
+        const tokens = hasTokens(p) ? ' También perderá sus orbes y gemas.' : ''
+        return {
+          title: `¿Sacar a ${p.name}?`,
+          text: `${cards} liberará su lugar.${tokens}`,
+          confirm: 'Sacar',
+          danger: true,
+          onConfirm: () => send({ type: 'removePlayer', playerId: p.id }),
+        }
+      }
+    }
   }
 
   function act(action: ClientAction) {
@@ -165,6 +233,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       helping ||
       starting ||
       assigningTurn ||
+      !!question ||
       !!winner,
     keys: {
       f: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
@@ -217,8 +286,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       },
       {
         label: `Tomar cerveza (${GEMS_PER_BEER} gemas)`,
-        disabled: gem < GEMS_PER_BEER || me?.barrierCount !== 0 || !!view.winner,
-        onSelect: () => confirm('¿Tomar la cerveza y ganar la partida?') && send({ type: 'drinkBeer' }),
+        disabled: !canDrink,
+        onSelect: () => setAsking({ about: 'beer' }),
       },
       {
         label: 'Descartar 1 orbe',
@@ -246,13 +315,6 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
     ]
   }
 
-  /** Something would be lost by starting another game. */
-  const inProgress =
-    !view.winner &&
-    (view.table.length > 0 ||
-      view.discard.length > 0 ||
-      view.players.some((p) => p.handCount > 0 || p.barrierCount !== undefined || p.peekCount || hasTokens(p)))
-
   /** For the whole game, not for one pile or card. */
   function gameItems(): MenuItem[] {
     return [
@@ -266,7 +328,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       {
         label: 'Reiniciar',
         danger: true,
-        onSelect: () => confirm('¿Juntar todas las cartas y barajar?') && send({ type: 'reset' }),
+        onSelect: () => setAsking({ about: 'reset' }),
       },
       { label: 'Salir', onSelect: leave },
     ]
@@ -369,9 +431,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             title="Iniciar partida"
             question="¿Quién empieza?"
             confirm="Iniciar"
-            warning={
-              inProgress ? 'Se juntan y se barajan todas las cartas: la partida actual se pierde.' : undefined
-            }
+            warning={inProgress ? GATHER_WARNING : undefined}
             players={view.players.filter((p) => p.connected)}
             onConfirm={(first, clockwise) => send({ type: 'start', clockwise, ...(first && { first }) })}
             onClose={() => setStarting(false)}
@@ -388,6 +448,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             onClose={() => setAssigningTurn(false)}
           />
         )}
+        {question && <ConfirmDialog question={question} onClose={() => setAsking(null)} />}
         {helping && <HelpDialog onClose={() => setHelping(false)} />}
         {choosingPeek && (
           <PeekCountDialog
@@ -489,7 +550,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
                       className="player-remove"
                       aria-label={`Sacar a ${p.name}`}
                       title={`Sacar a ${p.name}`}
-                      onClick={() => removePlayer(p)}
+                      onClick={() => setAsking({ about: 'removePlayer', playerId: p.id })}
                     >
                       ✕
                     </button>

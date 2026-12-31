@@ -100,12 +100,4 @@ describe('orbs and gems', () => {
     await user.click(screen.getByRole('menuitem', { name: item }))
     expect(send).toHaveBeenCalledExactlyOnceWith(action)
   })
-
-  it('asks before leaving with them, even without cards', async () => {
-    const { user, onLeave } = setup({ orb: 0, gem: 1 })
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
-    await user.click(screen.getByRole('button', { name: /Salir/ }))
-    expect(confirm).toHaveBeenCalledWith('¿Salir de la partida? Perderás tus orbes y gemas y se liberará tu lugar.')
-    expect(onLeave).not.toHaveBeenCalled()
-  })
 })

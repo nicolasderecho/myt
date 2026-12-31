@@ -131,6 +131,15 @@ export class Player {
     await this.page.getByRole('menuitem', { name: action }).click()
   }
 
+  /** "Are you sure?" */
+  get question() {
+    return this.page.getByRole('alertdialog')
+  }
+
+  async confirm(button: string) {
+    await this.question.getByRole('button', { name: button, exact: true }).click()
+  }
+
   /** 3 cards to each player, and 2 barriers. */
   async start({ first, direction }: { first?: Player; direction?: 'Horario' | 'Antihorario' } = {}) {
     await this.gameAction('Iniciar partida')

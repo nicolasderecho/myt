@@ -43,8 +43,8 @@ test('Ana breaks her barriers with 3 gems each, drinks the beer, and they play a
     await ana.supply('gema').click()
     await expect(ana.tokensOf(ana)).toHaveAccessibleName(new RegExp(`: 0 y ${i}$`))
   }
-  ana.page.once('dialog', (dialog) => dialog.accept())
   await ana.tokenAction('Tomar cerveza')
+  await ana.confirm('Tomar cerveza')
   await expect(ana.page.getByRole('dialog', { name: '¡Ganaste la cerveza!' })).toBeVisible()
   const news = bob.page.getByRole('dialog', { name: '¡Perdiste!' })
   await expect(news).toContainText(ana.name)
@@ -91,8 +91,8 @@ test('they survive a reload, and a reset takes them away', async () => {
   await expect(ana.tokensOf(ana)).toHaveAccessibleName(/: 0 y 1$/)
   await ana.page.reload()
   await expect(ana.tokensOf(ana)).toHaveAccessibleName(/: 0 y 1$/)
-  bob.page.on('dialog', (d) => d.accept())
   await bob.gameAction('Reiniciar')
+  await bob.confirm('Reiniciar')
   await expect(ana.tokensOf(ana)).toHaveAccessibleName(/: 0 y 0$/)
 })
 

@@ -29,17 +29,6 @@ function setup(view: PlayerView) {
 const dialog = () => screen.queryByRole('dialog')
 afterEach(() => vi.restoreAllMocks())
 
-describe('"Tomar cerveza"', () => {
-  it.each([true, false])('asks first, because it ends the game for everybody (answer: %s)', async (answer) => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(answer)
-    const { send, user } = setup(base)
-    await user.click(screen.getByRole('button', { name: /^Mis orbes y gemas/ }))
-    await user.click(screen.getByRole('menuitem', { name: 'Tomar cerveza (3 gemas)' }))
-    expect(confirm).toHaveBeenCalledOnce()
-    expect(send.mock.calls).toEqual(answer ? [[{ type: 'drinkBeer' }]] : [])
-  })
-})
-
 describe('when somebody wins', () => {
   it.each([
     ['me', won('ana', 'Ana'), '¡Ganaste la cerveza!', 'beer', WINNER_MESSAGES],

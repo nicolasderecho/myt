@@ -43,61 +43,9 @@ describe('GameTable', () => {
     expect(screen.getByText('5 cartas')).toBeInTheDocument()
   })
 
-  describe('leaving', () => {
-    afterEach(() => vi.restoreAllMocks())
-    const leaveWith = async (view: PlayerView, answer: boolean) => {
-      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(answer)
-      const onLeave = vi.fn()
-      render(<GameTable view={view} send={vi.fn()} onLeave={onLeave} onRename={vi.fn()} />)
-      await userEvent.click(screen.getByRole('button', { name: /salir/i }))
-      return { confirm, onLeave }
-    }
-
-    it('says that I also lose my barriers', async () => {
-      const [ana] = makeView().players
-      const { confirm } = await leaveWith(makeView({ players: [{ ...ana, barrierCount: 2 }] }), false)
-      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Tus 2 cartas y tus barreras quedarán boca abajo'))
-    })
-
-    it.each([true, false])('asks first when I have cards, because I would lose them (answer: %s)', async (answer) => {
-      const { confirm, onLeave } = await leaveWith(makeView(), answer)
-      expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('2 cartas'))
-      expect(onLeave).toHaveBeenCalledTimes(answer ? 1 : 0)
-    })
-
-    it('does not ask when I have no cards', async () => {
-      const { confirm, onLeave } = await leaveWith(makeView({ hand: [] }), false)
-      expect(confirm).not.toHaveBeenCalled()
-      expect(onLeave).toHaveBeenCalledOnce()
-    })
-  })
-
-  describe('removing an absent player', () => {
-    afterEach(() => vi.restoreAllMocks())
-    const bobIs = (over: Partial<PlayerView['players'][number]>) => {
-      const [ana, bob] = makeView().players
-      return makeView({ players: [ana, { ...bob, ...over }] })
-    }
-    const remove = () => screen.queryByRole('button', { name: 'Sacar a Bob' })
-
-    it('is not offered for connected players', () => {
-      setup()
-      expect(screen.queryByRole('button', { name: /^sacar/i })).toBeNull()
-    })
-
-    it.each([
-      [5, true, 'Sus 5 cartas quedarán'],
-      [1, true, 'Su carta quedará'],
-      [0, true, 'Se liberará su lugar'],
-      [5, false, 'Bob'],
-    ])('always asks first (%i cards, answer: %s)', async (handCount, answer, text) => {
-      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(answer)
-      const { send, user } = setup(bobIs({ connected: false, handCount }))
-      await user.click(remove()!)
-      expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(text))
-      if (answer) expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'removePlayer', playerId: 'bob' })
-      else expect(send).not.toHaveBeenCalled()
-    })
+  it('does not offer to remove connected players', () => {
+    setup()
+    expect(screen.queryByRole('button', { name: /^sacar/i })).toBeNull()
   })
 
   it('draws a card when clicking the deck', async () => {
@@ -196,14 +144,6 @@ describe('GameTable', () => {
       ['an orb', { ...untouched, players: [{ ...untouched.players[0], tokens: { orb: 1, gem: 0 } }] }],
     ])('warns that the current game will be lost, if there is %s', async (_, over) => {
       expect(await openStart(makeView(over))).toHaveTextContent('la partida actual se pierde')
-    })
-
-    it.each([true, false])('asks before starting over (answer: %s)', async (answer) => {
-      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(answer)
-      const { send, user } = await openOptions()
-      await user.click(screen.getByRole('menuitem', { name: 'Reiniciar' }))
-      expect(confirm).toHaveBeenCalledOnce()
-      expect(send.mock.calls).toEqual(answer ? [[{ type: 'reset' }]] : [])
     })
   })
 

@@ -46,6 +46,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 button.primary { background: var(--accent); color: #1a1a1a; border-color: var(--accent); font-weight: 600; }
 button.big { font-size: 1.2rem; padding: 0.8em 1.6em; }
+button.danger-fill { background: color-mix(in srgb, var(--danger), black 20%); border-color: transparent; color: white; font-weight: 600; } /* darker, for the white text to be readable */
 button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
 
 /* Anything with a data-seat gets the color of that player. */
@@ -344,6 +345,11 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 .game-over-dialog h2 { margin: 0 16px 8px; }
 .game-over-dialog p { margin: 0 16px 12px; overflow-wrap: anywhere; }
 .game-over-message { color: var(--muted); font-style: italic; }
+.confirm-dialog { width: min(380px, 100vw - 16px); }
+.confirm-dialog .search-content { overflow-y: auto; }
+.confirm-dialog img { flex-shrink: 0; width: 72px; margin: 16px auto 0; }
+.confirm-dialog h2 { min-width: 0; overflow-wrap: anywhere; }
+.confirm-dialog p { margin: 0 12px 12px; line-height: 1.4; }
 .turn-dialog { width: min(420px, 100vw - 16px); }
 .turn-options { overflow-y: auto; }
 .turn-options p { margin: 0; padding: 0 12px 12px; color: var(--accent); }

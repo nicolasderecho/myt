@@ -62,15 +62,12 @@ describe('the row of players', () => {
   })
 })
 
-describe('"Salir" in the ☰ menu', () => {
-  it.each([true, false])('asks first, like the button (answer: %s)', async (answer) => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(answer)
-    const { onLeave, user, openOptions } = setup()
-    await openOptions()
-    await user.click(screen.getByRole('menuitem', { name: 'Salir' }))
-    expect(confirm).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/tu carta quedará/i))
-    expect(onLeave).toHaveBeenCalledTimes(answer ? 1 : 0)
-  })
+it('"Salir" in the ☰ menu asks first, like the button', async () => {
+  const { onLeave, user, openOptions } = setup()
+  await openOptions()
+  await user.click(screen.getByRole('menuitem', { name: 'Salir' }))
+  expect(screen.getByRole('alertdialog', { name: '¿Salir de la partida?' })).toBeInTheDocument()
+  expect(onLeave).not.toHaveBeenCalled()
 })
 
 describe('the corners say the same as the row', () => {

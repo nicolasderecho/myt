@@ -529,6 +529,15 @@ message for the winner or the losers.
 - **A lightning bolt, not an hourglass**, which is the counter of Bomba (§37). It is just `public/tokens/turn.svg`. The
   glow of the area is what is seen from afar, and the icon doesn't depend on telling colors apart.
 
+### 41. Asking before doing something serious
+Leaving with something to lose, "Reiniciar", removing a player and "Tomar cerveza" ask first, with `ConfirmDialog`.
+- **Not `window.confirm()`**, which looks foreign and stops the page: nothing the others do is seen until it is answered.
+- **The state holds only what is asked** (`Asking`), not the text. `questionAbout()` works it out on every render, because
+  the game goes on: the text follows my cards, and the question goes away if it makes no sense any more (the player came
+  back, somebody else won). The server checks again anyway.
+- **"Cancelar" has the focus**, so an Enter by accident does nothing. The other button says what it does, in red if something is lost.
+- **`role="alertdialog"`**, so screen readers read the text as soon as it opens.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |
