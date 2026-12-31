@@ -141,6 +141,40 @@ describe('what I can do with my rings', () => {
     { type: 'discardRing', ring: 'energia' },
   ])('the rings of others are not mine to touch: $type', (action) => refused('ana', action))
 
+  describe('the counter of Posibilidades: a free card every 3 turns', () => {
+    const count = (by: 1 | -1) => act('ana', { type: 'changeRingCounter', ring: 'posibilidades', by })
+    beforeEach(() => give('ana', 'posibilidades', 'fuego'))
+
+    it('goes 1, 2, 3 and starts again', () => {
+      const seen = [1, 2, 3, 4].map(() => {
+        count(1)
+        return rings('ana')![0].counter
+      })
+      expect(seen).toEqual([1, 2, 3, 1])
+    })
+
+    it('goes back, but not below zero', () => {
+      count(1)
+      count(-1)
+      expect(rings('ana')![0].counter).toBe(0)
+      refused('ana', { type: 'changeRingCounter', ring: 'posibilidades', by: -1 })
+    })
+
+    it('using its power does not touch it, nor the other way round', () => {
+      count(1)
+      act('ana', { type: 'markRing', ring: 'posibilidades', used: true })
+      count(1)
+      expect(rings('ana')![0]).toEqual({ kind: 'posibilidades', used: true, counter: 2 })
+      act('ana', { type: 'markRing', ring: 'posibilidades', used: false })
+      expect(rings('ana')![0]).toEqual({ kind: 'posibilidades', counter: 2 })
+    })
+
+    it('only that ring has one, and only its owner changes it', () => {
+      refused('ana', { type: 'changeRingCounter', ring: 'fuego', by: 1 })
+      refused('bob', { type: 'changeRingCounter', ring: 'posibilidades', by: 1 })
+    })
+  })
+
   it('leaving for good gives them back', () => {
     act('bob', { type: 'giveUpSeat' })
     act('ana', { type: 'start' })

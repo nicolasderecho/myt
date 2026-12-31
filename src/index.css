@@ -230,12 +230,17 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 /* Rings (expansion), beside the counts. The padding makes it large enough for a finger, and the margin takes it back. */
 .corner-rings-place { display: flex; flex-shrink: 0; margin: -4px 0 -4px auto; }
 .corner-rings { display: flex; gap: 4px; padding: 4px; border-color: transparent; background: none; pointer-events: auto; touch-action: manipulation; }
-.corner-rings img { width: 28px; height: 28px; border: 1.5px solid #d4a92a; border-radius: 50%; animation: ring-pop 0.5s ease-out; }
+.corner-rings img { width: 28px; height: 28px; border: 1.5px solid #d4a92a; border-radius: 50%; }
+.ring-icon { position: relative; display: flex; border-radius: 50%; animation: ring-pop 0.5s ease-out; }
+/* Its counter is complete: there is something to do this turn. */
+.ring-icon.ready { box-shadow: 0 0 6px 3px var(--accent); }
+.ring-count { position: absolute; right: -4px; bottom: -4px; min-width: 15px; border-radius: 999px; background: rgb(18 19 28 / 0.95); color: var(--text); font-size: 11px; font-weight: 700; line-height: 15px; text-align: center; }
+.ready .ring-count { background: var(--accent); color: #000; }
 .corner-rings .used { filter: grayscale(1); opacity: 0.6; }
 .corner-rings .empty { border-style: dashed; background: rgb(18 19 28 / 0.75); }
 .corner-rings + .corner-rings { padding-left: 0; }
 @keyframes ring-pop { 40% { transform: scale(1.4); } }
-@media (prefers-reduced-motion: reduce) { .corner-rings img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ring-icon { animation: none; } }
 
 /* Red gems, over the small one printed in the corner of the card. In the other corner, what the card counts:
    it covers the cost, which is already paid. */
@@ -356,10 +361,12 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 .rings-large { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 0 12px 12px; overflow-y: auto; }
 .rings-large li { flex: 1 1 280px; max-width: 340px; }
 .rings-large li { position: relative; }
-.rings-large img { display: block; width: 100%; border-radius: 12px; }
-.ring-used { position: absolute; top: 8px; right: 8px; padding: 4px 12px; border-radius: 999px; background: rgb(18 19 28 / 0.9); font-size: 0.9em; font-weight: 600; }
+.rings-large li > img { display: block; width: 100%; border-radius: 12px; }
+.ring-notes { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.ring-notes span { padding: 4px 12px; border-radius: 999px; background: rgb(18 19 28 / 0.9); font-size: 0.9em; font-weight: 600; }
 .ring-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
 .ring-actions button { flex: 1 1 auto; min-height: 44px; }
+.ring-actions .stepper { flex: 1 1 100%; }
 
 /* Looking at the first cards of the deck: the row is the deck, in draw order. */
 .peek-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 14px 0 0; list-style: none; }

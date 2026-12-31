@@ -17,7 +17,7 @@ import { CARD_COUNTERS, buildDeckKinds, isObject, lifeGemsOf, type CardKind, typ
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
-import { RINGS_PER_PLAYER, dealRings, hasPower, randomRing, type Ring, type RingKind } from './rings'
+import { RINGS_PER_PLAYER, RING_COUNTERS, dealRings, hasPower, nextCounter, randomRing, type Ring, type RingKind } from './rings'
 import { GEMS_PER_BARRIER, GEMS_PER_BEER, ORBS_PER_GEM, hasTokens, tokensOf, type Token, type Tokens } from './tokens'
 import { canPass, passTurn, turnWithout, type Turn } from './turns'
 
@@ -400,7 +400,17 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     // The app doesn't know what a power does: this only tells everybody that it is spent.
     case 'markRing':
       if (!hasPower(action.ring)) return fail('That ring has no power to use')
-      return replaceRing(s, actor, action.ring, () => [{ kind: action.ring, ...(action.used && { used: true }) }])
+      return replaceRing(s, actor, action.ring, (ring) => [{ ...ring, used: action.used || undefined }])
+
+    // By hand, like the counters of the cards: turns can be skipped or corrected.
+    case 'changeRingCounter': {
+      const max = RING_COUNTERS[action.ring]
+      if (!max) return fail('That ring has no counter')
+      const mine = ringsOf(s, actor).find((r) => r.kind === action.ring)
+      const counter = nextCounter(mine ?? { kind: action.ring }, action.by, max)
+      if (counter === null) return fail('The counter is already at zero')
+      return replaceRing(s, actor, action.ring, (ring) => [{ ...ring, counter }])
+    }
 
     case 'swapRing':
       // The old one counts as taken, so the new one is always different.
@@ -538,10 +548,11 @@ const ringsOf = (s: GameState, id: PlayerId): Ring[] => s.players.find((p) => p.
 const ringsInPlay = (s: GameState): Ring[] => s.players.flatMap((p) => p.rings ?? [])
 
 /** Puts something else, or nothing, in the place of one of my rings. */
-function replaceRing(s: GameState, id: PlayerId, kind: RingKind, replacement: () => Ring[] | null): ActionResult {
+function replaceRing(s: GameState, id: PlayerId, kind: RingKind, replacement: (ring: Ring) => Ring[] | null): ActionResult {
   const mine = ringsOf(s, id)
-  if (!mine.some((r) => r.kind === kind)) return fail('You do not have that ring')
-  const rings = replacement()
+  const ring = mine.find((r) => r.kind === kind)
+  if (!ring) return fail('You do not have that ring')
+  const rings = replacement(ring)
   if (!rings) return fail('There are no rings left')
   return { ok: true, state: updatePlayer(s, id, { rings: mine.flatMap((r) => (r.kind === kind ? rings : [r])) }) }
 }

@@ -99,6 +99,7 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('changeCounter'), cardId, by: z.union([z.literal(1), z.literal(-1)]) }),
   // The rings of the expansion. Only mine, so no playerId. With `used: false`, to correct a mistake.
   z.object({ type: z.literal('markRing'), ring, used: z.boolean() }),
+  z.object({ type: z.literal('changeRingCounter'), ring, by: z.union([z.literal(1), z.literal(-1)]) }),
   z.object({ type: z.literal('swapRing'), ring }),
   z.object({ type: z.literal('discardRing'), ring }),
   // No kind: it is random, and the server chooses.

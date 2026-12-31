@@ -105,3 +105,36 @@ it.each([
   await user.click(places[0])
   expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'takeRing' })
 })
+
+const counting = (counter?: number) => ({ rings: [{ kind: 'posibilidades' as const, counter }, { kind: 'fuego' as const }] })
+
+it.each([
+  [undefined, '0', false],
+  [2, '2', false],
+  [3, '3', true],
+])('Posibilidades counts turns, and lights up when there is a card to draw: %s', (counter, text, ready) => {
+  setup([ana, { ...bob, ...counting(counter) }])
+  const button = screen.getByRole('button', { name: `Anillos de Bob: Anillo de Posibilidades (contador: ${text} de 3) y Anillo de Fuego` })
+  expect(within(button).getByText(text)).toBeInTheDocument()
+  expect(button.querySelector('.ready') !== null).toBe(ready)
+})
+
+it('I change my counter with + and −', async () => {
+  const { send, user } = setup([{ ...ana, ...counting(1) }, bob])
+  const [posibilidades, fuego] = await mine(user)
+  expect(fuego.queryByRole('button', { name: 'Sumar al contador' })).toBeNull()
+  await user.click(posibilidades.getByRole('button', { name: 'Sumar al contador' }))
+  await user.click(posibilidades.getByRole('button', { name: 'Restar del contador' }))
+  expect(send.mock.calls).toEqual([
+    [{ type: 'changeRingCounter', ring: 'posibilidades', by: 1 }],
+    [{ type: 'changeRingCounter', ring: 'posibilidades', by: -1 }],
+  ])
+})
+
+it('I only read the counter of others', async () => {
+  const { user } = setup([ana, { ...bob, ...counting(2) }])
+  await user.click(screen.getByRole('button', { name: /^Anillos de Bob/ }))
+  const dialog = within(screen.getByRole('dialog'))
+  expect(dialog.getByText('Contador: 2 de 3')).toBeInTheDocument()
+  expect(dialog.queryByRole('button', { name: 'Sumar al contador' })).toBeNull()
+})

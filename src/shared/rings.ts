@@ -34,10 +34,23 @@ export const hasPower = (kind: RingKind) => WITH_POWER.has(kind)
 
 export const RINGS_PER_PLAYER = 2
 
+/** The rings that make their owner count turns, and up to which: then something happens and it starts again. */
+export const RING_COUNTERS: Partial<Record<RingKind, number>> = {
+  posibilidades: 3, // "Every 3 of your turns you can draw a card for free"
+}
+
+/** From the last one, + goes to 1: that is already the next turn. Null below zero. */
+export function nextCounter({ counter = 0 }: Ring, by: 1 | -1, max: number): number | null {
+  if (counter + by < 0) return null
+  return counter + by > max ? 1 : counter + by
+}
+
 export interface Ring {
   kind: RingKind
   /** Its Ring Power was used. Absent if it wasn't. */
   used?: true
+  /** What RING_COUNTERS says this ring counts. Absent is zero. */
+  counter?: number
 }
 
 /** Random rings for each of these players. There are enough for a full table. */

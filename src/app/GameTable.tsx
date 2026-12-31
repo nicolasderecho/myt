@@ -501,6 +501,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             owner={ringsOwner.id === view.me ? null : ringsOwner.name}
             onClose={() => setRingsOf(null)}
             onUse={(ring, used) => send({ type: 'markRing', ring, used })}
+            onCount={(ring, by) => send({ type: 'changeRingCounter', ring, by })}
             onSwap={(ring) => setAsking({ about: 'swapRing', ring })}
             onDiscard={(ring) => setAsking({ about: 'discardRing', ring })}
           />

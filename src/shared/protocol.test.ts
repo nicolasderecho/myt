@@ -112,6 +112,8 @@ describe('parseClientMessage — validates untrusted input from the network', ()
     [{ type: 'swapRing', ring: 'fuego' }, true],
     [{ type: 'discardRing', ring: 'bomba' }, false],
     [{ type: 'takeRing' }, true],
+    [{ type: 'changeRingCounter', ring: 'posibilidades', by: 1 }, true],
+    [{ type: 'changeRingCounter', ring: 'posibilidades', by: 2 }, false],
     [{ type: 'peekDeck', count: 3 }, true],
     [{ type: 'peekDeck', count: 0 }, false],
     [{ type: 'returnPeeked', top: ['c1'], bottom: [] }, true],

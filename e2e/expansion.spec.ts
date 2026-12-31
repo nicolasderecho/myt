@@ -37,13 +37,14 @@ test('each player gets 2 rings, which everybody can read', async ({ browser }, t
 
   const mine = ana.page.getByRole('button', { name: /^Mis anillos/ })
   const seenByBob = bob.page.getByRole('button', { name: `Anillos de ${ana.name}` })
-  const names = (await mine.getAttribute('aria-label'))!.split(': ')[1]
+  const names = (await mine.getAttribute('aria-label'))!.replace('Mis anillos: ', '')
   await expect(seenByBob).toHaveAccessibleName(`Anillos de ${ana.name}: ${names}`)
 
   await seenByBob.click()
   const rings = bob.page.getByRole('dialog', { name: `Anillos de ${ana.name}` }).getByRole('img')
   await expect(rings).toHaveCount(2)
-  for (const name of names.split(' y ')) {
+  // Without the notes in brackets, such as the counter of Posibilidades.
+  for (const name of names.replace(/ \([^)]*\)/g, '').split(' y ')) {
     await expect(bob.page.getByRole('dialog').getByRole('img', { name })).toHaveJSProperty('naturalWidth', 700)
   }
   await bob.page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
@@ -90,15 +91,42 @@ test('using, swapping, discarding and taking a ring', async ({ browser }, testIn
   await swap()
   for (let i = 0; i < 30 && !(await use.isVisible()); i++) await swap()
   await use.click()
-  await expect(seenByBob).toHaveAccessibleName(/\(poder usado\)/)
+  await expect(seenByBob).toHaveAccessibleName(/poder usado/)
   await swap()
-  await expect(seenByBob).not.toHaveAccessibleName(/\(poder usado\)/)
+  await expect(seenByBob).not.toHaveAccessibleName(/poder usado/)
 
   await first.getByRole('button', { name: 'Descartar' }).click()
   await ana.confirm('Descartar')
   await expect(seenByBob).not.toHaveAccessibleName(/ y /)
   await ana.page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
   await expect(place).toBeVisible()
+  await ana.close()
+  await bob.close()
+})
+
+test('everybody sees the turns that the ring of Posibilidades has counted', async ({ browser }, testInfo) => {
+  test.slow() // it may take many swaps to get that ring
+  const ana = await Player.create(browser, testInfo, 'Ana')
+  await ana.hostGame({ game: 'Expansión' })
+  const bob = await Player.create(browser, testInfo, 'Bob')
+  await bob.joinGame(ana)
+  await ana.page.getByRole('button', { name: 'Tomar un anillo al azar' }).click()
+  await ana.page.getByRole('button', { name: /^Mis anillos/ }).click()
+  const ring = ana.page.getByRole('dialog', { name: 'Mis anillos' }).getByRole('listitem')
+  const name = () => ring.getByRole('img').first().getAttribute('alt')
+  for (let i = 0; i < 80 && (await name()) !== 'Anillo de Posibilidades'; i++) {
+    const before = (await name())!
+    await ring.getByRole('button', { name: 'Cambiar por otro' }).click()
+    await ana.confirm('Cambiar')
+    await expect(ring.getByRole('img').first()).not.toHaveAccessibleName(before)
+  }
+
+  const seenByBob = bob.page.getByRole('button', { name: `Anillos de ${ana.name}` })
+  await expect(seenByBob).toHaveAccessibleName(/\(contador: 0 de 3\)/)
+  for (const count of [1, 2, 3, 1]) {
+    await ring.getByRole('button', { name: 'Sumar al contador' }).click()
+    await expect(seenByBob).toHaveAccessibleName(new RegExp(`\\(contador: ${count} de 3\\)`))
+  }
   await ana.close()
   await bob.close()
 })
