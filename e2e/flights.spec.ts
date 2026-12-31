@@ -77,6 +77,17 @@ test('a drawn card flies from the deck to my hand, and to my name for others', a
   await expect(bob.page.locator('.card-flight')).toHaveCount(0)
 })
 
+test('a new barrier flies face down from the deck to the padlock of its owner', async () => {
+  for (const player of [ana, bob]) await recordFlights(player)
+  await ana.deckAction('Agregar barrera')
+  for (const player of [ana, bob]) {
+    const [flight] = await flightsOf(player)
+    near(flight.start, await centerOf(pileCards(player.deck)))
+    near(flight.end, await centerOf(player.barriersOf(ana).locator('img')))
+    expect(flight.face).toContain('back')
+  }
+})
+
 test('starting a game sends one card per player and round', async () => {
   await recordFlights(bob)
   await ana.start()

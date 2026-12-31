@@ -72,6 +72,8 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   // Only mine, so no playerId.
   z.object({ type: z.literal('discardToken'), token: z.enum(TOKENS) }),
   z.object({ type: z.literal('formGem') }),
+  // The top card of the deck, which nobody sees. To start a game by hand, or to undo a `breakBarrier`.
+  z.object({ type: z.literal('addBarrier') }),
   // No cardId: nobody knows which cards they are, so there is nothing to choose.
   z.object({ type: z.literal('breakBarrier') }),
   // Wins the game.

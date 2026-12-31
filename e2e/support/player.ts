@@ -150,6 +150,19 @@ export class Player {
     await this.page.getByRole('toolbar').getByRole('button', { name: action }).click()
   }
 
+  /** The same for an action that doesn't fit in the bar on phones: there it is behind ⋯. */
+  async moreHandAction(index: number, action: string) {
+    await this.hand.nth(index).click()
+    const bar = this.page.getByRole('toolbar')
+    const more = bar.getByRole('button', { name: 'Más acciones' })
+    if (await more.isVisible()) {
+      await more.click()
+      await this.page.getByRole('menuitem', { name: action }).click()
+    } else {
+      await bar.getByRole('button', { name: action }).click()
+    }
+  }
+
   async tableAction(card: ReturnType<Player['tableCard']>, action: string) {
     await card.click()
     await this.page.getByRole('toolbar').getByRole('button', { name: action }).click()
@@ -189,6 +202,12 @@ export class Player {
   async searchAction(card: string, action: string) {
     await this.searchDialog.getByRole('button', { name: card }).first().click()
     await this.searchDialog.getByRole('button', { name: action }).click()
+  }
+
+  /** The ⋯ of the deck → an action. */
+  async deckAction(action: string) {
+    await this.page.getByRole('button', { name: 'Opciones del mazo' }).click()
+    await this.page.getByRole('menuitem', { name: action }).click()
   }
 
   // ---------- Looking at the first cards of the deck ----------

@@ -56,6 +56,28 @@ test('Ana breaks her barriers with 3 gems each, drinks the beer, and they play a
   }
 })
 
+test('a game started by hand, and a barrier broken by mistake', async () => {
+  const count = (n: number) => expect(bob.barriersOf(ana)).toHaveAccessibleName(new RegExp(`: ${n}$`))
+  for (const n of [1, 2]) {
+    await ana.deckAction('Agregar barrera')
+    await count(n)
+  }
+  await expect(ana.hand).toHaveCount(0)
+  await expect(bob.deck).toHaveAccessibleName('Mazo (38)')
+
+  for (let i = 1; i <= 3; i++) {
+    await ana.supply('gema').click()
+    await expect(ana.tokensOf(ana)).toHaveAccessibleName(new RegExp(`: 0 y ${i}$`))
+  }
+  await ana.tokenAction('Romper barrera')
+  await count(1)
+  await ana.moreHandAction(0, 'Arriba del mazo')
+  await expect(ana.hand).toHaveCount(0)
+  await ana.deckAction('Agregar barrera')
+  await count(2)
+  await expect(bob.deck).toHaveAccessibleName('Mazo (38)')
+})
+
 test('Interrupción: Ana pays an orb to Bob', async () => {
   await ana.supply('orbe').click()
   await ana.tokenAction('Descartar 1 orbe')

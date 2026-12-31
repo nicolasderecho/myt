@@ -62,7 +62,10 @@ describe('starting a game', () => {
     act('ana', { type: 'draw', count: 1 })
     expect(number()).toBe(first)
     act('ana', { type: 'start' })
-    expect(number()).not.toBe(first)
+    const second = number()
+    expect(second).not.toBe(first)
+    act('ana', { type: 'reset' }) // the next one may be started by hand
+    expect([first, second]).not.toContain(number())
   })
 })
 
@@ -107,6 +110,45 @@ describe('barriers', () => {
     act('bob', { type: 'reset' })
     expect(s.deck).toHaveLength(40)
     expect(viewFor(s, 'ana').players[0]).not.toHaveProperty('barrierCount')
+  })
+})
+
+describe('adding a barrier', () => {
+  it('sets the top card of the deck aside, also in a game started by hand', () => {
+    const top = s.deck.at(-1)
+    act('ana', { type: 'addBarrier' })
+    act('ana', { type: 'addBarrier' })
+    expect(s.barriers!.ana).toHaveLength(2)
+    expect(s.barriers!.ana).toContain(top)
+    expect(s.deck).toHaveLength(38)
+    expect(s.hands.ana).toEqual([])
+    const [ana, bob] = viewFor(s, 'bob').players
+    expect(ana.barrierCount).toBe(2)
+    expect(bob).not.toHaveProperty('barrierCount')
+    expectNoCardLost()
+  })
+
+  it('tells nobody which card it is', () => {
+    act('ana', { type: 'addBarrier' })
+    for (const viewer of ['ana', 'bob']) expect(JSON.stringify(viewFor(s, viewer))).not.toContain(`"${s.barriers!.ana[0]}"`)
+  })
+
+  it('undoes a broken barrier: the next one to break is the same', () => {
+    act('ana', { type: 'start' })
+    for (let i = 0; i < 6; i++) act('ana', { type: 'askToken', token: 'gem' })
+    const before = s.barriers
+    act('ana', { type: 'breakBarrier' })
+    const cardId = s.hands.ana.at(-1)!
+    act('ana', { type: 'returnToDeck', cardId, position: 'top' })
+    act('ana', { type: 'addBarrier' })
+    expect(s.barriers).toEqual(before)
+    act('ana', { type: 'breakBarrier' })
+    expect(s.hands.ana.at(-1)).toBe(cardId)
+  })
+
+  it('needs a card in the deck', () => {
+    act('ana', { type: 'draw', count: 40 })
+    expect(applyAction(s, 'ana', { type: 'addBarrier' }, rng).ok).toBe(false)
   })
 })
 

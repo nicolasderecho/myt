@@ -51,6 +51,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   search or shuffle. The discard pile: search, or shuffle it into the deck.
 - **When the deck runs out**: "Barajar y mandar al mazo" in the discard pile's menu shuffles the
   discarded cards and puts them below any cards left in the deck.
+- **Start by hand**: shuffle and draw your cards, then "Agregar barrera" in the deck's menu sets its top card aside as one
+  of your barriers, unseen. It also undoes a broken barrier: first send the card to the top of the deck.
 - **Look at the first cards**: "Ver las primeras…" in the deck's menu shows you only the top N.
   Drag them into any order, to the top and/or the bottom of the deck. Others see that you are looking.
 - **Search**: "Buscar" in that menu lets you see all its

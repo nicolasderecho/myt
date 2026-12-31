@@ -14,7 +14,8 @@ export type Take = {
   /** Only for my own cards: I'm not told what others hold. */
   cardId?: CardId
 } & (
-  | { from: 'deck' }
+  /** To their hand, or to their barriers. */
+  | { from: 'deck'; to?: 'barrier' }
   /** One of their own. */
   | { from: 'barrier' }
   /** `kind` only if I took it: Libros says that it needn't be shown. */
@@ -31,6 +32,12 @@ export function cardsTaken(before: PlayerView, after: PlayerView): Take[] {
   if (after.version !== before.version + 1) return []
   // Starting a game first gathers all the cards, so what everybody has now comes from the deck.
   if (after.gameNumber !== before.gameNumber) before = withoutCards(before)
+
+  // Starting a game sets barriers aside too, but only the hands are shown being dealt.
+  else {
+    const added = after.players.find((p) => (p.barrierCount ?? 0) > barriersIn(before, p.id))
+    if (added) return [{ by: added.id, from: 'deck', to: 'barrier' }]
+  }
 
   const source = sourceOf(before, after)
   const myNewCards = after.hand.filter((c) => !before.hand.some((b) => b.id === c.id))
@@ -52,15 +59,15 @@ export function cardsTaken(before: PlayerView, after: PlayerView): Take[] {
   return takes
 }
 
+const barriersIn = (view: PlayerView, id: PlayerId) => view.players.find((p) => p.id === id)?.barrierCount ?? 0
+
 function withoutCards(view: PlayerView): PlayerView {
   return { ...view, hand: [], table: [], discard: [], players: view.players.map((p) => ({ ...p, handCount: 0 })) }
 }
 
 /** An action takes cards from one place only: the one that is missing a card. */
 function sourceOf(before: PlayerView, after: PlayerView) {
-  const broke = after.players.some((p) =>
-    before.players.some((b) => b.id === p.id && (b.barrierCount ?? 0) > (p.barrierCount ?? 0)),
-  )
+  const broke = after.players.some((p) => barriersIn(before, p.id) > (p.barrierCount ?? 0))
   if (broke) return { from: 'barrier' } as const
   const loser = after.players.find((p) => before.players.some((b) => b.id === p.id && b.handCount > p.handCount))
   if (loser) {

@@ -243,7 +243,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       if (!dealt || dealt.deck.length < BARRIERS * present.length) return fail('No hay cartas para tantos jugadores')
       const deck = [...dealt.deck]
       const barriers = Object.fromEntries(present.map((p) => [p.id, deck.splice(-BARRIERS)]))
-      return { ok: true, state: { ...dealt, deck, barriers, turn, gameNumber: (s.gameNumber ?? 0) + 1 } }
+      return { ok: true, state: { ...dealt, deck, barriers, turn } }
     }
 
     case 'pass': {
@@ -349,6 +349,14 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     }
 
     // Not by itself either, for the same reason: they may want to destroy the third gem.
+    // The first in line, so after undoing a broken barrier the next one to break is the same card.
+    case 'addBarrier': {
+      const top = s.deck.at(-1)
+      if (!top) return fail('The deck is empty')
+      const mine = [top, ...(s.barriers?.[actor] ?? [])]
+      return { ok: true, state: { ...s, deck: s.deck.slice(0, -1), barriers: { ...s.barriers, [actor]: mine } } }
+    }
+
     case 'breakBarrier': {
       const [cardId, ...left] = s.barriers?.[actor] ?? []
       if (!cardId) return fail('You have no barriers left')
@@ -385,7 +393,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
   }
 }
 
-/** Every card back into a shuffled deck, and no orbs or gems. */
+/** Every card back into a shuffled deck, and no orbs or gems. What comes next is another game, even if it is started by hand. */
 function gather(s: GameState, rng: Rng): GameState {
   return {
     ...s,
@@ -397,6 +405,7 @@ function gather(s: GameState, rng: Rng): GameState {
     barriers: {},
     winner: undefined,
     turn: undefined,
+    gameNumber: (s.gameNumber ?? 0) + 1,
     players: s.players.map((p) => ({ ...p, tokens: undefined })),
   }
 }

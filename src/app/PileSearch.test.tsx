@@ -40,7 +40,7 @@ describe('pile context menu', () => {
   it('right-clicking the deck opens a menu without drawing a card', async () => {
     const { send, rightClick } = setup()
     await rightClick(/^mazo/i)
-    expect(menuItems()).toEqual(['Robar', 'Ver las primeras…', 'Buscar', 'Barajar'])
+    expect(menuItems()).toEqual(['Robar', 'Agregar barrera', 'Ver las primeras…', 'Buscar', 'Barajar'])
     expect(screen.getByRole('menuitem', { name: 'Robar' })).toHaveFocus()
     expect(send).not.toHaveBeenCalled()
   })
@@ -49,7 +49,7 @@ describe('pile context menu', () => {
     const { send, user } = setup()
     const more = screen.getByRole('button', { name: 'Opciones del mazo' })
     await user.click(more)
-    expect(menuItems()).toEqual(['Robar', 'Ver las primeras…', 'Buscar', 'Barajar'])
+    expect(menuItems()).toEqual(['Robar', 'Agregar barrera', 'Ver las primeras…', 'Buscar', 'Barajar'])
     expect(send).not.toHaveBeenCalled()
     await user.keyboard('{Escape}')
     expect(more).toHaveFocus()
@@ -74,6 +74,13 @@ describe('pile context menu', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Robar' }))
     expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'draw', count: 1 })
     expect(menu()).toBeNull()
+  })
+
+  it('adds a barrier from the deck menu', async () => {
+    const { send, user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Opciones del mazo' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Agregar barrera' }))
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'addBarrier' })
   })
 
   it('shuffles the deck from its menu', async () => {
@@ -103,7 +110,7 @@ describe('pile context menu', () => {
     const { send, user, rightClick } = setup()
     const item = (name: string) => screen.getByRole('menuitem', { name })
     await rightClick(/^mazo/i)
-    await user.keyboard('{ArrowDown}{ArrowDown}')
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
     expect(item('Buscar')).toHaveFocus()
     await user.keyboard('{ArrowDown}{ArrowDown}')
     expect(item('Robar')).toHaveFocus()

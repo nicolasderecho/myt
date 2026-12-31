@@ -134,7 +134,7 @@ function fly({ from, to, kind, token, turn = 0 }: Flight, delay = 0) {
   to.card?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: delay + duration })
 }
 
-/** To a hand. */
+/** To a hand, or to the barriers of a player. */
 function takeFlight(root: HTMLElement, take: Take, me: PlayerId, seat: number): Flight | null {
   const from =
     take.from === 'table'
@@ -146,7 +146,12 @@ function takeFlight(root: HTMLElement, take: Take, me: PlayerId, seat: number): 
         : take.from === 'barrier'
           ? barrierSpot(root, take.by)
           : pileSpot(root, take.from)
-  const to = take.cardId ? handSpot(root, take.cardId) : playerSpot(root, take.by)
+  const to =
+    'to' in take
+      ? barrierSpot(root, take.by)
+      : take.cardId
+        ? handSpot(root, take.cardId)
+        : playerSpot(root, take.by)
   if (!from || !to) return null
   return {
     from,

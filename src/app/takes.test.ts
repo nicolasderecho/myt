@@ -60,6 +60,12 @@ describe('cardsTaken', () => {
     expect(takes).toEqual([{ by: 'ana', from: 'barrier', ...(viewer === 'ana' && { cardId }) }])
   })
 
+  it.each(['ana', 'bob'])('a new barrier goes from the deck to the barriers of its owner (seen by %s)', (viewer) => {
+    const expected = [{ by: 'ana', from: 'deck', to: 'barrier' }]
+    expect(takesSeenBy(viewer, 'ana', { type: 'addBarrier' })).toEqual(expected) // their first one
+    expect(takesSeenBy(viewer, 'ana', { type: 'addBarrier' })).toEqual(expected)
+  })
+
   it.each([
     ['who takes it', 'ana', true],
     ['the others', 'bob', false],

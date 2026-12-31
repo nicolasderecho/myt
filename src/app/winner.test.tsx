@@ -84,6 +84,13 @@ describe('when somebody wins', () => {
     expect(dialog()).toBeInTheDocument()
   })
 
+  it('also works in a game started by hand, which has no number', async () => {
+    const { user } = setup({ ...won('bob', 'Bob'), gameNumber: undefined })
+    expect(dialog()).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(dialog()).toBeNull()
+  })
+
   it('goes away when somebody starts another game', () => {
     const { update } = setup(won('bob', 'Bob'))
     update({ ...base, gameNumber: 2 })

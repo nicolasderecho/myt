@@ -61,8 +61,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [renaming, setRenaming] = useState(false)
   const [starting, setStarting] = useState(false)
   const [helping, setHelping] = useState(false)
-  /** The game whose end I have already seen. */
-  const [seenEndOf, setSeenEndOf] = useState<number>()
+  /** The game whose end I have already seen. The first one has no number if it was started by hand. */
+  const [seenEndOf, setSeenEndOf] = useState<number | null>(null)
   const [playersShown, togglePlayers] = usePlayersRow()
   const [menu, setMenu] = useState<Menu>(null)
   const [dropped, setDropped] = useState<{ id: CardId; version: number } | null>(null)
@@ -83,7 +83,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const me = view.players.find((p) => p.id === view.me)
 
   // Only for who was in that game, which is who got barriers: the others didn't lose.
-  const winner = me?.barrierCount !== undefined && view.gameNumber !== seenEndOf ? view.winner : undefined
+  const winner = me?.barrierCount !== undefined && (view.gameNumber ?? 0) !== seenEndOf ? view.winner : undefined
 
   // Drop the selection if the card left the zone we selected it in.
   const selectedCard = findSelected(view, selected)
@@ -283,6 +283,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
     }
     return [
       { label: 'Robar', onSelect: drawOne },
+      { label: 'Agregar barrera', onSelect: () => send({ type: 'addBarrier' }) },
       { label: 'Ver las primeras…', onSelect: () => setChoosingPeek(true) },
       searchItem,
       { label: 'Barajar', onSelect: () => send({ type: 'shuffle' }) },
@@ -357,7 +358,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
         {winner && (
           <GameOverDialog
             winnerName={winner.id === view.me ? null : winner.name}
-            onClose={() => setSeenEndOf(view.gameNumber)}
+            onClose={() => setSeenEndOf(view.gameNumber ?? 0)}
           />
         )}
         {starting && (

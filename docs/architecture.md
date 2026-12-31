@@ -494,6 +494,11 @@ orb per turn. Both need the same: a number on the card. So there is one `TableCa
 - **Breaking a barrier is a button too** (`breakBarrier`): it takes 3 gems and puts one of the two cards in the hand. The manual
   says that it is instant, but someone may answer to the third gem, as with the third orb (§34). The client doesn't say
   which card: nobody knows them, so there is nothing to choose. It flies from the padlock.
+- **Adding one** (`addBarrier`, in the deck's menu) serves two needs with one action: starting a game by hand, and
+  undoing a barrier broken too soon, after sending its card to the top of the deck. That is why it goes first in line:
+  the next one to break is the same card. The 3 gems don't come back by themselves, and there is no limit of 2, because
+  the app doesn't enforce the rules (§4). A game started by hand has no turns (§40).
+- **`reset` changes `gameNumber` too**, since the next game may be started by hand. The first one in a room may have no number.
 - **The menu of orbs and gems always shows every option**, disabled if it can't be used now, so that players learn what
   they are for. With `aria-disabled` instead of `disabled`, or the keyboard and screen readers would skip them.
 
