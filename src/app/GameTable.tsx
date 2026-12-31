@@ -15,6 +15,7 @@ import { mySeat, type PlayerSummary, type PlayerView, type TableCardView } from 
 import { activitiesOf } from './activity'
 import { CounterStepper } from './Counter'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
+import { GameOverDialog } from './GameOverDialog'
 import { Hand } from './Hand'
 import { HelpDialog } from './HelpDialog'
 import { LifeGemStepper } from './LifeGems'
@@ -34,7 +35,6 @@ import { useCardZoom } from './useCardZoom'
 import { useCloseRequest } from './useCloseRequest'
 import { usePlayersRow } from './usePlayersRow'
 import { useTouchZoom } from './useTouchZoom'
-import { WinnerDialog } from './WinnerDialog'
 import { TouchZoomPreview, ZoomPreview } from './ZoomPreview'
 
 type Selection = { zone: 'hand' | 'table'; id: CardId } | null
@@ -57,9 +57,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [choosingShow, setChoosingShow] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [helping, setHelping] = useState(false)
-  /** The game whose winner I have already seen. */
-  const [seenWinnerOf, setSeenWinnerOf] = useState<number>()
-  const winner = view.gameNumber === seenWinnerOf ? undefined : view.winner
+  /** The game whose end I have already seen. */
+  const [seenEndOf, setSeenEndOf] = useState<number>()
   const [playersShown, togglePlayers] = usePlayersRow()
   const [menu, setMenu] = useState<Menu>(null)
   const [dropped, setDropped] = useState<{ id: CardId; version: number } | null>(null)
@@ -78,6 +77,9 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   if (stillInHand.length < faceDownIds.size) setFaceDownIds(new Set(stillInHand))
 
   const me = view.players.find((p) => p.id === view.me)
+
+  // Only for who was in that game, which is who got barriers: the others didn't lose.
+  const winner = me?.barrierCount !== undefined && view.gameNumber !== seenEndOf ? view.winner : undefined
 
   // Drop the selection if the card left the zone we selected it in.
   const selectedCard = findSelected(view, selected)
@@ -348,10 +350,9 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
           />
         )}
         {winner && (
-          <WinnerDialog
-            name={winner.id === view.me ? null : winner.name}
-            onPlayAgain={() => send({ type: 'start' })}
-            onClose={() => setSeenWinnerOf(view.gameNumber)}
+          <GameOverDialog
+            winnerName={winner.id === view.me ? null : winner.name}
+            onClose={() => setSeenEndOf(view.gameNumber)}
           />
         )}
         {helping && <HelpDialog onClose={() => setHelping(false)} />}

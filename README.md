@@ -61,7 +61,7 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   happening, but not the cards. "Dejar de mostrar" ends it.
 - **Orbs and gems**: tap the orb or the gem next to the piles to ask for one. Everyone sees how many each player
   has, in their corner of the table. Tap yours to discard one, to form a gem with 3 orbs, or to break a barrier with 3 gems and get its card.
-  Without barriers, 3 gems win the game: "Tomar cerveza" tells everybody, and anyone can start another one. Nothing
+  Without barriers, 3 gems win the game: "Tomar cerveza" tells everybody if they won or lost. Nothing
   happens by itself, so the others have time to respond.
 - **Red gems**: an object shows the ones it has printed (its life). Select it to add or remove one with + and −.
   Without any, the gem turns grey and the card stays until someone discards it.

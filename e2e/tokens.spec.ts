@@ -46,8 +46,10 @@ test('Ana breaks her barriers with 3 gems each, drinks the beer, and they play a
   ana.page.once('dialog', (dialog) => dialog.accept())
   await ana.tokenAction('Tomar cerveza')
   await expect(ana.page.getByRole('dialog', { name: '¡Ganaste la cerveza!' })).toBeVisible()
-  const news = bob.page.getByRole('dialog', { name: `¡${ana.name} ganó la cerveza!` })
-  await news.getByRole('button', { name: 'Jugar otra vez' }).click()
+  const news = bob.page.getByRole('dialog', { name: '¡Perdiste!' })
+  await expect(news).toContainText(ana.name)
+  await news.getByRole('button', { name: 'Cerrar' }).click()
+  await bob.start()
   for (const player of [ana, bob]) {
     await expect(player.page.getByRole('dialog')).toHaveCount(0)
     await expect(player.hand).toHaveCount(3)

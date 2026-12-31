@@ -334,9 +334,12 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 .show-players label:has(:checked) { outline: 2px solid var(--accent); }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 12px; }
 .count-dialog, .name-dialog { width: min(320px, 100vw - 16px); }
-.winner-dialog { width: min(360px, 100vw - 16px); text-align: center; }
-.winner-dialog img { width: 96px; margin: 24px auto 12px; }
-.winner-dialog h2 { margin: 0 12px 16px; overflow-wrap: anywhere; }
+.game-over-dialog { width: min(380px, 100vw - 16px); text-align: center; }
+.game-over-dialog .search-content { overflow-y: auto; }
+.game-over-dialog img { flex-shrink: 0; width: 96px; margin: 24px auto 12px; }
+.game-over-dialog h2 { margin: 0 16px 8px; }
+.game-over-dialog p { margin: 0 16px 12px; overflow-wrap: anywhere; }
+.game-over-message { color: var(--muted); font-style: italic; }
 .help-dialog { width: min(420px, 100vw - 16px); }
 .help-sections { display: flex; flex-direction: column; gap: 16px; padding: 0 12px 16px; overflow-y: auto; }
 .help-sections h3 { margin: 0 0 4px; font-size: 0.9em; color: var(--accent); }

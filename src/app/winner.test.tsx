@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PlayerView } from '../shared/view'
+import { GameOverDialog, LOSER_MESSAGES, WINNER_MESSAGES } from './GameOverDialog'
 import { GameTable } from './GameTable'
 
 const base: PlayerView = {
@@ -41,11 +42,33 @@ describe('"Tomar cerveza"', () => {
 
 describe('when somebody wins', () => {
   it.each([
-    ['ana', 'Ana', '¡Ganaste la cerveza!'],
-    ['bob', 'Bob', '¡Bob ganó la cerveza!'],
-  ])('says who (%s)', (id, name, title) => {
-    setup(won(id, name))
+    ['me', won('ana', 'Ana'), '¡Ganaste la cerveza!', 'beer', WINNER_MESSAGES],
+    ['another player', won('bob', 'Bob'), '¡Perdiste!', 'defeat', LOSER_MESSAGES],
+  ])('tells me how it went for me (the winner is %s)', (_, view, title, icon, messages) => {
+    setup(view)
     expect(dialog()).toHaveAccessibleName(title)
+    expect(dialog()!.querySelector('img')).toHaveAttribute('src', `/tokens/${icon}.svg`)
+    expect(messages.filter((m) => dialog()!.textContent.includes(m))).toHaveLength(1)
+  })
+
+  it('tells the losers who won', () => {
+    setup(won('bob', 'Bob'))
+    expect(dialog()).toHaveTextContent('Bob se quedó con la cerveza.')
+  })
+
+  it('says nothing to who was not in that game: they did not lose', () => {
+    const view = won('bob', 'Bob')
+    setup({ ...view, players: view.players.map((p) => (p.id === 'ana' ? { ...p, barrierCount: undefined } : p)) })
+    expect(dialog()).toBeNull()
+    expect(screen.getByText('¡Ganó la cerveza!')).toBeInTheDocument()
+  })
+
+  it.each([0, 1, 2])('any of the messages can come up (%i), and it stays while the dialog is open', (i) => {
+    const page = (rng: () => number) => <GameOverDialog winnerName="Bob" onClose={vi.fn()} rng={rng} />
+    const { rerender } = render(page(() => (i + 0.5) / 3))
+    expect(dialog()).toHaveTextContent(LOSER_MESSAGES[i])
+    rerender(page(() => ((i + 1.5) % 3) / 3))
+    expect(dialog()).toHaveTextContent(LOSER_MESSAGES[i])
   })
 
   it('can be closed to look at the table, whose corner still says it', async () => {
@@ -61,10 +84,8 @@ describe('when somebody wins', () => {
     expect(dialog()).toBeInTheDocument()
   })
 
-  it('"Jugar otra vez" starts another game, and the dialog goes away for everybody', async () => {
-    const { user, update, send } = setup(won('bob', 'Bob'))
-    await user.click(screen.getByRole('button', { name: 'Jugar otra vez' }))
-    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'start' })
+  it('goes away when somebody starts another game', () => {
+    const { update } = setup(won('bob', 'Bob'))
     update({ ...base, gameNumber: 2 })
     expect(dialog()).toBeNull()
   })
