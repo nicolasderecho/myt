@@ -436,7 +436,7 @@ a gem in one action. They are public, so they are part of `Player` and need no f
   It isn't predicted (§15): with my own guess on screen there would be no change left to animate.
 - **The counts are in each player's corner**, not in the top bar, which doesn't fit on a phone. They are a layer
   over the table (`PlayerCorners`), so that cards never cover them, and only mine take clicks.
-- **SVG drawings** (`public/tokens/`), sharp at any size and under 2 kB each.
+- **SVG drawings** (`public/tokens/`), sharp at any size and under 2 kB each. Only `hand.svg` is larger: it has a small copy of the card back inside.
 - An absent player with orbs or gems keeps the seat, as with cards (§25).
 
 ### 35. Red gems belong to a card
