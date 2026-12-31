@@ -95,3 +95,12 @@ test('on phones the piles show just their number, or their name if empty, withou
   await expect(ana.discardPile).toHaveText('1', { useInnerText: true })
   await expect(ana.discardPile).toHaveAccessibleName('Descarte (1)')
 })
+
+test('the ☰ menu stays on a low screen, as a phone held sideways, and scrolls to its last option', async () => {
+  await ana.page.setViewportSize({ width: 568, height: 320 })
+  await ana.page.getByRole('button', { name: 'Opciones', exact: true }).click()
+  const option = (name: string) => ana.page.getByRole('menuitem', { name })
+  await expect(option('Iniciar partida')).toBeInViewport({ ratio: 1 })
+  await option('Salir').scrollIntoViewIfNeeded()
+  await expect(option('Salir')).toBeInViewport({ ratio: 1 })
+})

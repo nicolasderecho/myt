@@ -33,7 +33,7 @@ describe.each(['lobby', 'table'] as const)('changing my name (%s)', (page) => {
     const onRename = vi.fn()
     const user = userEvent.setup()
     render(pages[page](onRename))
-    await user.click(screen.getByRole('button', { name: /^cambiar mi nombre/i }))
+    await user.click(screen.getByRole('button', { name: /^editar mi nombre/i }))
     return { onRename, user, input: screen.getByRole('textbox', { name: 'Tu nombre' }) }
   }
   const dialog = () => screen.queryByRole('dialog')
@@ -68,7 +68,7 @@ describe.each(['lobby', 'table'] as const)('changing my name (%s)', (page) => {
     const { onRename, user } = await open()
     await user.click(screen.getByRole('button', { name: 'Cancelar' }))
     expect(dialog()).toBeNull()
-    await user.click(screen.getByRole('button', { name: /^cambiar mi nombre/i }))
+    await user.click(screen.getByRole('button', { name: /^editar mi nombre/i }))
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(dialog()).toBeNull()
     expect(onRename).not.toHaveBeenCalled()

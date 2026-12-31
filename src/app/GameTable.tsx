@@ -328,6 +328,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       { label: 'Asignar turno', disabled: !!view.winner, onSelect: () => setAssigningTurn(true) },
       { label: 'Compartir', onSelect: () => setSharing(true) },
       { label: 'Mostrar jugadores', checked: playersShown, onSelect: togglePlayers },
+      { label: 'Editar nombre', onSelect: () => setRenaming(true) },
       { label: 'Ayuda', onSelect: () => setHelping(true) },
       {
         label: 'Reiniciar',
@@ -535,8 +536,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
                   {p.id === view.me ? (
                     <button
                       className="player-name"
-                      aria-label={`Cambiar mi nombre (${p.name})`}
-                      title="Cambiar mi nombre"
+                      aria-label={`Editar mi nombre (${p.name})`}
+                      title="Editar mi nombre"
                       onClick={() => setRenaming(true)}
                     >
                       {p.name} <span aria-hidden="true">✎</span>

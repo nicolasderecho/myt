@@ -68,7 +68,7 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
 .lobby-header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
 .lobby-header h1 { font-size: 2.5rem; color: var(--accent); letter-spacing: 0.05em; }
 .lobby-header p { margin: 0; color: var(--muted); }
-.lobby-header strong { color: var(--text); }
+.lobby-name { min-height: 40px; margin-inline: -9px; padding: 0 8px; background: none; border-color: transparent; font-weight: 700; overflow-wrap: anywhere; } /* the margin makes up for the padding and the border */
 .rooms { display: flex; flex-direction: column; gap: 12px; }
 .rooms-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 /* Fixed width: the text changes every second. */
@@ -282,7 +282,9 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
   --menu-h: calc(var(--lines) * 42px + 10px);
   position: fixed;
   left: min(var(--x), 100vw - var(--menu-w) - 8px);
-  top: min(var(--y), 100dvh - var(--menu-h) - 8px);
+  top: max(8px, min(var(--y), 100dvh - var(--menu-h) - 8px));
+  max-height: calc(100dvh - 16px); /* it scrolls on a phone held sideways */
+  overflow-y: auto;
   width: var(--menu-w);
   padding: 4px;
   z-index: 1800;

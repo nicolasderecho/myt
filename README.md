@@ -18,8 +18,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 
 ## What you can do (current features)
 
-- **Name**: you get a random one. Change it with "Cambiar" in the lobby or by clicking it in the top bar during
-  a game; it is saved in the browser.
+- **Name**: you get a random one. Click it (✎) to change it, in the lobby or in the top bar during
+  a game, or use "Editar nombre" in ☰; it is saved in the browser.
 - **Lobby**: create a game, with a name if you want, or join
   an open one (up to 4 players). A "Mesa privada" is not in the list: only who has its link can enter; "Actualizar" (or coming back to the tab) refreshes the list, at most every 10 s.
 - **Deck**: click it to draw a card. Shuffle it with "Barajar", in its ⋯ menu.

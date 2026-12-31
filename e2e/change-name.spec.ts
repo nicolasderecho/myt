@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { Player } from './support/player.ts'
 
 async function changeName(page: Page, name: string) {
-  await page.getByRole('button', { name: /^Cambiar mi nombre/ }).click()
+  await page.getByRole('button', { name: /^Editar mi nombre/ }).click()
   await page.getByRole('textbox', { name: 'Tu nombre' }).fill(name)
   await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog')).toHaveCount(0)

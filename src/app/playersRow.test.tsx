@@ -62,6 +62,15 @@ describe('the row of players', () => {
   })
 })
 
+it('"Editar nombre" in the ☰ menu, with the row hidden', async () => {
+  phone(true)
+  const { user, openOptions } = setup()
+  expect(row()).toBeNull()
+  await openOptions()
+  await user.click(screen.getByRole('menuitem', { name: 'Editar nombre' }))
+  expect(screen.getByRole('textbox', { name: 'Tu nombre' })).toHaveValue('Ana')
+})
+
 it('"Salir" in the ☰ menu asks first, like the button', async () => {
   const { onLeave, user, openOptions } = setup()
   await openOptions()

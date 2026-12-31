@@ -26,9 +26,14 @@ export function LobbyPage({ me, api, onJoin, onRename, loadDelayMs = 0 }: Props)
       <header className="lobby-header">
         <h1>MyT</h1>
         <p>
-          Jugando como <strong>{me.name}</strong>{' '}
-          <button aria-label="Cambiar mi nombre" onClick={() => setRenaming(true)}>
-            Cambiar
+          Jugando como{' '}
+          <button
+            className="lobby-name"
+            aria-label={`Editar mi nombre (${me.name})`}
+            title="Editar mi nombre"
+            onClick={() => setRenaming(true)}
+          >
+            {me.name} <span aria-hidden="true">✎</span>
           </button>
         </p>
       </header>

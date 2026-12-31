@@ -34,7 +34,7 @@ export function NameDialog({ name, onRename, onClose }: Props) {
     >
       <form className="search-content" onSubmit={save}>
         <header>
-          <h2 id={titleId}>Cambiar mi nombre</h2>
+          <h2 id={titleId}>Editar mi nombre</h2>
         </header>
         <div className="name-field">
           <label htmlFor={inputId}>Tu nombre</label>

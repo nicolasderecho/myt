@@ -134,7 +134,7 @@ describe('GameTable', () => {
 
     const openStart = async (view: PlayerView) => {
       const { send, user } = await openOptions(view)
-      expect(options()).toEqual(['Iniciar partida', 'Asignar turno', 'Compartir', 'Mostrar jugadores', 'Ayuda', 'Reiniciar', 'Salir'])
+      expect(options()).toEqual(['Iniciar partida', 'Asignar turno', 'Compartir', 'Mostrar jugadores', 'Editar nombre', 'Ayuda', 'Reiniciar', 'Salir'])
       await user.click(screen.getByRole('menuitem', { name: 'Iniciar partida' }))
       expect(send).not.toHaveBeenCalled()
       return screen.getByRole('dialog', { name: 'Iniciar partida' })
