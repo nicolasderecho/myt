@@ -13,7 +13,7 @@
  * consistency: every card is in exactly one place, and you can only touch
  * cards you are allowed to touch (e.g. not another player's hand).
  */
-import { CARD_COUNTERS, buildDeckKinds, isObject, lifeGemsOf, type CardKind, type GameId } from './cards'
+import { CARD_COUNTERS, buildDeckKinds, howToUse, isObject, lifeGemsOf, type CardKind, type GameId } from './cards'
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
@@ -59,6 +59,17 @@ export interface TableCard {
   counter?: number
 }
 
+/** A card that somebody put on the discard pile, and why. All of it is public, as the pile is. */
+export interface LastMove {
+  player: PlayerId
+  /** Because they can leave. */
+  name: string
+  kind: CardKind
+  how: 'used' | 'consumed' | 'discarded'
+  /** Of the state it made: tells two equal moves apart. */
+  version: number
+}
+
 export interface GameState {
   /** Chosen when the room is created. Optional: rooms saved before there was a choice are of the base game. */
   game?: GameId
@@ -92,6 +103,8 @@ export interface GameState {
   turn?: Turn
   /** Who won this game. With the name, because they can leave. */
   winner?: { id: PlayerId; name: string }
+  /** To tell everybody. Only the last one: there is no history. */
+  lastMove?: LastMove
   /** How many games were started in this room, so clients can tell that this is another one. */
   gameNumber?: number
   /** Everyone with a seat, connected or not. */
@@ -330,7 +343,20 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     case 'discard': {
       const taken = takeCard(s, actor, action.cardId, ['hand', 'table', 'deck'])
       if (!taken) return fail('You cannot discard that card')
-      return { ok: true, state: { ...taken, discard: [...taken.discard, action.cardId] } }
+      return { ok: true, state: putOnDiscard(taken, actor, action.cardId, 'discarded') }
+    }
+
+    // The same as discarding, but it means something else: the effect is applied (by the players).
+    case 'use': {
+      const { cardId } = action
+      const taken = takeCard(s, actor, cardId, ['hand', 'table'])
+      // In Spanish: somebody else can take it, or turn it over, first.
+      if (!taken) return fail('Esa carta ya no está')
+      const onTable = s.table.find((c) => c.id === cardId)
+      if (onTable && !onTable.faceUp) return fail('Esa carta está boca abajo')
+      const how = howToUse(s.cards[cardId], onTable ? 'table' : 'hand')
+      if (!how) return fail('That card cannot be used from there')
+      return { ok: true, state: putOnDiscard(taken, actor, cardId, how) }
     }
 
     case 'takeToHand': {
@@ -470,6 +496,7 @@ function gather(s: GameState, rng: Rng): GameState {
     barriers: {},
     winner: undefined,
     turn: undefined,
+    lastMove: undefined,
     gameNumber: (s.gameNumber ?? 0) + 1,
     players: s.players.map((p) => ({ ...p, tokens: undefined, rings: undefined })),
   }
@@ -642,6 +669,13 @@ function takeCard(s: GameState, actor: PlayerId, cardId: CardId, zones: Zone[]):
     return { ...s, deck: without(s.deck, cardId) }
   }
   return null
+}
+
+/** For a card that was already taken from where it was. */
+function putOnDiscard(s: GameState, actor: PlayerId, cardId: CardId, how: LastMove['how']): GameState {
+  const name = s.players.find((p) => p.id === actor)?.name ?? ''
+  const lastMove = { player: actor, name, kind: s.cards[cardId], how, version: s.version + 1 } // see bump()
+  return { ...s, discard: [...s.discard, cardId], lastMove }
 }
 
 function without<T>(list: readonly T[], item: T): T[] {

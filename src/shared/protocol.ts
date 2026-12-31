@@ -60,6 +60,8 @@ export const clientActionSchema = z.discriminatedUnion('type', [
     by: z.number().multipleOf(ROTATION_STEP).min(-180).max(180),
   }),
   z.object({ type: z.literal('discard'), cardId }),
+  // Applying its effect, which also discards it. The server works out if it was used or consumed.
+  z.object({ type: z.literal('use'), cardId }),
   z.object({ type: z.literal('takeToHand'), cardId }),
   z.object({
     type: z.literal('returnToDeck'),

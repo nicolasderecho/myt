@@ -105,6 +105,8 @@ describe('parseClientMessage — validates untrusted input from the network', ()
     [{ type: 'formGem' }, true],
     [{ type: 'swapTokens', with: 'bob' }, true],
     [{ type: 'swapTokens' }, false],
+    [{ type: 'use', cardId: 'c1' }, true],
+    [{ type: 'use' }, false],
     [{ type: 'changeLifeGems', cardId: 'c1', by: -1 }, true],
     [{ type: 'changeLifeGems', cardId: 'c1', by: 5 }, false],
     [{ type: 'changeCounter', cardId: 'c1', by: 1 }, true],

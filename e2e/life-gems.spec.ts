@@ -22,7 +22,7 @@ test('an object shows its red gems to everybody; without any, it waits to be dis
   await expect(gems(bob)).toHaveAccessibleDescription('Sin gemas rojas')
   await expect(remove).toBeDisabled()
 
-  await ana.page.getByRole('toolbar').getByRole('button', { name: 'Descartar' }).click()
+  await ana.barAction('Descartar')
   await expect(bob.tableCards).toHaveCount(0)
   await ana.close()
   await bob.close()

@@ -5,7 +5,7 @@
  */
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
 import { useRef, useState, type MouseEvent } from 'react'
-import { CARD_LABELS, isObject, lifeGemsOf } from '../shared/cards'
+import { CARD_LABELS, howToUse, isObject, lifeGemsOf } from '../shared/cards'
 import type { CardId, PlayerId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
@@ -23,6 +23,7 @@ import { GameOverDialog } from './GameOverDialog'
 import { Hand } from './Hand'
 import { HelpDialog } from './HelpDialog'
 import { LifeGemStepper } from './LifeGems'
+import { MoveNotices } from './MoveNotices'
 import { NameDialog } from './NameDialog'
 import { OptionsDialog } from './OptionsDialog'
 import { PeekCountDialog, PeekDialog } from './PeekDialog'
@@ -129,6 +130,9 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   // Drop the selection if the card left the zone we selected it in.
   const selectedCard = findSelected(view, selected)
   const sel = selectedCard ? selected : null
+
+  /** Not if it is face down, also in my hand: first I have to turn it over. */
+  const how = sel && selectedCard?.kind && !faceDownIds.has(sel.id) ? howToUse(selectedCard.kind, sel.zone) : null
 
   // The menu of a card goes with it, if someone else takes the card away.
   if (menu?.of === 'card' && !sel) setMenu(null)
@@ -238,7 +242,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   }
 
   function act(action: ClientAction) {
-    if (sel?.zone === 'hand' && (action.type === 'play' || action.type === 'discard')) leavesMyHand(sel.id)
+    if (sel?.zone === 'hand' && (action.type === 'play' || action.type === 'discard' || action.type === 'use')) leavesMyHand(sel.id)
     send(action)
     setSelected(null)
   }
@@ -358,6 +362,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
     const turns = card ? turnsOf(card.rotation) : []
     return [
       ...turns.map(({ by, ...item }) => ({ ...item, repeatable: true, onSelect: () => rotateOnTable(sel.id, by) })),
+      ...(how ? [{ label: 'Descartar', onSelect: () => act({ type: 'discard', cardId: sel.id }) }] : []),
       ...TO_DECK.map(({ label, position }) => ({
         label,
         onSelect: () => act({ type: 'returnToDeck', cardId: sel.id, position }),
@@ -663,6 +668,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             onFocused={() => setFocusNext(null)}
           />
           <PlayerCorners players={view.players} winner={view.winner?.id} current={view.turn?.player} me={view.me} seat={seat} onOpenMenu={(e) => openMenuBelow(e, 'tokens')} onOpenRings={setRingsOf} onTakeRing={view.game === 'expansion' ? () => send({ type: 'takeRing' }) : undefined} />
+          <MoveNotices lastMove={view.lastMove} me={view.me} />
           {/* Floats over the bottom of the table so selecting a card never
               shifts the layout. */}
           {sel && selectedCard && (
@@ -677,6 +683,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
                   flipInHand(sel.id)
                   setSelected(null)
                 }}
+              how={how}
               act={act}
               onClose={closeActions}
               menuOpen={menu?.of === 'card'}
@@ -795,6 +802,8 @@ const turnsOf = (rotation: number) => [
 function ActionBar(props: {
   selection: NonNullable<Selection>
   label: string
+  /** Null if its effect can't be applied from where it is. */
+  how: ReturnType<typeof howToUse>
   act: (a: ClientAction) => void
   onClose: () => void
   /** The ⋯ menu is open, over the bar. */
@@ -812,6 +821,12 @@ function ActionBar(props: {
 }) {
   const { selection, act, playAt, onRotate } = props
   const cardId = selection.id
+  // With "Usar" or "Consumir", which are more common, there is no room for both on a phone: it goes to ⋯ (see cardItems).
+  const discard = (
+    <button className={props.how ? 'wide-only' : undefined} onClick={() => act({ type: 'discard', cardId })}>
+      Descartar
+    </button>
+  )
   // Without CloseWatcher, one Escape reaches both. The menu goes first.
   useCloseRequest(() => !props.menuOpen && props.onClose())
   return (
@@ -820,6 +835,9 @@ function ActionBar(props: {
         ✕
       </button>
       <strong>{props.label}</strong>
+      {props.how && (
+        <button onClick={() => act({ type: 'use', cardId })}>{props.how === 'consumed' ? 'Consumir' : 'Usar'}</button>
+      )}
       {selection.zone === 'hand' && (
         <>
           <button onClick={props.onFlipInHand}>Voltear</button>
@@ -829,7 +847,7 @@ function ActionBar(props: {
           <button onClick={() => act({ type: 'play', cardId, ...playAt, faceUp: false })}>
             Jugar boca abajo
           </button>
-          <button onClick={() => act({ type: 'discard', cardId })}>Descartar</button>
+          {discard}
         </>
       )}
       {selection.zone === 'table' && (
@@ -843,7 +861,7 @@ function ActionBar(props: {
           {props.lifeGems !== undefined && <LifeGemStepper count={props.lifeGems} onChange={props.onChangeLifeGems} />}
           {props.tableCard && <CounterStepper card={props.tableCard} onChange={props.onChangeCounter} />}
           <button onClick={() => act({ type: 'takeToHand', cardId })}>A mi mano</button>
-          <button onClick={() => act({ type: 'discard', cardId })}>Descartar</button>
+          {discard}
         </>
       )}
       {/* index.css shows either these two and the turns, or ⋯, depending on the width of the screen. */}

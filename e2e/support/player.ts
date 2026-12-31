@@ -161,25 +161,22 @@ export class Player {
   /** Selects the n-th card in my hand and clicks an action (e.g. "Jugar boca abajo"). */
   async handAction(index: number, action: string) {
     await this.hand.nth(index).click()
-    await this.page.getByRole('toolbar').getByRole('button', { name: action }).click()
-  }
-
-  /** The same for an action that doesn't fit in the bar on phones: there it is behind ⋯. */
-  async moreHandAction(index: number, action: string) {
-    await this.hand.nth(index).click()
-    const bar = this.page.getByRole('toolbar')
-    const more = bar.getByRole('button', { name: 'Más acciones' })
-    if (await more.isVisible()) {
-      await more.click()
-      await this.page.getByRole('menuitem', { name: action }).click()
-    } else {
-      await bar.getByRole('button', { name: action }).click()
-    }
+    await this.barAction(action)
   }
 
   async tableAction(card: ReturnType<Player['tableCard']>, action: string) {
     await card.click()
-    await this.page.getByRole('toolbar').getByRole('button', { name: action }).click()
+    await this.barAction(action)
+  }
+
+  /** For the selected card. What doesn't fit in the bar on phones is behind ⋯. */
+  async barAction(action: string) {
+    const bar = this.page.getByRole('toolbar')
+    await expect(bar).toBeVisible() // isVisible() doesn't wait
+    const button = bar.getByRole('button', { name: action })
+    if (await button.isVisible()) return button.click()
+    await bar.getByRole('button', { name: 'Más acciones' }).click()
+    await this.page.getByRole('menuitem', { name: action }).click()
   }
 
   /** All cards on the table (each is a button). */

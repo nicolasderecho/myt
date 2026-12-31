@@ -599,6 +599,18 @@ Each player gets 2 of the 10 rings at random when a game starts: public powers, 
 - **An empty place in my corner takes a random one**, for a game started by hand. It isn't a button next to the orb and the gem because it is
   rarely needed, and that row is full on small phones. It also makes the limit of 2 visible.
 
+### 46. "Usar" and "Consumir"
+Both do what "Descartar" does, but mean something else in the rules: the effect was applied (Plagio can copy an object that was
+consumed, not one that was discarded). A second button that did exactly the same would only confuse, so there is a notice that tells them apart.
+
+- **One action, `use`**. The client doesn't say if the card was used or consumed: `howToUse()` works it out from the kind and
+  the place, and also decides if there is a button. This is an exception to "the server doesn't enforce the rules": a notice that says
+  "consumió" about a card that can't be consumed would be false.
+- **`lastMove` in the state, not a history**. Clients show it when its version changes (`MoveNotices`), so who has just arrived isn't told old news.
+  A log of the game would start here: a list in place of the last one.
+- **It leaks nothing**: the discard pile is public. A card played or drawn isn't told, because it may be secret.
+- **Flash with an object** needs no special case: use Flash, play the object, consume it.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

@@ -71,7 +71,7 @@ test('a game started by hand, and a barrier broken by mistake', async () => {
   }
   await ana.tokenAction('Romper barrera')
   await count(1)
-  await ana.moreHandAction(0, 'Arriba del mazo')
+  await ana.handAction(0, 'Arriba del mazo')
   await expect(ana.hand).toHaveCount(0)
   await ana.deckAction('Agregar barrera')
   await count(2)

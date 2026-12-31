@@ -307,6 +307,11 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 .action-bar .bar-more { display: none; } /* only on phones, see below */
 .action-bar-close { float: right; width: 40px; height: 40px; padding: 0; }
 
+/* In the middle, where no corner has names or counts. A click goes through it. */
+.move-notices { position: absolute; top: 50%; left: 8px; right: 8px; z-index: 1400; display: grid; justify-items: center; gap: 4px; margin: 0; transform: translateY(-50%); pointer-events: none; }
+.move-notices span { max-width: 100%; padding: 6px 14px; background: rgb(18 19 28 / 0.9); border-radius: 16px; text-align: center; text-wrap: balance; animation: notice 4s both; }
+@keyframes notice { 0%, 100% { opacity: 0; } 5%, 90% { opacity: 1; } }
+
 /* ---------- Pile menu and search dialog ---------- */
 .pile-menu-backdrop { position: fixed; inset: 0; z-index: 1799; }
 .pile-menu {
