@@ -588,7 +588,10 @@ Each player gets 2 of the 10 rings at random when a game starts: public powers, 
   still counts as taken while the new one is chosen, so it is always different. There is no discard pile of rings: with 4 players only 2 are left.
 - **Posibilidades has a counter** (`RING_COUNTERS`), with the same − and + as the cards (§37), for its free card every 3 turns. It
   goes 1, 2, 3, 1: one + per turn, and nothing to reset. At 3 the icon lights up. It isn't moved by "Paso", since turns can be
-  skipped or corrected, and a count that is wrong by itself is worse than one that is forgotten.
+  skipped or corrected, and a count that is wrong by itself is worse than one that is forgotten. Trucos has it too, because it can
+  copy that ring, but shows it only above zero.
+- **In the dialog both rings share their rows** (CSS `subgrid`), so the same buttons are aligned although only some rings have a counter
+  or a power.
 - **An empty place in my corner takes a random one**, for a game started by hand. It isn't a button next to the orb and the gem because it is
   rarely needed, and that row is full on small phones. It also makes the limit of 2 visible.
 

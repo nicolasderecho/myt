@@ -68,7 +68,7 @@ card images of a game take about 1-2 MB.
   happens by itself, so the others have time to respond.
 - **Rings** (expansion): starting a game gives 2 random ones to each player. They are public: tap those in any corner to read them.
   Under yours, "Usar poder" marks its Ring Power as spent (the icon turns grey for everybody), and you can swap it for another random one or discard it.
-  The ring of Posibilidades has a counter: + once per turn, and it lights up on the third, when there is a free card to draw.
+  The ring of Posibilidades has a counter (and Trucos, which can copy it): + once per turn, and it lights up on the third, when there is a free card to draw.
   With fewer than 2, a dashed circle in your corner gives you one, also before the game starts.
 - **Turns**: a lightning bolt and a yellow border show whose turn it is. "Paso", next to your hand, ends yours. If the
   player is away, anyone can press it. "Asignar turno" in ☰ gives it to anybody and sets the direction, without touching the

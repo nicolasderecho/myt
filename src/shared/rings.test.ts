@@ -169,7 +169,13 @@ describe('what I can do with my rings', () => {
       expect(rings('ana')![0]).toEqual({ kind: 'posibilidades', counter: 2 })
     })
 
-    it('only that ring has one, and only its owner changes it', () => {
+    it('Trucos has one too, for when it copies that ring', () => {
+      give('ana', 'trucos')
+      act('ana', { type: 'changeRingCounter', ring: 'trucos', by: 1 })
+      expect(rings('ana')).toEqual([{ kind: 'trucos', counter: 1 }])
+    })
+
+    it('no other ring has one, and only its owner changes it', () => {
       refused('ana', { type: 'changeRingCounter', ring: 'fuego', by: 1 })
       refused('bob', { type: 'changeRingCounter', ring: 'posibilidades', by: 1 })
     })

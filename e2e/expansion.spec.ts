@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { Player } from './support/player.ts'
+import { Player, centerOf } from './support/player.ts'
 
 test('a room of the expansion has its own deck and art', async ({ browser }, testInfo) => {
   const ana = await Player.create(browser, testInfo, 'Ana')
@@ -129,4 +129,31 @@ test('everybody sees the turns that the ring of Posibilidades has counted', asyn
   }
   await ana.close()
   await bob.close()
+})
+
+test('the same buttons of both rings are side by side, whatever else each ring has', async ({ browser, isMobile }, testInfo) => {
+  test.skip(isMobile, 'there the rings are one above the other')
+  const ana = await Player.create(browser, testInfo, 'Ana')
+  await ana.hostGame({ game: 'Expansión' })
+  await ana.start()
+  await ana.page.getByRole('button', { name: /^Mis anillos/ }).click()
+  const dialog = ana.page.getByRole('dialog', { name: 'Mis anillos' })
+  const power = dialog.getByRole('button', { name: 'Usar poder' })
+  const counter = dialog.getByRole('button', { name: 'Sumar al contador' })
+  // The rings are random: swap the first one until only one of them has a counter, or a power.
+  const first = dialog.getByRole('listitem').first()
+  const differ = async () => (await counter.count()) === 1 || (await power.count()) === 1
+  for (let i = 0; i < 40 && !(await differ()); i++) {
+    const before = (await first.getByRole('img').first().getAttribute('alt'))!
+    await first.getByRole('button', { name: 'Cambiar por otro' }).click()
+    await ana.confirm('Cambiar')
+    await expect(first.getByRole('img').first()).not.toHaveAccessibleName(before)
+  }
+  expect(await differ()).toBe(true)
+  for (const name of ['Cambiar por otro', 'Descartar']) {
+    const buttons = dialog.getByRole('button', { name })
+    const [left, right] = [await centerOf(buttons.nth(0)), await centerOf(buttons.nth(1))]
+    expect(right.y).toBeCloseTo(left.y, 0)
+  }
+  await ana.close()
 })

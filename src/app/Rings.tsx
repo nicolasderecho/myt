@@ -1,7 +1,7 @@
 /** The rings of a player (expansion). See docs/architecture.md, §45. */
 import { useId } from 'react'
 import { counterImage } from '../shared/cards'
-import { RING_COUNTERS, RING_LABELS, hasPower, ringImage, type Ring, type RingKind } from '../shared/rings'
+import { RING_COUNTERS, RING_LABELS, hasPower, ringImage, showsCounter, type Ring, type RingKind } from '../shared/rings'
 import { CloseButton } from './CloseButton'
 import { Stepper } from './Stepper'
 import { useModal } from './useModal'
@@ -14,8 +14,9 @@ interface Props {
 
 const titleOf = (owner: string | null) => (owner === null ? 'Mis anillos' : `Anillos de ${owner}`)
 
-/** "2 de 3", or undefined if this ring doesn't count anything. */
-const progressOf = ({ kind, counter = 0 }: Ring) => RING_COUNTERS[kind] && `${counter} de ${RING_COUNTERS[kind]}`
+/** "2 de 3", or undefined if there is no counter to show. */
+const progressOf = (ring: Ring) =>
+  showsCounter(ring) ? `${ring.counter ?? 0} de ${RING_COUNTERS[ring.kind]}` : undefined
 
 function describe(ring: Ring) {
   const progress = progressOf(ring)
@@ -39,8 +40,7 @@ export function RingsButton({ rings, owner, onClick }: Props & { onClick: () => 
           className={RING_COUNTERS[kind] === counter ? 'ring-icon ready' : 'ring-icon'}
         >
           <img className={used && 'used'} src={ringImage(kind, 'icon')} alt="" draggable={false} />
-          {/* Also at zero, as on the cards: a reminder that there is something to count. */}
-          {RING_COUNTERS[kind] && <span className="ring-count">{counter}</span>}
+          {showsCounter({ kind, counter }) && <span className="ring-count">{counter}</span>}
         </span>
       ))}
     </button>
@@ -88,27 +88,34 @@ export function RingsDialog({ rings, owner, onClose, onUse, onCount, onSwap, onD
               <img src={ringImage(kind, 'large')} alt={RING_LABELS[kind]} draggable={false} />
               <div className="ring-notes">
                 {used && <span>Poder usado</span>}
-                {owner !== null && RING_COUNTERS[kind] && <span>Contador: {progressOf({ kind, counter })}</span>}
+                {owner !== null && showsCounter({ kind, counter }) && <span>Contador: {progressOf({ kind, counter })}</span>}
               </div>
+              {/* Always the same rows, even if empty, so the buttons of both rings are aligned. */}
               {owner === null && (
-                <div className="ring-actions">
-                  {RING_COUNTERS[kind] && (
-                    <Stepper
-                      image={counterImage({})}
-                      count={counter ?? 0}
-                      addLabel="Sumar al contador"
-                      removeLabel="Restar del contador"
-                      onChange={(by) => onCount(kind, by)}
-                    />
-                  )}
-                  {hasPower(kind) && (
-                    <button className={used ? undefined : 'primary'} onClick={() => onUse(kind, !used)}>
-                      {used ? 'Marcar como no usado' : 'Usar poder'}
-                    </button>
-                  )}
-                  <button onClick={() => onSwap(kind)}>Cambiar por otro</button>
-                  <button onClick={() => onDiscard(kind)}>Descartar</button>
-                </div>
+                <>
+                  <div className="ring-row">
+                    {RING_COUNTERS[kind] && (
+                      <Stepper
+                        image={counterImage({})}
+                        count={counter ?? 0}
+                        addLabel="Sumar al contador"
+                        removeLabel="Restar del contador"
+                        onChange={(by) => onCount(kind, by)}
+                      />
+                    )}
+                  </div>
+                  <div className="ring-row">
+                    {hasPower(kind) && (
+                      <button className={used ? undefined : 'primary'} onClick={() => onUse(kind, !used)}>
+                        {used ? 'Marcar como no usado' : 'Usar poder'}
+                      </button>
+                    )}
+                  </div>
+                  <div className="ring-row">
+                    <button onClick={() => onSwap(kind)}>Cambiar por otro</button>
+                    <button onClick={() => onDiscard(kind)}>Descartar</button>
+                  </div>
+                </>
               )}
             </li>
           ))}

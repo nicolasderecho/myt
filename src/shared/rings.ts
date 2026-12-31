@@ -37,7 +37,12 @@ export const RINGS_PER_PLAYER = 2
 /** The rings that make their owner count turns, and up to which: then something happens and it starts again. */
 export const RING_COUNTERS: Partial<Record<RingKind, number>> = {
   posibilidades: 3, // "Every 3 of your turns you can draw a card for free"
+  trucos: 3, // it can copy that one
 }
+
+/** Also at zero, as a reminder, but not on Trucos: most of the time it copies a ring that counts nothing. */
+export const showsCounter = ({ kind, counter = 0 }: Ring) =>
+  kind in RING_COUNTERS && (counter > 0 || kind !== 'trucos')
 
 /** From the last one, + goes to 1: that is already the next turn. Null below zero. */
 export function nextCounter({ counter = 0 }: Ring, by: 1 | -1, max: number): number | null {

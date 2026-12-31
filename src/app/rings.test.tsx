@@ -138,3 +138,14 @@ it('I only read the counter of others', async () => {
   expect(dialog.getByText('Contador: 2 de 3')).toBeInTheDocument()
   expect(dialog.queryByRole('button', { name: 'Sumar al contador' })).toBeNull()
 })
+
+it('Trucos can always count, but only shows it once it does: it may be copying another ring', async () => {
+  const { user, update } = setup([{ ...ana, rings: [{ kind: 'trucos' }, { kind: 'fuego' }] }, bob])
+  const button = () => screen.getByRole('button', { name: /^Mis anillos/ })
+  expect(button()).toHaveAccessibleName('Mis anillos: Anillo de los Trucos y Anillo de Fuego')
+  expect(within(button()).queryByText('0')).toBeNull()
+  const [trucos] = await mine(user)
+  expect(trucos.getByRole('button', { name: 'Sumar al contador' })).toBeInTheDocument()
+  update([{ ...ana, rings: [{ kind: 'trucos', counter: 1 }, { kind: 'fuego' }] }, bob])
+  expect(button()).toHaveAccessibleName('Mis anillos: Anillo de los Trucos (contador: 1 de 3) y Anillo de Fuego')
+})
