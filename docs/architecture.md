@@ -249,7 +249,7 @@ E / R, or ↺ / ↻ in the action bar, send `rotate {cardId, by}`.
 - **It is stored in the table card**, so a card that leaves the table forgets it.
 - **Only the picture turns** (`.card`), not the button around it (`.table-card`): dnd-kit measures that
   one, and a tilted card would be dropped in the wrong place.
-- Phones use the buttons. A handle on the card's corner was considered, but it is hard to
+- Phones use the buttons, in the ⋯ menu (§24). A handle on the card's corner was considered, but it is hard to
   tell apart from dragging the card on such a small target.
 
 ### 22. Players who vanish when the server stops
@@ -290,10 +290,12 @@ the back button left the room.
 - **A click outside the action bar isn't swallowed** (unlike the pile menu's backdrop), so tapping
   another card selects it at once.
 - Moving the bar away from the card was discarded: small or landscape screens have no room for it.
-- **On phones, returning a card to the deck is behind ⋯** in the bar, which would otherwise cover most of the
+- **On phones, turning a card and returning it to the deck are behind ⋯** in the bar, which would otherwise cover most of the
   table. It opens the same menu as the piles; a click outside goes back to the bar. Both versions are always in the
   page, and a media query shows one: no JavaScript has to know the size of the screen. The labels
   of the piles do the same (`Pile.tsx`).
+- **The menu stays open while turning a card** (`repeatable` in `PileMenu.tsx`): at 15° per press, opening it again
+  each time would be tedious. The three buttons share a line, so the menu doesn't cover the card.
 - "Barajar" is in the deck's menu because the buttons took too much space on phones.
 
 ### 25. Four seats

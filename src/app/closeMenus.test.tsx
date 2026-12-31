@@ -140,6 +140,22 @@ describe('the ⋯ menu of the action bar (phones)', () => {
     expect(actions()).toBeNull()
   })
 
+  it('turns the card and stays open, to go on turning', async () => {
+    const { send, user } = await openMore('Bomba')
+    for (const name of ['Girar a la izquierda', 'Girar a la derecha', 'Girar']) {
+      await user.click(screen.getByRole('menuitem', { name }))
+    }
+    expect(send.mock.calls.map(([action]) => action)).toEqual(
+      [-15, 15, 90].map((by) => ({ type: 'rotate', cardId: 'c9', by })),
+    )
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+  })
+
+  it('does not offer to turn a card of the hand', async () => {
+    await openMore('Fuego')
+    expect(screen.queryByRole('menuitem', { name: /Girar/ })).toBeNull()
+  })
+
   it.each(['click outside', 'Escape'])('%s goes back to the bar, with the card still selected', async (how) => {
     const { send, user } = await openMore('Bomba')
     if (how === 'Escape') await user.keyboard('{Escape}')

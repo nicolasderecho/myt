@@ -35,7 +35,7 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 - **Table** (shared): drag cards, double-click to flip, select to flip, rotate,
   take into your hand, discard, or return to the deck. Keyboard: Tab to a card, Enter to select.
   **F** flips the card under the pointer (or the selected one), and **E** / **R** rotate it 15° to the
-  left / right (hold to keep turning). On a phone, select the card and use ↺ / ↻; "Girar" goes to the next right angle. A card
+  left / right (hold to keep turning). On a phone, select the card and use ↺ / ↻ in the ⋯ menu; "Girar" goes to the next right angle. A card
   is straight again once it leaves the table.
 - **Closing a menu**: ✕, a click outside, Escape, or the back button on Android (which leaves the room
   only if nothing is open).

@@ -275,7 +275,7 @@ button.token-counts:disabled { opacity: 1; }
 .pile-menu-backdrop { position: fixed; inset: 0; z-index: 1799; }
 .pile-menu {
   --menu-w: 260px; /* fits the longest label on one line: --menu-h counts on it */
-  --menu-h: calc(var(--items) * 42px + 10px);
+  --menu-h: calc(var(--lines) * 42px + 10px);
   position: fixed;
   left: min(var(--x), 100vw - var(--menu-w) - 8px);
   top: min(var(--y), 100dvh - var(--menu-h) - 8px);
@@ -288,6 +288,7 @@ button.token-counts:disabled { opacity: 1; }
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.5);
 }
 .pile-menu button { width: 100%; text-align: left; background: none; border-color: transparent; }
+.pile-menu button.repeatable { width: calc(100% / 3 - 4px); height: 40px; margin: 0 2px; padding-block: 0; vertical-align: top; text-align: center; background: var(--panel-2); }
 
 .search-dialog {
   width: min(900px, 100vw - 16px);
@@ -403,7 +404,7 @@ button.token-counts:disabled { opacity: 1; }
   .hint { display: none; } /* no Alt key on phones */
   .pile-label { display: none; }
   .pile-label.short { display: inline; }
-  .action-bar .to-deck { display: none; }
+  .action-bar .wide-only { display: none; }
   .action-bar .bar-more { display: inline-block; min-width: 44px; }
   .token-supply { flex-direction: column; }
   /* An area is too narrow for the name and the counts side by side: they go on the next line. */

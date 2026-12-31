@@ -4,6 +4,10 @@ import { useCloseRequest } from './useCloseRequest'
 export interface MenuItem {
   label: string
   onSelect: () => void
+  /** Shown instead of the label, which is still its name for screen readers. */
+  icon?: string
+  /** For what is pressed several times in a row: the menu stays open, and three of these share a line. */
+  repeatable?: boolean
 }
 
 interface Props {
@@ -17,6 +21,8 @@ interface Props {
 /** Context menu of a pile (deck or discard), opened with right click. */
 export function PileMenu({ x, y, items, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)
+  const repeatable = items.filter((item) => item.repeatable).length
+  const lines = items.length - repeatable + Math.ceil(repeatable / 3)
   useCloseRequest(onClose)
 
   // Focus the first item, so the menu works from the keyboard.
@@ -52,20 +58,22 @@ export function PileMenu({ x, y, items, onClose }: Props) {
         role="menu"
         className="pile-menu"
         // CSS clamps x and y so the menu never overflows the screen edge.
-        style={{ '--x': `${x}px`, '--y': `${y}px`, '--items': items.length } as CSSProperties}
+        style={{ '--x': `${x}px`, '--y': `${y}px`, '--lines': lines } as CSSProperties}
         onKeyDown={onKeyDown}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {items.map(({ label, onSelect }) => (
+        {items.map(({ label, onSelect, icon, repeatable }) => (
           <button
             key={label}
             role="menuitem"
+            className={repeatable ? 'repeatable' : undefined}
+            aria-label={icon && label}
             onClick={() => {
-              onClose()
+              if (!repeatable) onClose()
               onSelect()
             }}
           >
-            {label}
+            {icon ?? label}
           </button>
         ))}
       </div>

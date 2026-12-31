@@ -34,16 +34,21 @@ async function expectAngle(degrees: number) {
   }
 }
 
-test('the buttons turn a card for everyone, and it is straight again after leaving the table', async () => {
+test('the buttons turn a card for everyone, and it is straight again after leaving the table', async ({ isMobile }) => {
   await ana.tableCards.click()
   const toolbar = ana.page.getByRole('toolbar')
-  await toolbar.getByRole('button', { name: 'Girar a la izquierda' }).click()
+  // On phones they are in the ⋯ menu, which stays open to go on turning.
+  if (isMobile) await toolbar.getByRole('button', { name: 'Más acciones' }).click()
+  const turn = (name: string) =>
+    (isMobile ? ana.page.getByRole('menuitem', { name, exact: true }) : toolbar.getByRole('button', { name, exact: true })).click()
+  await turn('Girar a la izquierda')
   await expectAngle(-15)
-  await toolbar.getByRole('button', { name: 'Girar a la derecha' }).click()
-  await toolbar.getByRole('button', { name: 'Girar a la derecha' }).click()
+  await turn('Girar a la derecha')
+  await turn('Girar a la derecha')
   await expectAngle(15)
-  await toolbar.getByRole('button', { name: 'Girar', exact: true }).click()
+  await turn('Girar')
   await expectAngle(90)
+  if (isMobile) await ana.page.keyboard.press('Escape')
 
   await toolbar.getByRole('button', { name: 'A mi mano' }).click()
   await expect(ana.hand).toHaveCount(1)

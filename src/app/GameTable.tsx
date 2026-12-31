@@ -189,10 +189,15 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
 
   function cardItems(): MenuItem[] {
     if (!sel) return []
-    return TO_DECK.map(({ label, position }) => ({
-      label,
-      onSelect: () => act({ type: 'returnToDeck', cardId: sel.id, position }),
-    }))
+    const card = view.table.find((c) => c.id === sel.id)
+    const turns = card ? turnsOf(card.rotation) : []
+    return [
+      ...turns.map(({ by, ...item }) => ({ ...item, repeatable: true, onSelect: () => rotateOnTable(sel.id, by) })),
+      ...TO_DECK.map(({ label, position }) => ({
+        label,
+        onSelect: () => act({ type: 'returnToDeck', cardId: sel.id, position }),
+      })),
+    ]
   }
 
   function menuItems(pile: MenuId): MenuItem[] {
@@ -540,6 +545,13 @@ const TO_DECK = [
   { label: 'Abajo del mazo', position: 'bottom' },
 ] as const
 
+/** Also in one or the other. "Girar" is in the middle, between the two directions. */
+const turnsOf = (rotation: number) => [
+  { label: 'Girar a la izquierda', icon: '↺', by: -ROTATION_STEP, hint: 'Girar a la izquierda (E)' },
+  { label: 'Girar', by: toNextRightAngle(rotation), hint: 'Girar hasta el próximo ángulo recto' },
+  { label: 'Girar a la derecha', icon: '↻', by: ROTATION_STEP, hint: 'Girar a la derecha (R)' },
+]
+
 function ActionBar(props: {
   selection: NonNullable<Selection>
   label: string
@@ -583,24 +595,20 @@ function ActionBar(props: {
       {selection.zone === 'table' && (
         <>
           <button onClick={() => act({ type: 'flip', cardId })}>Voltear</button>
-          <button aria-label="Girar a la izquierda" title="Girar a la izquierda (E)" onClick={() => onRotate(-ROTATION_STEP)}>
-            ↺
-          </button>
-          <button aria-label="Girar a la derecha" title="Girar a la derecha (R)" onClick={() => onRotate(ROTATION_STEP)}>
-            ↻
-          </button>
-          <button title="Girar hasta el próximo ángulo recto" onClick={() => onRotate(toNextRightAngle(props.rotation))}>
-            Girar
-          </button>
+          {turnsOf(props.rotation).map(({ label, icon, by, hint }) => (
+            <button key={label} className="wide-only" aria-label={icon && label} title={hint} onClick={() => onRotate(by)}>
+              {icon ?? label}
+            </button>
+          ))}
           {props.lifeGems !== undefined && <LifeGemStepper count={props.lifeGems} onChange={props.onChangeLifeGems} />}
           {props.tableCard && <CounterStepper card={props.tableCard} onChange={props.onChangeCounter} />}
           <button onClick={() => act({ type: 'takeToHand', cardId })}>A mi mano</button>
           <button onClick={() => act({ type: 'discard', cardId })}>Descartar</button>
         </>
       )}
-      {/* index.css shows either these two or ⋯, depending on the width of the screen. */}
+      {/* index.css shows either these two and the turns, or ⋯, depending on the width of the screen. */}
       {TO_DECK.map(({ label, position }) => (
-        <button key={position} className="to-deck" onClick={() => act({ type: 'returnToDeck', cardId, position })}>
+        <button key={position} className="wide-only" onClick={() => act({ type: 'returnToDeck', cardId, position })}>
           {label}
         </button>
       ))}
