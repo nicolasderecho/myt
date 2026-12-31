@@ -8,6 +8,7 @@
  */
 import { z } from 'zod'
 import { GAMES } from './cards'
+import { RING_KINDS } from './rings'
 import { ROTATION_STEP } from './rotation'
 import { TOKENS } from './tokens'
 import type { PlayerView } from './view'
@@ -30,6 +31,7 @@ export const newRoomSchema = z.object({
 })
 export type NewRoom = z.infer<typeof newRoomSchema>
 
+const ring = z.enum(RING_KINDS)
 const cardId = z.string().min(1).max(16)
 const playerId = z.string().min(1).max(64)
 /** Table positions are normalized (0..1) so every screen size agrees. */
@@ -95,6 +97,12 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   // The red gems of an object. Relative, like `rotate`.
   z.object({ type: z.literal('changeLifeGems'), cardId, by: z.union([z.literal(1), z.literal(-1)]) }),
   z.object({ type: z.literal('changeCounter'), cardId, by: z.union([z.literal(1), z.literal(-1)]) }),
+  // The rings of the expansion. Only mine, so no playerId. With `used: false`, to correct a mistake.
+  z.object({ type: z.literal('markRing'), ring, used: z.boolean() }),
+  z.object({ type: z.literal('swapRing'), ring }),
+  z.object({ type: z.literal('discardRing'), ring }),
+  // No kind: it is random, and the server chooses.
+  z.object({ type: z.literal('takeRing') }),
   z.object({ type: z.literal('recycleDiscard') }),
   z.object({ type: z.literal('reset') }),
   // Without `first`, somebody at random. The server chooses, so nobody can cheat.

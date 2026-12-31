@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { GameId } from './cards'
 import { applyAction, createGame, type Action, type GameState } from './game'
-import { RINGS_PER_PLAYER, RING_KINDS, RING_LABELS, ringImage } from './rings'
+import { RINGS_PER_PLAYER, RING_KINDS, RING_LABELS, ringImage, type RingKind } from './rings'
 import { createRng } from './rng'
 import { viewFor } from './view'
 
@@ -75,6 +75,81 @@ describe('in the expansion', () => {
     act('dani', { type: 'leave' })
     s = { ...s, hands: { ...s.hands, dani: [] }, barriers: { ...s.barriers, dani: [] } }
     expect(applyAction(s, 'eva', { type: 'join', name: 'Eva' }, rng).ok).toBe(false)
+  })
+})
+
+describe('what I can do with my rings', () => {
+  const rings = (id: string) => s.players.find((p) => p.id === id)!.rings
+  const give = (id: string, ...kinds: RingKind[]) => {
+    s = { ...s, players: s.players.map((p) => (p.id === id ? { ...p, rings: kinds.map((kind) => ({ kind })) } : p)) }
+  }
+  const refused = (actor: string, action: Action) => expect(applyAction(s, actor, action, rng).ok).toBe(false)
+
+  beforeEach(() => {
+    sit('expansion', 'ana', 'bob')
+    give('ana', 'negacion', 'fuego')
+    give('bob', 'energia', 'trucos')
+  })
+
+  it('its power is used once, and that can be undone', () => {
+    act('ana', { type: 'markRing', ring: 'negacion', used: true })
+    expect(rings('ana')).toEqual([{ kind: 'negacion', used: true }, { kind: 'fuego' }])
+    act('ana', { type: 'markRing', ring: 'negacion', used: false })
+    expect(rings('ana')).toEqual([{ kind: 'negacion' }, { kind: 'fuego' }])
+  })
+
+  it('a ring without a Ring Power has nothing to use', () => {
+    refused('ana', { type: 'markRing', ring: 'fuego', used: true })
+  })
+
+  it('swapping gives one that nobody had, in the same place and not used', () => {
+    for (let i = 0; i < 30; i++) {
+      give('ana', 'negacion', 'fuego')
+      act('ana', { type: 'markRing', ring: 'negacion', used: true })
+      act('ana', { type: 'swapRing', ring: 'negacion' })
+      const [first, second] = rings('ana')!
+      expect(['negacion', 'fuego', 'energia', 'trucos']).not.toContain(first.kind)
+      expect(first.used).toBeUndefined()
+      expect(second).toEqual({ kind: 'fuego' })
+    }
+  })
+
+  it('a discarded one can come back to anybody', () => {
+    act('ana', { type: 'discardRing', ring: 'negacion' })
+    expect(rings('ana')).toEqual([{ kind: 'fuego' }])
+    const seen = new Set<RingKind>()
+    for (let i = 0; i < 60; i++) {
+      give('bob')
+      act('bob', { type: 'takeRing' })
+      seen.add(rings('bob')![0].kind)
+    }
+    expect(seen).toContain('negacion')
+    expect(seen).not.toContain('fuego')
+  })
+
+  it('taking one works before the game starts, up to 2', () => {
+    sit('expansion', 'ana')
+    act('ana', { type: 'takeRing' })
+    act('ana', { type: 'takeRing' })
+    expect(new Set(rings('ana')!.map((r) => r.kind)).size).toBe(2)
+    refused('ana', { type: 'takeRing' })
+  })
+
+  it.each<Action>([
+    { type: 'markRing', ring: 'energia', used: true },
+    { type: 'swapRing', ring: 'energia' },
+    { type: 'discardRing', ring: 'energia' },
+  ])('the rings of others are not mine to touch: $type', (action) => refused('ana', action))
+
+  it('leaving for good gives them back', () => {
+    act('bob', { type: 'giveUpSeat' })
+    act('ana', { type: 'start' })
+    expect(rings('ana')).toHaveLength(2)
+  })
+
+  it('in the base game nobody can take one', () => {
+    sit('base', 'ana')
+    refused('ana', { type: 'takeRing' })
   })
 })
 

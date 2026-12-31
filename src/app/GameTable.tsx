@@ -12,6 +12,7 @@ import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
 import { playPosition } from '../shared/seats'
 import { GEMS_PER_BARRIER, GEMS_PER_BEER, ORBS_PER_GEM, hasTokens, tokensOf } from '../shared/tokens'
 import { canPass } from '../shared/turns'
+import { RING_LABELS, type RingKind } from '../shared/rings'
 import { mySeat, type PlayerView, type TableCardView } from '../shared/view'
 import { activitiesOf } from './activity'
 import { ConfirmDialog, type Question } from './ConfirmDialog'
@@ -50,7 +51,10 @@ type PileId = 'deck' | 'discard'
 type MenuId = PileId | 'tokens' | 'card' | 'game'
 type Menu = { of: MenuId; x: number; y: number; trigger: HTMLElement } | null
 /** What I have been asked to confirm. */
-type Asking = { about: 'leave' | 'reset' | 'beer' } | { about: 'removePlayer'; playerId: PlayerId }
+type Asking =
+  | { about: 'leave' | 'reset' | 'beer' }
+  | { about: 'removePlayer'; playerId: PlayerId }
+  | { about: 'swapRing' | 'discardRing'; ring: RingKind }
 
 const GATHER_WARNING = 'Se juntan y se barajan todas las cartas: la partida actual se pierde.'
 
@@ -151,6 +155,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
     if (me?.barrierCount) losses.push(`${n > 0 ? `${cards} y ` : ''}tus barreras quedarán boca abajo en la mesa`)
     else if (n > 0) losses.push(`${cards} ${n === 1 ? 'quedará' : 'quedarán'} boca abajo en la mesa`)
     if (hasTokens(me)) losses.push('perderás tus orbes y gemas')
+    if (me?.rings?.length) losses.push('perderás tus anillos')
     const text = losses.join(', ')
     return text ? text.charAt(0).toUpperCase() + text.slice(1) : null
   }
@@ -202,12 +207,27 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             ? 'Se'
             : `${count === 1 ? 'Su carta quedará' : `Sus ${count} cartas quedarán`} boca abajo en la mesa y se`
         const tokens = hasTokens(p) ? ' También perderá sus orbes y gemas.' : ''
+        const rings = p.rings?.length ? ' También perderá sus anillos.' : ''
         return {
           title: `¿Sacar a ${p.name}?`,
-          text: `${cards} liberará su lugar.${tokens}`,
+          text: `${cards} liberará su lugar.${tokens}${rings}`,
           confirm: 'Sacar',
           danger: true,
           onConfirm: () => send({ type: 'removePlayer', playerId: p.id }),
+        }
+      }
+
+      case 'swapRing':
+      case 'discardRing': {
+        const { ring } = asked
+        if (!me?.rings?.some((r) => r.kind === ring)) return null
+        const swap = asked.about === 'swapRing'
+        return {
+          title: swap ? '¿Cambiar el anillo?' : '¿Descartar el anillo?',
+          text: `${RING_LABELS[ring]} vuelve con los que nadie tiene${swap ? ', y te toca otro al azar' : ''}.`,
+          confirm: swap ? 'Cambiar' : 'Descartar',
+          danger: true,
+          onConfirm: () => send({ type: asked.about, ring }),
         }
       }
     }
@@ -480,6 +500,9 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             rings={ringsOwner.rings}
             owner={ringsOwner.id === view.me ? null : ringsOwner.name}
             onClose={() => setRingsOf(null)}
+            onUse={(ring, used) => send({ type: 'markRing', ring, used })}
+            onSwap={(ring) => setAsking({ about: 'swapRing', ring })}
+            onDiscard={(ring) => setAsking({ about: 'discardRing', ring })}
           />
         )}
         {helping && <HelpDialog onClose={() => setHelping(false)} />}
@@ -612,7 +635,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             focusId={toFocus && !toFocus.provisional ? toFocus.id : undefined}
             onFocused={() => setFocusNext(null)}
           />
-          <PlayerCorners players={view.players} winner={view.winner?.id} current={view.turn?.player} me={view.me} seat={seat} onOpenMenu={(e) => openMenuBelow(e, 'tokens')} onOpenRings={setRingsOf} />
+          <PlayerCorners players={view.players} winner={view.winner?.id} current={view.turn?.player} me={view.me} seat={seat} onOpenMenu={(e) => openMenuBelow(e, 'tokens')} onOpenRings={setRingsOf} onTakeRing={view.game === 'expansion' ? () => send({ type: 'takeRing' }) : undefined} />
           {/* Floats over the bottom of the table so selecting a card never
               shifts the layout. */}
           {sel && selectedCard && (

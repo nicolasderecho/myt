@@ -17,7 +17,7 @@ import { CARD_COUNTERS, buildDeckKinds, isObject, lifeGemsOf, type CardKind, typ
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
-import { dealRings, type Ring } from './rings'
+import { RINGS_PER_PLAYER, dealRings, hasPower, randomRing, type Ring, type RingKind } from './rings'
 import { GEMS_PER_BARRIER, GEMS_PER_BEER, ORBS_PER_GEM, hasTokens, tokensOf, type Token, type Tokens } from './tokens'
 import { canPass, passTurn, turnWithout, type Turn } from './turns'
 
@@ -38,7 +38,7 @@ export interface Player {
   searchingDeck?: boolean
   /** Orbs and gems. Read it with tokensOf(). */
   tokens?: Tokens
-  /** Only in the expansion, once a game starts. */
+  /** Only in the expansion. */
   rings?: Ring[]
 }
 
@@ -397,6 +397,30 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       return { ok: true, state: { ...s, winner: { id, name }, turn: undefined } }
     }
 
+    // The app doesn't know what a power does: this only tells everybody that it is spent.
+    case 'markRing':
+      if (!hasPower(action.ring)) return fail('That ring has no power to use')
+      return replaceRing(s, actor, action.ring, () => [{ kind: action.ring, ...(action.used && { used: true }) }])
+
+    case 'swapRing':
+      // The old one counts as taken, so the new one is always different.
+      return replaceRing(s, actor, action.ring, () => {
+        const ring = randomRing(ringsInPlay(s), rng)
+        return ring && [ring]
+      })
+
+    case 'discardRing':
+      return replaceRing(s, actor, action.ring, () => [])
+
+    case 'takeRing': {
+      if (s.game !== 'expansion') return fail('There are no rings in this game')
+      const mine = ringsOf(s, actor)
+      if (mine.length >= RINGS_PER_PLAYER) return fail('You already have all your rings')
+      const ring = randomRing(ringsInPlay(s), rng)
+      if (!ring) return fail('There are no rings left')
+      return { ok: true, state: updatePlayer(s, actor, { rings: [...mine, ring] }) }
+    }
+
     case 'recycleDiscard': {
       if (s.discard.length === 0) return fail('The discard pile is empty')
       // Shuffled here, not in a second step: everybody knows the order of the discard pile.
@@ -508,6 +532,18 @@ export function dropMissing(s: GameState, present: ReadonlySet<PlayerId>): GameS
 
 function updatePlayer(s: GameState, id: PlayerId, patch: Partial<Player>): GameState {
   return { ...s, players: s.players.map((p) => (p.id === id ? { ...p, ...patch } : p)) }
+}
+
+const ringsOf = (s: GameState, id: PlayerId): Ring[] => s.players.find((p) => p.id === id)?.rings ?? []
+const ringsInPlay = (s: GameState): Ring[] => s.players.flatMap((p) => p.rings ?? [])
+
+/** Puts something else, or nothing, in the place of one of my rings. */
+function replaceRing(s: GameState, id: PlayerId, kind: RingKind, replacement: () => Ring[] | null): ActionResult {
+  const mine = ringsOf(s, id)
+  if (!mine.some((r) => r.kind === kind)) return fail('You do not have that ring')
+  const rings = replacement()
+  if (!rings) return fail('There are no rings left')
+  return { ok: true, state: updatePlayer(s, id, { rings: mine.flatMap((r) => (r.kind === kind ? rings : [r])) }) }
 }
 
 const myTokens = (s: GameState, id: PlayerId) => tokensOf(s.players.find((p) => p.id === id)!)

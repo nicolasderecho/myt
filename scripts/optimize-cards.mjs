@@ -164,5 +164,26 @@ async function optimizeRings() {
     if (kind === 'sombras') icon.linear(3, 0) // almost black: as small as this, nothing would be seen
     await icon.webp({ quality: 80 }).toFile(path.join(out, 'icons', `${kind}.webp`))
   }
+  await emptyRing(path.join(out, 'icons', 'empty.webp'))
   console.log('10 rings -> rings/')
+}
+
+/** The place of a ring I don't have: `tabletop/ring.webp` without its plain background. */
+async function emptyRing(out) {
+  const { data, info } = await sharp(path.resolve('tabletop/ring.webp'))
+    .extract({ left: 88, top: 119, width: 124, height: 124 }) // a square around the ring
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const background = data.slice(0, 3)
+  for (let i = 0; i < data.length; i += 4) {
+    const difference = Math.max(...background.map((c, j) => Math.abs(c - data[i + j])))
+    // The edge of the ring is mixed with the background: fade it instead of cutting it.
+    data[i + 3] = Math.min(255, Math.max(0, (difference - 40) * 3))
+  }
+  await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
+    .resize(96)
+    .modulate({ brightness: 1.5 }) // dark metal, on a dark circle
+    .webp({ quality: 85 })
+    .toFile(out)
 }

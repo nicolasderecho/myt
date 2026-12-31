@@ -532,7 +532,7 @@ message for the winner or the losers.
   glow of the area is what is seen from afar, and the icon doesn't depend on telling colors apart.
 
 ### 41. Asking before doing something serious
-Leaving with something to lose, "Reiniciar", removing a player and "Tomar cerveza" ask first, with `ConfirmDialog`.
+Leaving with something to lose, "Reiniciar", removing a player, "Tomar cerveza" and swapping or discarding a ring ask first, with `ConfirmDialog`.
 - **Not `window.confirm()`**, which looks foreign and stops the page: nothing the others do is seen until it is answered.
 - **The state holds only what is asked** (`Asking`), not the text. `questionAbout()` works it out on every render, because
   the game goes on: the text follows my cards, and the question goes away if it makes no sense any more (the player came
@@ -582,6 +582,12 @@ Each player gets 2 of the 10 rings at random when a game starts: public powers, 
 - **On phones "(yo)" gives them its place**, only when there are rings. My corner is always the one next to my hand.
 - **The dialog puts one above the other when they don't fit side by side** (`flex-wrap`): half a phone is too narrow to read them.
 - **Rings keep the seat of an absent player**, like orbs and gems (§25).
+- **"Usar poder" only tells everybody that it is spent** (`Ring.used`): the players do what it says. The icon turns grey, but not the
+  large picture, because the effect that is always on still works. It can be undone, so it doesn't ask first.
+- **Swapping and discarding ask first** (§41): the ring goes back with the ones nobody has, and can't be chosen again. The old one
+  still counts as taken while the new one is chosen, so it is always different. There is no discard pile of rings: with 4 players only 2 are left.
+- **An empty place in my corner takes a random one**, for a game started by hand. It isn't a button next to the orb and the gem because it is
+  rarely needed, and that row is full on small phones. It also makes the limit of 2 visible.
 
 ## Testing strategy
 

@@ -67,6 +67,8 @@ card images of a game take about 1-2 MB.
   Without barriers, 3 gems win the game: "Tomar cerveza" tells everybody if they won or lost. Nothing
   happens by itself, so the others have time to respond.
 - **Rings** (expansion): starting a game gives 2 random ones to each player. They are public: tap those in any corner to read them.
+  Under yours, "Usar poder" marks its Ring Power as spent (the icon turns grey for everybody), and you can swap it for another random one or discard it.
+  With fewer than 2, a dashed circle in your corner gives you one, also before the game starts.
 - **Turns**: a lightning bolt and a yellow border show whose turn it is. "Paso", next to your hand, ends yours. If the
   player is away, anyone can press it. "Asignar turno" in ☰ gives it to anybody and sets the direction, without touching the
   cards: for a game started by hand, or to correct a mistake. It is only a sign: everything can still be done out of turn.

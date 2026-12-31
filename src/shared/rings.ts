@@ -19,17 +19,37 @@ export const RING_LABELS = {
 } as const
 
 export type RingKind = keyof typeof RING_LABELS
-export const RING_KINDS = Object.keys(RING_LABELS) as RingKind[]
+export const RING_KINDS = Object.keys(RING_LABELS) as [RingKind, ...RingKind[]]
+
+/** Those with a "Ring Power", which can be used once per game. The others only have an effect that is always on. */
+const WITH_POWER: ReadonlySet<RingKind> = new Set<RingKind>([
+  'negacion',
+  'energia',
+  'intuicion',
+  'posibilidades',
+  'proteccion',
+  'resiliencia',
+])
+export const hasPower = (kind: RingKind) => WITH_POWER.has(kind)
+
 export const RINGS_PER_PLAYER = 2
 
 export interface Ring {
   kind: RingKind
+  /** Its Ring Power was used. Absent if it wasn't. */
+  used?: true
 }
 
 /** Random rings for each of these players. There are enough for a full table. */
 export function dealRings(playerIds: readonly string[], rng: Rng): Map<string, Ring[]> {
   const pool = shuffle(RING_KINDS, rng)
   return new Map(playerIds.map((id) => [id, pool.splice(-RINGS_PER_PLAYER).map((kind) => ({ kind }))]))
+}
+
+/** A random one that nobody in `taken` has. */
+export function randomRing(taken: readonly Ring[], rng: Rng): Ring | null {
+  const left = RING_KINDS.filter((kind) => !taken.some((r) => r.kind === kind))
+  return left.length > 0 ? { kind: left[Math.floor(rng() * left.length)] } : null
 }
 
 /** 'icon' is only the ring, for the corner of the table. 'large' is the card, to read it. */

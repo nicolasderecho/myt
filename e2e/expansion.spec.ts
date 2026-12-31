@@ -60,3 +60,45 @@ test('the base game has no rings', async ({ browser }, testInfo) => {
   await expect(ana.page.getByRole('button', { name: /anillos/i })).toHaveCount(0)
   await ana.close()
 })
+
+test('using, swapping, discarding and taking a ring', async ({ browser }, testInfo) => {
+  const ana = await Player.create(browser, testInfo, 'Ana')
+  await ana.hostGame({ game: 'Expansión' })
+  const bob = await Player.create(browser, testInfo, 'Bob')
+  await bob.joinGame(ana)
+  const seenByBob = bob.page.getByRole('button', { name: `Anillos de ${ana.name}` })
+  const mine = ana.page.getByRole('button', { name: /^Mis anillos/ })
+  const place = ana.page.getByRole('button', { name: 'Tomar un anillo al azar' })
+
+  // By hand, without "Iniciar".
+  await place.click()
+  await expect(mine).toBeVisible()
+  await place.click()
+  await expect(place).toHaveCount(0)
+  await expect(seenByBob).toHaveAccessibleName(/ y /)
+
+  // The rings are random: swap the first one until it has a power.
+  await mine.click()
+  const first = ana.page.getByRole('dialog', { name: 'Mis anillos' }).getByRole('listitem').first()
+  const use = first.getByRole('button', { name: 'Usar poder' })
+  const swap = async () => {
+    const before = (await first.getByRole('img').getAttribute('alt'))!
+    await first.getByRole('button', { name: 'Cambiar por otro' }).click()
+    await ana.confirm('Cambiar')
+    await expect(first.getByRole('img')).not.toHaveAccessibleName(before)
+  }
+  await swap()
+  for (let i = 0; i < 30 && !(await use.isVisible()); i++) await swap()
+  await use.click()
+  await expect(seenByBob).toHaveAccessibleName(/\(poder usado\)/)
+  await swap()
+  await expect(seenByBob).not.toHaveAccessibleName(/\(poder usado\)/)
+
+  await first.getByRole('button', { name: 'Descartar' }).click()
+  await ana.confirm('Descartar')
+  await expect(seenByBob).not.toHaveAccessibleName(/ y /)
+  await ana.page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
+  await expect(place).toBeVisible()
+  await ana.close()
+  await bob.close()
+})
