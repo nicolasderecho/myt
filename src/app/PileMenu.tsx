@@ -8,6 +8,8 @@ export interface MenuItem {
   icon?: string
   /** For what is pressed several times in a row: the menu stays open, and three of these share a line. */
   repeatable?: boolean
+  /** Red: it affects everyone and can't be undone. */
+  danger?: boolean
 }
 
 interface Props {
@@ -18,7 +20,7 @@ interface Props {
   onClose: () => void
 }
 
-/** Context menu of a pile (deck or discard), opened with right click. */
+/** The menu of a pile (right click or ⋯), and also of a card, my orbs and gems, and the game (☰). */
 export function PileMenu({ x, y, items, onClose }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const repeatable = items.filter((item) => item.repeatable).length
@@ -62,11 +64,11 @@ export function PileMenu({ x, y, items, onClose }: Props) {
         onKeyDown={onKeyDown}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {items.map(({ label, onSelect, icon, repeatable }) => (
+        {items.map(({ label, onSelect, icon, repeatable, danger }) => (
           <button
             key={label}
             role="menuitem"
-            className={repeatable ? 'repeatable' : undefined}
+            className={repeatable ? 'repeatable' : danger ? 'danger' : undefined}
             aria-label={icon && label}
             onClick={() => {
               if (!repeatable) onClose()

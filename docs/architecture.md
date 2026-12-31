@@ -299,6 +299,11 @@ the back button left the room.
 - **The menu stays open while turning a card** (`repeatable` in `PileMenu.tsx`): at 15° per press, opening it again
   each time would be tedious. The three buttons share a line, so the menu doesn't cover the card.
 - "Barajar" is in the deck's menu because the buttons took too much space on phones.
+- **What affects the whole game is behind ☰**, on every screen, so there is one version to maintain. ⋯ always means
+  "this pile or card". Without those buttons the row above the table on phones is only as high as a card.
+- **There is no "draw N"**: the rules draw one card per action, and a click on the deck does that. Dealing has no
+  number either: everyone starts with 3. The server still accepts any number in `draw` and `deal`, so bringing
+  the inputs back would only be a change of the UI.
 
 ### 25. Four seats
 Every player has a `seat` (0 to 3) from when they first join (`src/shared/seats.ts`). It is a number of its
@@ -434,8 +439,7 @@ The red gems (`[gema de vida]`) are the life of an object, so each card on the t
 - **It is part of the card's place on the table**: it moves and turns with the card, and is gone when the card
   leaves. Discarding needs no extra code.
 - **At zero nothing happens** except that the gem turns grey. As with the third orb (§34), someone may still answer.
-- **Buttons, not dragging a gem onto the card**: a card is about 50 px wide on a phone, under the finger, and a
-  third icon in the supply doesn't fit. Dragging could be added later as another way to send the same action.
+- **Buttons, not dragging a gem onto the card**: a card is about 50 px wide on a phone, under the finger. Dragging could be added later as another way to send the same action.
 - **Not sent for face-down cards**: it would say that the card is an object. The error is also the same for
   any card that can't have them.
 - **It pops when it changes**, on every screen, by giving the element a new `key`, which plays its CSS animation again.
@@ -448,8 +452,8 @@ The project started with plain CSS and nobody wrote down why. Reviewed on 2026-1
 - **What we give up**: a ready-made spacing scale, and styles that can't clash (our class names are global).
 - **When to reconsider**: with many ordinary screens (profiles, settings), Tailwind. If only the file gets
   uncomfortable, CSS Modules, which Vite already supports.
-- **Two breakpoints, found by looking at what breaks**, not copied from a list: there is no standard one. A media query
-  can't read a CSS variable, so the numbers are repeated, and `AGENTS.md` says which ones to use.
+- **One breakpoint, found by looking at what breaks**, not copied from a list: there is no standard one. There was another at
+  400px, until the number inputs that didn't fit were removed (§24).
 
 ### 37. A counter for the cards that need one
 Bomba explodes after 2 turns of its owner, and Cofre, a card of the expansion that isn't in the app yet, collects an

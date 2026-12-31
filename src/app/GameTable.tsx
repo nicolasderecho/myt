@@ -12,7 +12,6 @@ import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
 import { playPosition } from '../shared/seats'
 import { ORBS_PER_GEM, hasTokens, tokensOf } from '../shared/tokens'
 import { mySeat, type PlayerSummary, type PlayerView, type TableCardView } from '../shared/view'
-import { CountAction } from './CountAction'
 import { CounterStepper } from './Counter'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
 import { Hand } from './Hand'
@@ -35,8 +34,11 @@ import { TouchZoomPreview, ZoomPreview } from './ZoomPreview'
 
 type Selection = { zone: 'hand' | 'table'; id: CardId } | null
 type PileId = 'deck' | 'discard'
-type MenuId = PileId | 'tokens' | 'card'
+type MenuId = PileId | 'tokens' | 'card' | 'game'
 type Menu = { of: MenuId; x: number; y: number; trigger: HTMLElement } | null
+
+/** What each player starts with (knowledge/reglas/armado.md). */
+const STARTING_HAND = 3
 
 interface Props {
   view: PlayerView
@@ -157,7 +159,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
     setMenu({ of: pile, x: e.clientX, y: e.clientY, trigger: e.currentTarget })
   }
 
-  /** From the ⋯ button: below it, because a key press has no pointer position. */
+  /** From a ⋯ or ☰ button: below it, because a key press has no pointer position. */
   function openMenuBelow(e: MouseEvent<HTMLElement>, of: MenuId) {
     const { left, bottom } = e.currentTarget.getBoundingClientRect()
     setMenu({ of, x: left, y: bottom + 4, trigger: e.currentTarget })
@@ -200,9 +202,29 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
     ]
   }
 
+  /** For the whole game, not for one pile or card. */
+  function gameItems(): MenuItem[] {
+    const items: MenuItem[] = []
+    // Cards go only to who is here. The server refuses to deal if there aren't enough for everyone.
+    const cardsNeeded = STARTING_HAND * view.players.filter((p) => p.connected).length
+    if (view.deckCount >= cardsNeeded) {
+      items.push({
+        label: `Repartir ${STARTING_HAND} a cada uno`,
+        onSelect: () => send({ type: 'deal', count: STARTING_HAND }),
+      })
+    }
+    items.push({
+      label: 'Reiniciar',
+      danger: true,
+      onSelect: () => confirm('¿Juntar todas las cartas y barajar?') && send({ type: 'reset' }),
+    })
+    return items
+  }
+
   function menuItems(pile: MenuId): MenuItem[] {
     if (pile === 'card') return cardItems()
     if (pile === 'tokens') return tokenItems()
+    if (pile === 'game') return gameItems()
     const searchItem = { label: 'Buscar', onSelect: () => search(pile) }
     if (pile === 'discard') {
       if (view.discard.length === 0) return [searchItem]
@@ -481,31 +503,18 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
 
             <TokenSupply onAsk={(token) => send({ type: 'askToken', token })} />
 
-            <div className="deck-controls">
-              <CountAction
-                label="Cartas a robar"
-                action="Robar"
-                initial={1}
-                max={Math.max(1, view.deckCount)}
-                disabled={view.deckCount === 0}
-                onSubmit={(count) => send({ type: 'draw', count })}
-              />
-              <CountAction
-                label="Cartas por jugador"
-                action="Repartir"
-                initial={3}
-                disabled={view.deckCount === 0}
-                onSubmit={(count) => send({ type: 'deal', count })}
-              />
+            <div className="game-options">
+              <button
+                aria-label="Opciones"
+                title="Opciones"
+                aria-haspopup="menu"
+                onClick={(e) => openMenuBelow(e, 'game')}
+              >
+                ☰
+              </button>
               <p className="hint">Alt + pasar el mouse: ampliar carta</p>
               <p className="hint">F: voltear carta</p>
               <p className="hint">E / R: girar carta en la mesa</p>
-              <button
-                className="danger"
-                onClick={() => confirm('¿Juntar todas las cartas y barajar?') && send({ type: 'reset' })}
-              >
-                Reiniciar
-              </button>
             </div>
           </aside>
         </div>

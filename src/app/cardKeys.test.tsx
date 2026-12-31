@@ -56,14 +56,6 @@ describe('F flips a table card', () => {
     expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'flip', cardId: 'c8' })
   })
 
-  it('works right after using a number field', async () => {
-    const { send, user } = setup()
-    await user.click(screen.getByLabelText('Cartas a robar'))
-    await user.hover(hidden())
-    await user.keyboard('f')
-    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'flip', cardId: 'c9' })
-  })
-
   it('does nothing without a card, with Ctrl (browser find), or behind a dialog', async () => {
     const { send, user } = setup()
     await user.keyboard('f')

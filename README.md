@@ -22,8 +22,9 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   a game; it is saved in the browser.
 - **Lobby**: Create a game or join
   an open one (up to 4 players); "Actualizar" (or coming back to the tab) refreshes the list, at most every 10 s.
-- **Deck**: click it to draw 1, or draw N with "Cartas a robar". Deal N
-  to every connected player ("Cartas por jugador"), shuffle ("Barajar", in its ⋯ menu), and reset (gather and reshuffle all cards).
+- **Deck**: click it to draw a card. Shuffle it with "Barajar", in its ⋯ menu.
+- **☰ menu**: "Repartir 3 a cada uno" deals the starting hand to every connected player, and "Reiniciar" gathers
+  and reshuffles all cards.
 - **Hand** (private): flip a card (double click, **F** or "Voltear") to drag it onto the
   table face down, without anyone seeing it. Select a card to play it face up or face down, discard it, or
   put it on the top or bottom of the deck.

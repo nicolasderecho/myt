@@ -69,7 +69,6 @@ export function useCardKeys({ ids, selectedId, disabled, keys, repeatable }: Opt
   }
 }
 
-/** Number fields don't count: letters mean nothing there, and they keep the focus after use. */
 function isTyping(target: EventTarget | null) {
-  return target instanceof HTMLElement && target.matches('input:not([type=number]), textarea')
+  return target instanceof HTMLElement && target.matches('input, textarea')
 }

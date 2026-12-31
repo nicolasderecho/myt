@@ -19,7 +19,7 @@ test.afterEach(async () => {
 
 test.describe('Dealing and drawing', () => {
   test('dealing 3 gives each player 3 cards, visible to everyone as counts', async () => {
-    await ana.deal(3)
+    await ana.deal()
     await expect(ana.hand).toHaveCount(3)
     await expect(bob.hand).toHaveCount(3)
     await expect(bob.seat(ana)).toContainText('3 cartas')
@@ -35,11 +35,6 @@ test.describe('Dealing and drawing', () => {
       await expect(bob.deck).toHaveAccessibleName(`Mazo (${40 - count})`)
     })
   }
-
-  test('clicking the deck draws one card', async () => {
-    await bob.deck.click()
-    await expect(bob.hand).toHaveCount(1)
-  })
 })
 
 test.describe('Playing cards on the table', () => {
@@ -74,9 +69,23 @@ test.describe('Playing cards on the table', () => {
 })
 
 test('my hand survives a page reload (reconnect)', async () => {
-  await ana.deal(2)
+  await ana.draw(2)
   await expect(ana.hand).toHaveCount(2)
   await ana.page.reload()
   await expect(ana.hand).toHaveCount(2)
   await expect(bob.seat(ana)).not.toHaveClass(/offline/)
+})
+
+test('on a phone, the row above the table is only as high as a card', async ({ isMobile }) => {
+  test.skip(!isMobile, 'on a wide screen the piles are a column')
+  await ana.page.setViewportSize({ width: 320, height: 568 }) // the narrowest phones
+  const box = async (name: string) => (await ana.page.getByRole('button', { name, exact: true }).boundingBox())!
+  const [orb, gem, options] = [await box('Pedir orbe'), await box('Pedir gema'), await box('Opciones')]
+  expect(gem.y).toBe(orb.y)
+  expect(options.y).toBe(orb.y)
+  expect(options.x).toBeGreaterThanOrEqual(gem.x + gem.width)
+  expect(options.x + options.width).toBeLessThanOrEqual(320)
+  const deck = (await ana.deck.boundingBox())!
+  const table = (await ana.table.boundingBox())!
+  expect(table.y - (deck.y + deck.height)).toBeLessThan(12)
 })

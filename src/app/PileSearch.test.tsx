@@ -57,7 +57,7 @@ describe('pile context menu', () => {
 
   it('has no ⋯ button on empty piles', () => {
     setup({ deckCount: 0, discard: [] })
-    expect(screen.queryByRole('button', { name: /^opciones/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^opciones del/i })).toBeNull()
   })
 
   it('closes with Escape, giving focus back to the pile', async () => {

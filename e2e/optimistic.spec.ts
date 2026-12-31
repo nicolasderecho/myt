@@ -107,10 +107,10 @@ test('a key pressed before the server answers does not draw another card', async
 
 test('focus is not stolen if I moved on before the server answered', async () => {
   await ana.drag(ana.deck, await ana.tablePoint(0.3, 0.3))
-  const input = ana.page.getByLabel('Cartas a robar')
-  await input.focus()
+  const elsewhere = ana.page.getByRole('button', { name: 'Opciones', exact: true })
+  await elsewhere.focus()
   await expect(ana.table.locator('[inert]')).toHaveCount(0) // the real card is here
-  await expect(input).toBeFocused()
+  await expect(elsewhere).toBeFocused()
 })
 
 test('the keys work as soon as I close the deck search, without waiting for the server', async ({ isMobile }) => {

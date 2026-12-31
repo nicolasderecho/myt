@@ -2,9 +2,9 @@ import { useId, useState } from 'react'
 import { MAX_COUNT } from '../shared/protocol'
 
 interface Props {
-  /** Visible label of the number input, e.g. "Cartas a robar". */
+  /** Visible label of the number input, e.g. "¿Cuántas cartas?". */
   label: string
-  /** Text of the button, e.g. "Robar". */
+  /** Text of the button, e.g. "Ver". */
   action: string
   initial: number
   max?: number
@@ -14,7 +14,7 @@ interface Props {
 
 /**
  * "[ n ] [Action]" — a number input plus a button that fires with that number.
- * Used for both drawing and dealing. The raw text is kept in state so the
+ * The raw text is kept in state so the
  * field can be temporarily empty while typing; invalid values never submit.
  */
 export function CountAction({ label, action, initial, max = MAX_COUNT, disabled, onSubmit }: Props) {

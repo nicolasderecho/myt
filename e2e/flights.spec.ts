@@ -79,8 +79,8 @@ test('a drawn card flies from the deck to my hand, and to my name for others', a
 
 test('dealing sends one card per player and round', async () => {
   await recordFlights(bob)
-  await ana.deal(2)
-  await flightsOf(bob, 4)
+  await ana.deal()
+  await flightsOf(bob, 6)
 })
 
 test('taking a table card flies from where it lay', async () => {

@@ -6,7 +6,7 @@ test('two players who play a card do not put them on the same spot', async ({ br
   await ana.hostGame()
   const bob = await Player.create(browser, testInfo, 'Bob')
   await bob.joinGame(ana)
-  await ana.deal(1)
+  await ana.deal()
 
   for (const [i, player] of [ana, bob].entries()) {
     await player.handAction(0, 'Jugar boca abajo')

@@ -159,41 +159,43 @@ describe('GameTable', () => {
     })
   })
 
-  describe('draw control', () => {
-    it('draws 1 card by default', async () => {
-      const { send, user } = setup()
-      expect(screen.getByLabelText(/cartas a robar/i)).toHaveValue(1)
-      await user.click(screen.getByRole('button', { name: /^robar$/i }))
-      expect(send).toHaveBeenCalledWith({ type: 'draw', count: 1 })
+  describe('the ☰ menu', () => {
+    afterEach(() => vi.restoreAllMocks())
+    const openOptions = async (view?: PlayerView) => {
+      const { send, user } = setup(view)
+      await user.click(screen.getByRole('button', { name: 'Opciones' }))
+      return { send, user }
+    }
+    const options = () => screen.getAllByRole('menuitem').map((item) => item.textContent)
+
+    it('deals the 3 cards everyone starts with', async () => {
+      const { send, user } = await openOptions()
+      expect(options()).toEqual(['Repartir 3 a cada uno', 'Reiniciar'])
+      await user.click(screen.getByRole('menuitem', { name: 'Repartir 3 a cada uno' }))
+      expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'deal', count: 3 })
     })
 
-    it.each([2, 3])('draws %i cards when the amount is changed', async (count) => {
-      const { send, user } = setup()
-      const input = screen.getByLabelText(/cartas a robar/i)
-      await user.clear(input)
-      await user.type(input, String(count))
-      await user.click(screen.getByRole('button', { name: /^robar$/i }))
-      expect(send).toHaveBeenCalledWith({ type: 'draw', count })
+    it.each([
+      [6, ['Repartir 3 a cada uno', 'Reiniciar']],
+      [5, ['Reiniciar']],
+    ])('offers to deal only if there are enough cards (2 players, %i cards)', async (deckCount, expected) => {
+      await openOptions(makeView({ deckCount }))
+      expect(options()).toEqual(expected)
     })
 
-    it('does not send anything for an invalid amount', async () => {
-      const { send, user } = setup()
-      await user.clear(screen.getByLabelText(/cartas a robar/i))
-      await user.click(screen.getByRole('button', { name: /^robar$/i }))
-      expect(send).not.toHaveBeenCalled()
+    it('does not count players who are away, because they get no cards', async () => {
+      const [ana, bob] = makeView().players
+      await openOptions(makeView({ deckCount: 3, players: [ana, { ...bob, connected: false }] }))
+      expect(options()).toContain('Repartir 3 a cada uno')
     })
 
-    it('is disabled when the deck is empty', () => {
-      setup(makeView({ deckCount: 0 }))
-      expect(screen.getByRole('button', { name: /^robar$/i })).toBeDisabled()
+    it.each([true, false])('asks before starting over (answer: %s)', async (answer) => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(answer)
+      const { send, user } = await openOptions()
+      await user.click(screen.getByRole('menuitem', { name: 'Reiniciar' }))
+      expect(confirm).toHaveBeenCalledOnce()
+      expect(send.mock.calls).toEqual(answer ? [[{ type: 'reset' }]] : [])
     })
-  })
-
-  it('does not deal with an invalid amount', async () => {
-    const { send, user } = setup()
-    await user.clear(screen.getByLabelText(/cartas por jugador/i))
-    await user.click(screen.getByRole('button', { name: /repartir/i }))
-    expect(send).not.toHaveBeenCalled()
   })
 
   it('table cards are buttons named after the card (or hidden when face down)', () => {
@@ -220,15 +222,6 @@ describe('GameTable', () => {
     expect(card).toHaveAttribute('aria-pressed', 'true')
     await user.click(screen.getByRole('button', { name: /voltear/i }))
     expect(send).toHaveBeenCalledWith({ type: 'flip', cardId: 'c9' })
-  })
-
-  it('deals N cards to everyone', async () => {
-    const { send, user } = setup()
-    const input = screen.getByLabelText(/cartas por jugador/i)
-    await user.clear(input)
-    await user.type(input, '4')
-    await user.click(screen.getByRole('button', { name: /repartir/i }))
-    expect(send).toHaveBeenCalledWith({ type: 'deal', count: 4 })
   })
 
   it('takes a card from the discard pile into my hand', async () => {

@@ -1,5 +1,5 @@
 /**
- * Page Object for one player. Specs talk in user terms ("ana.deal(3)") and
+ * Page Object for one player. Specs talk in user terms ("ana.deal()") and
  * this class owns the selectors, so a UI change is fixed in one place.
  *
  * Each Player gets its own BrowserContext = its own localStorage = its own
@@ -117,14 +117,19 @@ export class Player {
     return this.page.getByRole('button', { name: /^Descarte \(\d+\)$/ })
   }
 
-  async deal(count: number) {
-    await this.page.getByLabel('Cartas por jugador').fill(String(count))
-    await this.page.getByRole('button', { name: 'Repartir' }).click()
+  /** ☰ → an action for the whole game. */
+  async gameAction(action: string) {
+    await this.page.getByRole('button', { name: 'Opciones', exact: true }).click()
+    await this.page.getByRole('menuitem', { name: action }).click()
+  }
+
+  /** 3 cards to each player. */
+  async deal() {
+    await this.gameAction('Repartir 3 a cada uno')
   }
 
   async draw(count: number) {
-    await this.page.getByLabel('Cartas a robar').fill(String(count))
-    await this.page.getByRole('button', { name: 'Robar', exact: true }).click()
+    for (let i = 0; i < count; i++) await this.deck.click()
   }
 
   /** Selects the n-th card in my hand and clicks an action (e.g. "Jugar boca abajo"). */

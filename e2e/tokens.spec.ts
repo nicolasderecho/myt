@@ -40,7 +40,7 @@ test('they survive a reload, and a reset takes them away', async () => {
   await ana.page.reload()
   await expect(ana.tokensOf(ana)).toHaveAccessibleName(/: 0 y 1$/)
   bob.page.on('dialog', (d) => d.accept())
-  await bob.page.getByRole('button', { name: 'Reiniciar' }).click()
+  await bob.gameAction('Reiniciar')
   await expect(ana.tokensOf(ana)).toHaveAccessibleName(/: 0 y 0$/)
 })
 
