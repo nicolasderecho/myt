@@ -436,6 +436,17 @@ The red gems (`[gema de vida]`) are the life of an object, so each card on the t
   any card that can't have them.
 - **It pops when it changes**, on every screen, by giving the element a new `key`, which plays its CSS animation again.
 
+### 36. Plain CSS, without a framework
+The project started with plain CSS and nobody wrote down why. Reviewed on 2026-12-31, and kept:
+- **Much of it is unusual** (the 3D flip, positions from table coordinates, seat colors, flights), and would be
+  custom CSS in Tailwind too. It is one file of about 400 lines, for one main screen.
+- **Reuse comes from variables and React components**, which a framework wouldn't replace.
+- **What we give up**: a ready-made spacing scale, and styles that can't clash (our class names are global).
+- **When to reconsider**: with many ordinary screens (profiles, settings), Tailwind. If only the file gets
+  uncomfortable, CSS Modules, which Vite already supports.
+- **Two breakpoints, found by looking at what breaks**, not copied from a list: there is no standard one. A media query
+  can't read a CSS variable, so the numbers are repeated, and `AGENTS.md` says which ones to use.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

@@ -69,6 +69,11 @@ sandbox: it enforces physical card consistency, not the game's rules.
   (`circulo_proteccion`).
 - TypeScript strict. Prefer `type`-only imports where applicable
   (`verbatimModuleSyntax` is on).
+- Styles: plain CSS in `src/index.css`, with the shared colors and sizes as variables
+  in `:root`. Only two width breakpoints: 640px (phones) and 400px (the smallest ones).
+  Before adding another, try `clamp()`, `flex-wrap` or a shorter text; if it is still
+  needed, say why in a comment. For new spacing prefer 4, 6, 8, 12 or 16px; leave the
+  existing values as they are. Why no framework: `docs/architecture.md` §36.
 - Tooling: Vite 8, Vitest 5, TypeScript 7, oxlint, Cloudflare `cf` CLI
   (Wrangler has been superseded; config is `cloudflare.config.ts`).
 
