@@ -70,10 +70,16 @@ test('on phones, returning a card to the deck is behind ⋯; elsewhere, in the b
   await expect(ana.deck).toHaveAccessibleName('Mazo (40)')
 })
 
-test('on phones the piles show just their number, on one line, or their name if empty', async ({ isMobile }) => {
+test('on phones the piles show just their number, or their name if empty, without going below the card', async ({ isMobile }) => {
   test.skip(!isMobile, 'there is room for both elsewhere')
   await expect(ana.deck).toHaveText('39', { useInnerText: true })
   await expect(ana.discardPile).toHaveText('Descarte', { useInnerText: true })
+  for (const pile of [ana.deck, ana.discardPile]) {
+    const { width, height } = (await pile.boundingBox())!
+    expect(height).toBeCloseTo((width * 977) / 677, 0) // only the card
+    const label = (await pile.getByText(/^(39|Descarte)$/).boundingBox())!
+    expect(label.width).toBeLessThanOrEqual(width)
+  }
   await ana.tableAction(ana.tableCards, 'Descartar')
   await expect(ana.discardPile).toHaveText('1', { useInnerText: true })
   await expect(ana.discardPile).toHaveAccessibleName('Descarte (1)')

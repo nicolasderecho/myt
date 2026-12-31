@@ -403,7 +403,9 @@ button.token-counts:disabled { opacity: 1; }
   .deck-controls { flex-direction: row; flex-wrap: wrap; width: auto; flex: 1; }
   .hint { display: none; } /* no Alt key on phones */
   .pile-label { display: none; }
-  .pile-label.short { display: inline; }
+  /* Out of the flow, so the pile is as high as a card. "Descarte" fits inside the dashed line at this size. */
+  .pile-label.short { display: block; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); padding: 1px 6px; border-radius: 999px; background: rgb(18 19 28 / 0.9); color: var(--text); font-weight: 600; }
+  .pile-label.short.empty { bottom: 50%; transform: translate(-50%, 50%); padding: 0; background: none; color: var(--muted); font-size: 0.7em; font-weight: 400; }
   .action-bar .wide-only { display: none; }
   .action-bar .bar-more { display: inline-block; min-width: 44px; }
   .token-supply { flex-direction: column; }

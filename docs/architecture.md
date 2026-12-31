@@ -293,7 +293,7 @@ the back button left the room.
 - **On phones, turning a card and returning it to the deck are behind ⋯** in the bar, which would otherwise cover most of the
   table. It opens the same menu as the piles; a click outside goes back to the bar. Both versions are always in the
   page, and a media query shows one: no JavaScript has to know the size of the screen. The labels
-  of the piles do the same (`Pile.tsx`).
+  of the piles do the same (`Pile.tsx`): on phones, the number over the card, or the name inside an empty pile.
 - **The menu stays open while turning a card** (`repeatable` in `PileMenu.tsx`): at 15° per press, opening it again
   each time would be tedious. The three buttons share a line, so the menu doesn't cover the card.
 - "Barajar" is in the deck's menu because the buttons took too much space on phones.
