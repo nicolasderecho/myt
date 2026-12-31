@@ -12,9 +12,20 @@ import { TOKENS } from './tokens'
 import type { PlayerView } from './view'
 
 export const MAX_NAME_LENGTH = 24
+export const MAX_ROOM_NAME_LENGTH = 40
 export const MAX_COUNT = 40
 
 export const playerNameSchema = z.string().trim().min(1).max(MAX_NAME_LENGTH)
+
+/** Body of POST /api/rooms. */
+export const newRoomSchema = z.object({
+  hostName: playerNameSchema,
+  /** Without it, the room is named after the host. */
+  roomName: z.string().trim().min(1).max(MAX_ROOM_NAME_LENGTH).optional(),
+  /** Not in the lobby's list: only who has the link can enter. */
+  isPrivate: z.boolean().default(false),
+})
+export type NewRoom = z.infer<typeof newRoomSchema>
 
 const cardId = z.string().min(1).max(16)
 const playerId = z.string().min(1).max(64)

@@ -3,6 +3,7 @@ import { MAX_PLAYERS } from '../shared/seats'
 import type { LobbyApi } from './api'
 import type { Identity } from './identity'
 import { NameDialog } from './NameDialog'
+import { NewRoomDialog } from './NewRoomDialog'
 import { useRooms } from './useRooms'
 
 interface Props {
@@ -17,20 +18,8 @@ interface Props {
 /** Landing page: host a new game or join an open one. */
 export function LobbyPage({ me, api, onJoin, onRename, loadDelayMs = 0 }: Props) {
   const { rooms, failed, loading, secondsLeft, refresh } = useRooms(api, loadDelayMs)
-  const [hostFailed, setHostFailed] = useState(false)
   const [creating, setCreating] = useState(false)
   const [renaming, setRenaming] = useState(false)
-
-  async function host() {
-    setCreating(true)
-    setHostFailed(false)
-    try {
-      onJoin(await api.createRoom(me.name))
-    } catch {
-      setHostFailed(true)
-      setCreating(false)
-    }
-  }
 
   return (
     <main className="lobby">
@@ -45,10 +34,16 @@ export function LobbyPage({ me, api, onJoin, onRename, loadDelayMs = 0 }: Props)
       </header>
       {renaming && <NameDialog name={me.name} onRename={onRename} onClose={() => setRenaming(false)} />}
 
-      <button className="primary big" onClick={host} disabled={creating}>
+      <button className="primary big" onClick={() => setCreating(true)}>
         Crear partida
       </button>
-      {hostFailed && <p role="alert">No se pudo crear la partida</p>}
+      {creating && (
+        <NewRoomDialog
+          hostName={me.name}
+          onCreate={async (room) => onJoin(await api.createRoom(room))}
+          onClose={() => setCreating(false)}
+        />
+      )}
 
       <section aria-labelledby="rooms-title" className="rooms">
         <div className="rooms-header">

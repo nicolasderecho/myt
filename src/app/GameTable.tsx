@@ -27,6 +27,7 @@ import { Pile } from './Pile'
 import { PileMenu, type MenuItem } from './PileMenu'
 import { PlayerCorners } from './PlayerCorners'
 import { SearchDialog } from './SearchDialog'
+import { ShareDialog } from './ShareDialog'
 import { ShowHandDialog } from './ShowHandDialog'
 import { ShownCardsDialog } from './ShownCardsDialog'
 import { Table } from './Table'
@@ -68,6 +69,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [assigningTurn, setAssigningTurn] = useState(false)
   /** The action I have to confirm. */
   const [asking, setAsking] = useState<Asking | null>(null)
+  const [sharing, setSharing] = useState(false)
   const [helping, setHelping] = useState(false)
   /** The game whose end I have already seen. The first one has no number if it was started by hand. */
   const [seenEndOf, setSeenEndOf] = useState<number | null>(null)
@@ -234,6 +236,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       starting ||
       assigningTurn ||
       !!question ||
+      sharing ||
       !!winner,
     keys: {
       f: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
@@ -323,6 +326,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
         onSelect: () => setStarting(true),
       },
       { label: 'Asignar turno', disabled: !!view.winner, onSelect: () => setAssigningTurn(true) },
+      { label: 'Compartir', onSelect: () => setSharing(true) },
       { label: 'Mostrar jugadores', checked: playersShown, onSelect: togglePlayers },
       { label: 'Ayuda', onSelect: () => setHelping(true) },
       {
@@ -449,6 +453,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
           />
         )}
         {question && <ConfirmDialog question={question} onClose={() => setAsking(null)} />}
+        {sharing && <ShareDialog url={location.href} onClose={() => setSharing(false)} />}
         {helping && <HelpDialog onClose={() => setHelping(false)} />}
         {choosingPeek && (
           <PeekCountDialog

@@ -80,3 +80,32 @@ test.describe('Lobby', () => {
     await Promise.all([eva, ...players].map((p) => p.close()))
   })
 })
+
+test('a room can have its own name', async ({ browser }, testInfo) => {
+  const ana = await Player.create(browser, testInfo, 'Ana')
+  const roomName = `Viernes de ${ana.name}`
+  await ana.hostGame({ roomName })
+  const bob = await Player.create(browser, testInfo, 'Bob')
+  await expect(bob.lobbyRoom(roomName)).toContainText('1/4 jugadores')
+  await ana.close()
+  await bob.close()
+})
+
+test('a private room is not in the list, but its link works', async ({ browser }, testInfo) => {
+  const ana = await Player.create(browser, testInfo, 'Ana')
+  await ana.hostGame({ isPrivate: true })
+  const eva = await Player.create(browser, testInfo, 'Eva')
+  await eva.hostGame() // a public one, created later: once it is listed, the other would be too
+  const bob = await Player.create(browser, testInfo, 'Bob')
+  await expect(bob.lobbyRoom(eva.roomName)).toBeVisible()
+  await expect(bob.lobbyRoom(ana.name)).toHaveCount(0)
+
+  await ana.gameAction('Compartir')
+  await ana.context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await ana.page.getByRole('button', { name: 'Copiar enlace' }).click()
+  await expect(ana.page.getByRole('dialog').getByRole('status')).toHaveText('¡Enlace copiado!')
+  const link = await ana.page.evaluate<string>('navigator.clipboard.readText()')
+  await bob.page.goto(link)
+  await expect(ana.seat(bob)).toBeVisible()
+  for (const player of [ana, eva, bob]) await player.close()
+})

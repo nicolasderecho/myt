@@ -1,5 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { parseClientMessage } from './protocol'
+import { MAX_ROOM_NAME_LENGTH, newRoomSchema, parseClientMessage } from './protocol'
+
+describe('newRoomSchema', () => {
+  const parse = (over: object) => newRoomSchema.safeParse({ hostName: 'Ana', ...over })
+
+  it('needs only the name of the host, as sent by older pages', () => {
+    expect(parse({}).data).toEqual({ hostName: 'Ana', isPrivate: false })
+  })
+
+  it('trims the name of the room', () => {
+    expect(parse({ roomName: ' Viernes ', isPrivate: true }).data).toEqual({
+      hostName: 'Ana',
+      roomName: 'Viernes',
+      isPrivate: true,
+    })
+  })
+
+  it.each([
+    { hostName: ' ' },
+    { roomName: ' ' },
+    { roomName: 'x'.repeat(MAX_ROOM_NAME_LENGTH + 1) },
+    { isPrivate: 'yes' },
+  ])('refuses %o', (over) => {
+    expect(parse(over).success).toBe(false)
+  })
+})
 
 describe('parseClientMessage — validates untrusted input from the network', () => {
   it('accepts a valid action message', () => {

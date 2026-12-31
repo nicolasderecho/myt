@@ -43,6 +43,13 @@ describe('GameTable', () => {
     expect(screen.getByText('5 cartas')).toBeInTheDocument()
   })
 
+  it('"Compartir" shows the link of this room', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Opciones' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Compartir' }))
+    expect(screen.getByRole('textbox', { name: 'Enlace de la partida' })).toHaveValue(location.href)
+  })
+
   it('does not offer to remove connected players', () => {
     setup()
     expect(screen.queryByRole('button', { name: /^sacar/i })).toBeNull()
@@ -127,7 +134,7 @@ describe('GameTable', () => {
 
     const openStart = async (view: PlayerView) => {
       const { send, user } = await openOptions(view)
-      expect(options()).toEqual(['Iniciar partida', 'Asignar turno', 'Mostrar jugadores', 'Ayuda', 'Reiniciar', 'Salir'])
+      expect(options()).toEqual(['Iniciar partida', 'Asignar turno', 'Compartir', 'Mostrar jugadores', 'Ayuda', 'Reiniciar', 'Salir'])
       await user.click(screen.getByRole('menuitem', { name: 'Iniciar partida' }))
       expect(send).not.toHaveBeenCalled()
       return screen.getByRole('dialog', { name: 'Iniciar partida' })

@@ -25,6 +25,7 @@ test('the turn goes around the table, the same way for everybody', async ({ brow
   }
 
   // Ana now has the turn. She gives it back to Bob, the last who passed.
+  await expect(ana.area(ana)).toHaveClass(/current/) // the dialog opens with what she sees now
   await ana.gameAction('Asignar turno')
   const dialog = ana.page.getByRole('dialog', { name: 'Asignar turno' })
   await expect(dialog.getByRole('radio', { name: ana.name })).toBeChecked()

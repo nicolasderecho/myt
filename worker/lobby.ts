@@ -28,7 +28,7 @@ export class Lobby extends DurableObject<Env> {
   async setPlayers(roomId: string, players: number): Promise<void> {
     const rooms = await this.rooms()
     const room = rooms.find((r) => r.id === roomId)
-    if (!room) return // rooms opened by direct URL are not listed
+    if (!room) return // private, or opened by typing any URL: not listed
     await this.ctx.storage.put(ROOMS_KEY, upsertRoom(rooms, { ...room, players }))
   }
 

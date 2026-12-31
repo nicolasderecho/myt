@@ -7,6 +7,8 @@ export interface RoomSummary {
   createdAt: number
 }
 
+export const defaultRoomName = (hostName: string) => `Mesa de ${hostName}`
+
 /**
  * A room is created over HTTP *before* the host's WebSocket connects, so for a
  * short while it has 0 players. Keep it listed during this grace period;

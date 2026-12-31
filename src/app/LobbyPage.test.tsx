@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RoomSummary } from '../shared/lobby'
@@ -32,15 +32,6 @@ describe('LobbyPage', () => {
     expect(await screen.findByText(/no hay partidas abiertas/i)).toBeInTheDocument()
   })
 
-  it('hosting creates a room with my name and joins it', async () => {
-    const api = fakeApi()
-    const onJoin = vi.fn()
-    render(<LobbyPage me={me} api={api} onJoin={onJoin} onRename={vi.fn()} />)
-    await userEvent.click(screen.getByRole('button', { name: /crear partida/i }))
-    expect(api.createRoom).toHaveBeenCalledWith('Mago Veloz')
-    expect(onJoin).toHaveBeenCalledWith('new-room')
-  })
-
   it('joins an existing room', async () => {
     const onJoin = vi.fn()
     const api = fakeApi([{ id: 'r1', name: 'Mesa de Ana', players: 1, createdAt: 1 }])
@@ -54,6 +45,70 @@ describe('LobbyPage', () => {
     render(<LobbyPage me={me} api={api} onJoin={vi.fn()} onRename={vi.fn()} />)
     expect(await screen.findByRole('button', { name: 'Llena' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: /unirse/i })).toBeNull()
+  })
+})
+
+describe('creating a room', () => {
+  async function open(api = fakeApi()) {
+    const [user, onJoin] = [userEvent.setup(), vi.fn()]
+    render(<LobbyPage me={me} api={api} onJoin={onJoin} onRename={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: 'Crear partida' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Crear partida' }))
+    const name = dialog.getByRole('textbox', { name: 'Nombre de la mesa' })
+    return { api, user, onJoin, dialog, name, create: () => user.click(dialog.getByRole('button', { name: 'Crear' })) }
+  }
+
+  it('asks first. Without a name, the server uses mine', async () => {
+    const { api, onJoin, name, create } = await open()
+    expect(api.createRoom).not.toHaveBeenCalled()
+    expect(name).toHaveAttribute('placeholder', 'Mesa de Mago Veloz')
+    await create()
+    expect(api.createRoom).toHaveBeenCalledExactlyOnceWith({ hostName: 'Mago Veloz', isPrivate: false })
+    expect(onJoin).toHaveBeenCalledWith('new-room')
+  })
+
+  it('with a name, and Enter instead of the button', async () => {
+    const { api, user, name } = await open()
+    await user.type(name, '  Viernes de magos {Enter}')
+    expect(api.createRoom).toHaveBeenCalledExactlyOnceWith({
+      hostName: 'Mago Veloz',
+      roomName: 'Viernes de magos',
+      isPrivate: false,
+    })
+  })
+
+  it('a private one needs no name, since nobody would see it', async () => {
+    const { api, user, dialog, name, create } = await open()
+    await user.type(name, 'Viernes')
+    await user.click(dialog.getByRole('checkbox', { name: 'Mesa privada' }))
+    expect(name).toBeDisabled()
+    await create()
+    expect(api.createRoom).toHaveBeenCalledExactlyOnceWith({ hostName: 'Mago Veloz', isPrivate: true })
+  })
+
+  it('only the base game can be chosen for now', async () => {
+    const { dialog } = await open()
+    expect(dialog.getByRole('radio', { name: 'Juego base' })).toBeChecked()
+    expect(dialog.getByRole('radio', { name: /^Expansión/ })).toBeDisabled()
+  })
+
+  it('stays open after an error, to try again', async () => {
+    const api = fakeApi()
+    vi.mocked(api.createRoom).mockRejectedValueOnce(new Error('offline'))
+    const { dialog, name, onJoin, user, create } = await open(api)
+    await user.type(name, 'Viernes')
+    await create()
+    expect(dialog.getByRole('alert')).toHaveTextContent('No se pudo crear la partida')
+    expect(name).toHaveValue('Viernes')
+    await create()
+    expect(onJoin).toHaveBeenCalledWith('new-room')
+  })
+
+  it('"Cancelar" creates nothing', async () => {
+    const { api, user, dialog } = await open()
+    await user.click(dialog.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(api.createRoom).not.toHaveBeenCalled()
   })
 })
 

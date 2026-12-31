@@ -538,6 +538,19 @@ Leaving with something to lose, "Reiniciar", removing a player and "Tomar cervez
 - **"Cancelar" has the focus**, so an Enter by accident does nothing. The other button says what it does, in red if something is lost.
 - **`role="alertdialog"`**, so screen readers read the text as soon as it opens.
 
+### 42. Creating a room, private rooms and sharing
+`NewRoomDialog` asks for a name (or "Mesa de Ana"), the game and if the room is private. `POST /api/rooms` checks it with `newRoomSchema`.
+- **A private room is one that isn't registered in the `Lobby` DO.** Nothing else: a room works without being listed.
+  Whoever has the link can enter, so its id is a whole UUID, too long to guess, instead of 8 characters.
+- **It has no name**, because only the list shows it.
+- **No password yet.** The room itself would have to check it, since a link skips the lobby: store a hash when it is
+  created, limit the attempts, and keep it out of the URL. It is only better to be listed but closed.
+- **The expansion is only a disabled option.** The choice will be sent and stored when there are two games (another
+  deck, and a public pile of rings). Rooms without it will be of the base game.
+- **Sharing uses what the browser has**: `navigator.share()` opens the share menu of the phone, with WhatsApp among the rest, so no app
+  needs its own button. It and the clipboard only exist over HTTPS or on localhost. Without them, that button is hidden and
+  the link is selected to copy it by hand.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

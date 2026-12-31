@@ -20,11 +20,12 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 
 - **Name**: you get a random one. Change it with "Cambiar" in the lobby or by clicking it in the top bar during
   a game; it is saved in the browser.
-- **Lobby**: Create a game or join
-  an open one (up to 4 players); "Actualizar" (or coming back to the tab) refreshes the list, at most every 10 s.
+- **Lobby**: create a game, with a name if you want, or join
+  an open one (up to 4 players). A "Mesa privada" is not in the list: only who has its link can enter; "Actualizar" (or coming back to the tab) refreshes the list, at most every 10 s.
 - **Deck**: click it to draw a card. Shuffle it with "Barajar", in its ⋯ menu.
 - **☰ menu**: "Iniciar partida" asks who plays first and in which direction, gathers and shuffles all cards, deals 3 to every connected player and sets 2 more
-  aside as their barriers (the padlock in their corner), "Mostrar jugadores"
+  aside as their barriers (the padlock in their corner), "Compartir" gives you the link of the room, to copy it or to send it with
+  the phone's share menu (WhatsApp…), "Mostrar jugadores"
   shows or hides the top bar with the players (hidden at first on phones; the browser remembers your choice), "Ayuda" lists
   the keyboard shortcuts and touch gestures, "Reiniciar" gathers and reshuffles all cards, and "Salir" leaves the game.
 - **Hand** (private): flip a card (double click, **F** or "Voltear") to drag it onto the
