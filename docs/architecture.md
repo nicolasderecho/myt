@@ -158,7 +158,7 @@ what I see = last server view + my unanswered actions, replayed by predict()
   **rollback**: if it was rejected, the server view without it is the truth.
 - `predict()` (`src/shared/predict.ts`) works on the `PlayerView`, as that is all the
   client has. Its tests check that the guess equals what the server really sends.
-- Only drags, rotating (§21), returning cards (§18), closing the deck search and ending a showing (§33) are predicted. Some results can't be known here (a shuffle, the face of
+- Only drags, rotating (§21), changing red gems (§35), returning cards (§18), closing the deck search and ending a showing (§33) are predicted. Some results can't be known here (a shuffle, the face of
   a hidden card), and buttons don't look broken when they wait a moment.
 - A card dragged from the deck gets a stand-in id and is `inert` until the real
   one arrives, since the server wouldn't recognize it.
@@ -418,6 +418,19 @@ a gem in one action. They are public, so they are part of `Player` and need no f
   over the table (`TokenCounts`), so that cards never cover them, and only mine take clicks.
 - **SVG drawings** (`public/tokens/`), sharp at any size and under 2 kB each.
 - An absent player with orbs or gems keeps the seat, as with cards (§25).
+
+### 35. Red gems belong to a card
+The red gems (`[gema de vida]`) are the life of an object, so each card on the table has its own count.
+- **The printed number is only the start** (`PRINTED_LIFE_GEMS`). The expansion has cards with several, and one that adds a gem
+  to any object. `TableCard.lifeGems` is stored only once someone changes it, so rooms saved before need nothing.
+- **It is part of the card's place on the table**: it moves and turns with the card, and is gone when the card
+  leaves. Discarding needs no extra code.
+- **At zero nothing happens** except that the gem turns grey. As with the third orb (§34), someone may still answer.
+- **Buttons, not dragging a gem onto the card**: a card is about 50 px wide on a phone, under the finger, and a
+  third icon in the supply doesn't fit. Dragging could be added later as another way to send the same action.
+- **Not sent for face-down cards**: it would say that the card is an object. The error is also the same for
+  any card that can't have them.
+- **It pops when it changes**, on every screen, by giving the element a new `key`, which plays its CSS animation again.
 
 ## Testing strategy
 

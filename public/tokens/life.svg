@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The same drawing as gem.svg, in red. -->
+  <g stroke="#5c0a10" stroke-width="1" stroke-linejoin="round">
+    <path d="M32 2 10 22 24 25 32 17Z" fill="#ff8a8a"/>
+    <path d="M32 2 54 22 40 25 32 17Z" fill="#f2454b"/>
+    <path d="M10 22 32 62V41L24 25Z" fill="#d81f2a"/>
+    <path d="M54 22 32 62V41L40 25Z" fill="#980f1b"/>
+  </g>
+</svg>

@@ -53,6 +53,26 @@ export const CARD_LABELS: Record<CardKind, string> = {
   anulador: 'Anulador',
 }
 
+/** The objects (blue cards), and how many red gems each has printed: its life. */
+export const PRINTED_LIFE_GEMS: Partial<Record<CardKind, number>> = {
+  generador: 1,
+  escudo: 1,
+  bomba: 1,
+  agujero_negro: 1,
+  libros: 0,
+  gema: 0,
+  hielo: 0,
+  fuego: 0,
+  circulo_proteccion: 0,
+  anulador: 0,
+}
+
+export const isObject = (kind: CardKind) => kind in PRINTED_LIFE_GEMS
+
+/** `lifeGems` is absent on a card until someone changes it, so then it's what is printed. */
+export const lifeGemsOf = (kind: CardKind, card: { lifeGems?: number }): number =>
+  card.lifeGems ?? PRINTED_LIFE_GEMS[kind] ?? 0
+
 /** One entry per physical card (40 total), in catalog order. */
 export function buildDeckKinds(): CardKind[] {
   return CARD_KINDS.flatMap((kind) => Array<CardKind>(DECK_COMPOSITION[kind]).fill(kind))

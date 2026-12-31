@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { assignSeats, applyAction, createGame, dropMissing, type GameState } from './game'
+import { lifeGemsOf } from './cards'
 import { createRng, type Rng } from './rng'
 import { AREA_SIZE, areaOf } from './seats'
+import { viewFor } from './view'
 
 // Test helper: apply an action and assert it succeeded.
 function act(state: GameState, actor: string, action: Parameters<typeof applyAction>[2], rng: Rng) {
@@ -814,5 +816,73 @@ describe('orbs and gems', () => {
     expect(applyAction(s, 'eva', { type: 'join', name: 'Eva' }, rng).ok).toBe(false)
     s = act(s, 'bob', { type: 'join', name: 'bob' }, rng)
     expect(tokens('bob').gem).toBe(1)
+  })
+})
+
+describe('red gems (the life of an object on the table)', () => {
+  const rng = createRng(7)
+  let s: GameState
+  const put = (kind: string, faceUp = true) => {
+    const cardId = Object.keys(s.cards).find((id) => s.cards[id] === kind)!
+    s = act(s, 'ana', { type: 'searchDeck', open: true }, rng)
+    s = act(s, 'ana', { type: 'takeToHand', cardId }, rng)
+    s = act(s, 'ana', { type: 'play', cardId, x: 0.5, y: 0.5, faceUp }, rng)
+    return cardId
+  }
+  const gems = (cardId: string) => lifeGemsOf(s.cards[cardId], s.table.find((c) => c.id === cardId)!)
+  const change = (cardId: string, by: 1 | -1) => applyAction(s, 'bob', { type: 'changeLifeGems', cardId, by }, rng)
+  const changed = (cardId: string, by: 1 | -1) => {
+    s = act(s, 'bob', { type: 'changeLifeGems', cardId, by }, rng)
+  }
+
+  beforeEach(() => {
+    s = createGame(rng)
+    for (const id of ['ana', 'bob']) s = act(s, id, { type: 'join', name: id }, rng)
+  })
+
+  it('start as printed on the card', () => {
+    expect(gems(put('generador'))).toBe(1)
+    expect(gems(put('anulador'))).toBe(0)
+  })
+
+  it('can be added to any object, also one without them', () => {
+    const [generador, anulador] = [put('generador'), put('anulador')]
+    changed(generador, 1)
+    changed(anulador, 1)
+    expect([gems(generador), gems(anulador)]).toEqual([2, 1])
+  })
+
+  it('without the last one, the card stays: the others can still answer', () => {
+    const cardId = put('generador')
+    changed(cardId, -1)
+    expect(gems(cardId)).toBe(0)
+    expect(s.discard).toEqual([])
+    expect(change(cardId, -1).ok).toBe(false)
+  })
+
+  it('are only for objects that are face up on the table', () => {
+    expect(change(put('energia'), 1).ok).toBe(false)
+    expect(change(put('escudo', false), 1).ok).toBe(false)
+    expect(change(s.deck[0], 1).ok).toBe(false)
+  })
+
+  it('stay when the card is moved or turned, and start again when it is played again', () => {
+    const cardId = put('generador')
+    changed(cardId, 1)
+    s = act(s, 'ana', { type: 'move', cardId, x: 0.1, y: 0.1 }, rng)
+    s = act(s, 'ana', { type: 'rotate', cardId, by: 15 }, rng)
+    for (let i = 0; i < 2; i++) s = act(s, 'ana', { type: 'flip', cardId }, rng)
+    expect(gems(cardId)).toBe(2)
+    s = act(s, 'ana', { type: 'discard', cardId }, rng)
+    s = act(s, 'ana', { type: 'play', cardId, x: 0.5, y: 0.5, faceUp: true }, rng)
+    expect(gems(cardId)).toBe(1)
+  })
+
+  it('say nothing about a card that is face down', () => {
+    const cardId = put('generador')
+    changed(cardId, 1)
+    expect(viewFor(s, 'bob').table[0].lifeGems).toBe(2)
+    s = act(s, 'ana', { type: 'flip', cardId }, rng)
+    for (const who of ['ana', 'bob']) expect(viewFor(s, who).table[0]).not.toHaveProperty('lifeGems')
   })
 })

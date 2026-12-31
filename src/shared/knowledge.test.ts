@@ -1,7 +1,7 @@
 import { parse } from 'yaml'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { CARD_KINDS, CARD_LABELS, DECK_COMPOSITION } from './cards'
+import { CARD_KINDS, CARD_LABELS, DECK_COMPOSITION, PRINTED_LIFE_GEMS } from './cards'
 
 // `knowledge/` must not depend on the app (it may move to its own repo), so the
 // check that both agree on the cards lives here, on the app side.
@@ -118,4 +118,11 @@ describe('knowledge base FAQ', () => {
     const ruleIds = rules.map((r) => r.fileId)
     for (const rule of entry.rules) expect(ruleIds).toContain(rule)
   })
+})
+
+it('agrees with the app on which cards are objects, and which have a red gem', () => {
+  const objects = cards
+    .map((c) => cardSchema.parse(c.meta))
+    .flatMap((c) => (c.class === 'objeto' ? [[c.id, c.lifeGem ? 1 : 0]] : []))
+  expect(Object.fromEntries(objects)).toEqual(PRINTED_LIFE_GEMS)
 })

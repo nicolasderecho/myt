@@ -41,6 +41,26 @@ describe('predict: what my view will look like once the server accepts my action
     expect({ ...guess, version: s.version }).toEqual(viewFor(s, 'ana'))
   })
 
+  it('matches the server: add and remove red gems', () => {
+    const cardId = Object.keys(s.cards).find((id) => s.cards[id] === 'escudo')!
+    // Wherever the shuffle left it.
+    s = {
+      ...s,
+      deck: s.deck.filter((id) => id !== cardId),
+      discard: s.discard.filter((id) => id !== cardId),
+      hands: Object.fromEntries(Object.entries(s.hands).map(([p, ids]) => [p, ids.filter((id) => id !== cardId)])),
+      table: [{ id: cardId, ...at, faceUp: true, rotation: 0 }],
+    }
+    for (const by of [1, -1, -1] as const) {
+      const action: ClientAction = { type: 'changeLifeGems', cardId, by }
+      const guess = predict(viewFor(s, 'ana'), action)
+      act('ana', action)
+      expect({ ...guess, version: s.version }).toEqual(viewFor(s, 'ana'))
+    }
+    const none = viewFor(s, 'ana')
+    expect(predict(none, { type: 'changeLifeGems', cardId, by: -1 })).toBe(none)
+  })
+
   it('matches the server: return the cards I was looking at', () => {
     act('ana', { type: 'peekDeck', count: 3 })
     const [a, b, c] = s.peeks!.ana

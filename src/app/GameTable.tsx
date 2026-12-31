@@ -5,7 +5,7 @@
  */
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
 import { useRef, useState, type MouseEvent } from 'react'
-import { CARD_LABELS } from '../shared/cards'
+import { CARD_LABELS, isObject, lifeGemsOf } from '../shared/cards'
 import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
@@ -15,6 +15,7 @@ import { mySeat, type PlayerSummary, type PlayerView } from '../shared/view'
 import { CountAction } from './CountAction'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
 import { Hand } from './Hand'
+import { LifeGemStepper } from './LifeGems'
 import { NameDialog } from './NameDialog'
 import { PeekCountDialog, PeekDialog } from './PeekDialog'
 import { Pile } from './Pile'
@@ -417,6 +418,13 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
               onRotate={(by) => rotateOnTable(sel.id, by)}
               rotation={'rotation' in selectedCard ? selectedCard.rotation : 0}
               playAt={playAt}
+              lifeGems={
+                'rotation' in selectedCard && selectedCard.kind && isObject(selectedCard.kind)
+                  ? lifeGemsOf(selectedCard.kind, selectedCard)
+                  : undefined
+              }
+              // Not act(), for the same reason.
+              onChangeLifeGems={(by) => send({ type: 'changeLifeGems', cardId: sel.id, by })}
             />
           )}
           </div>
@@ -517,6 +525,9 @@ function ActionBar(props: {
   onFlipInHand: () => void
   onRotate: (by: number) => void
   rotation: number
+  /** Absent if the card can't have red gems. */
+  lifeGems?: number
+  onChangeLifeGems: (by: 1 | -1) => void
 }) {
   const { selection, act, playAt, onRotate } = props
   const cardId = selection.id
@@ -551,6 +562,7 @@ function ActionBar(props: {
           <button title="Girar hasta el próximo ángulo recto" onClick={() => onRotate(toNextRightAngle(props.rotation))}>
             Girar
           </button>
+          {props.lifeGems !== undefined && <LifeGemStepper count={props.lifeGems} onChange={props.onChangeLifeGems} />}
           <button onClick={() => act({ type: 'takeToHand', cardId })}>A mi mano</button>
           <button onClick={() => act({ type: 'discard', cardId })}>Descartar</button>
         </>

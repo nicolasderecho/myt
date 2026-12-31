@@ -25,6 +25,8 @@ export interface TableCardView {
   provisional?: true
   /** Present only when the card is face up. */
   kind?: CardKind
+  /** Also only then: it would say that a face-down card is an object. */
+  lifeGems?: number
 }
 
 export interface PlayerSummary {
@@ -85,6 +87,8 @@ export function viewFor(s: GameState, me: PlayerId): PlayerView {
       shown: toMe.map(([from, { cardIds }]) => ({ from, cards: cardIds.map(reveal) })),
     }),
     discard: s.discard.map(reveal),
-    table: s.table.map((c) => (c.faceUp ? { ...c, kind: s.cards[c.id] } : { ...c })),
+    table: s.table.map(({ lifeGems, ...c }) =>
+      c.faceUp ? { ...c, kind: s.cards[c.id], ...(lifeGems !== undefined && { lifeGems }) } : c,
+    ),
   }
 }

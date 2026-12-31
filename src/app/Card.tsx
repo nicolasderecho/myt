@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CARD_LABELS, cardImage, type CardKind } from '../shared/cards'
 
 interface Props {
@@ -10,13 +10,15 @@ interface Props {
   selected?: boolean
   /** The surrounding control already has a label (e.g. the deck button). */
   decorative?: boolean
+  /** Drawn on top, and turned with the card. */
+  children?: ReactNode
 }
 
 /**
  * A card with two faces and a CSS 3D flip (`rotateY` + `backface-visibility`).
  * Pure DOM/CSS: runs on the GPU compositor, cheap even on old phones.
  */
-export function Card({ kind, faceUp, rotation = 0, selected = false, decorative = false }: Props) {
+export function Card({ kind, faceUp, rotation = 0, selected = false, decorative = false, children }: Props) {
   const showFront = faceUp && kind
   // Turning face down also takes the kind away (it's secret again), but the front
   // must stay visible for the first half of the turn. Keep it until that ends.
@@ -50,6 +52,7 @@ export function Card({ kind, faceUp, rotation = 0, selected = false, decorative 
           draggable={false}
         />
       </div>
+      {children}
     </div>
   )
 }

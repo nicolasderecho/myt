@@ -13,7 +13,7 @@
  * consistency: every card is in exactly one place, and you can only touch
  * cards you are allowed to touch (e.g. not another player's hand).
  */
-import { buildDeckKinds, type CardKind } from './cards'
+import { buildDeckKinds, isObject, lifeGemsOf, type CardKind } from './cards'
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
@@ -45,6 +45,8 @@ export interface TableCard {
    * but from 345 to 0 it would spin all the way back.
    */
   rotation: number
+  /** Red gems, once someone changed them. Read it with lifeGemsOf(). It is lost with the card's place. */
+  lifeGems?: number
 }
 
 export interface GameState {
@@ -256,6 +258,17 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
 
     case 'rotate':
       return updateTableCard(s, action.cardId, (c) => ({ ...c, rotation: c.rotation + action.by }))
+
+    // Without gems the card stays: it is destroyed only after the others had a chance to answer.
+    case 'changeLifeGems': {
+      const { cardId, by } = action
+      const card = s.table.find((c) => c.id === cardId)
+      // One error for all, so it can't be used to find out what a face-down card is.
+      if (!card?.faceUp || !isObject(s.cards[cardId])) return fail('That is not an object on the table')
+      const lifeGems = lifeGemsOf(s.cards[cardId], card) + by
+      if (lifeGems < 0) return fail('It has no red gems left')
+      return updateTableCard(s, cardId, (c) => ({ ...c, lifeGems }))
+    }
 
     case 'discard': {
       const taken = takeCard(s, actor, action.cardId, ['hand', 'table', 'deck'])

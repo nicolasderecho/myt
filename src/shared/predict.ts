@@ -4,11 +4,12 @@
  * It works on the *view*, not the GameState, because the view is all the
  * client has. Only these are predicted: drags (they are what looks broken when a card
  * waits for the server), rotating (a key pressed several times in a row must feel
- * immediate), and returning cards to the deck or ending a search or a showing, to close the dialog at once
+ * immediate), red gems (so "−" can't be pressed once too often), and returning cards to the deck or ending a search or a showing, to close the dialog at once
  * (the F, E and R keys don't work while one is open). Anything that
  * can't be known here (what a shuffle does, what a face-down card is) returns the same
  * view, and simply waits.
  */
+import { lifeGemsOf } from './cards'
 import type { PlayerId } from './game'
 import type { ClientAction } from './protocol'
 import type { PlayerView, TableCardView } from './view'
@@ -29,6 +30,14 @@ export function predict(view: PlayerView, action: ClientAction): PlayerView {
         ...view,
         table: view.table.map((c) => (c.id === cardId ? { ...c, rotation: c.rotation + by } : c)),
       }
+    }
+
+    case 'changeLifeGems': {
+      const card = view.table.find((c) => c.id === action.cardId)
+      if (!card?.kind) return view
+      const lifeGems = lifeGemsOf(card.kind, card) + action.by
+      if (lifeGems < 0) return view
+      return { ...view, table: view.table.map((c) => (c === card ? { ...c, lifeGems } : c)) }
     }
 
     case 'play': {

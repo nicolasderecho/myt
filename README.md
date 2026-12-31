@@ -58,6 +58,8 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 - **Orbs and gems**: tap the orb or the gem next to the piles to ask for one. Everyone sees how many each player
   has, in their corner of the table. Tap yours to discard one, or to form a gem with 3 orbs. Nothing
   happens by itself, so the others have time to respond.
+- **Red gems**: an object shows the ones it has printed (its life). Select it to add or remove one with + and −.
+  Without any, the gem turns grey and the card stays until someone discards it.
 - **Zoom**: hover a card and hold **Alt** for a large preview (desktop). On touch, hold your finger still on a
   card for half a second; a tap closes it, and moving the finger drags the card instead.
 - **Leaving**: "Salir" is for good. It asks first if you have cards, leaves them face down in your area and
