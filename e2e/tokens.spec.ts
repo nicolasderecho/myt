@@ -26,6 +26,20 @@ test('Ana gets 3 orbs and forms a gem; Bob sees it all', async () => {
   await expect(bob.tokensOf(bob)).toHaveAccessibleName(/: 0 y 0$/)
 })
 
+test('Ana breaks her barriers with 3 gems each, and then goes for the beer', async () => {
+  await ana.start()
+  for (const left of [1, 0]) {
+    for (let i = 1; i <= 3; i++) {
+      await ana.supply('gema').click()
+      await expect(ana.tokensOf(ana)).toHaveAccessibleName(new RegExp(`: 0 y ${i}$`))
+    }
+    await ana.tokenAction('Romper barrera')
+    await expect(ana.hand).toHaveCount(5 - left)
+    await expect(bob.barriersOf(ana)).toHaveAccessibleName(left ? /: 1$/ : /cerveza/)
+    await expect(bob.tokensOf(ana)).toHaveAccessibleName(/: 0 y 0$/)
+  }
+})
+
 test('Interrupción: Ana pays an orb to Bob', async () => {
   await ana.supply('orbe').click()
   await ana.tokenAction('Descartar 1 orbe')

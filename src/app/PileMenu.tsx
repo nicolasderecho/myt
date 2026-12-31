@@ -12,6 +12,8 @@ export interface MenuItem {
   danger?: boolean
   /** For an option that is on or off: a ✓ says which. */
   checked?: boolean
+  /** Can't be used now, but it is shown so that players know it exists. */
+  disabled?: boolean
 }
 
 interface Props {
@@ -66,14 +68,17 @@ export function PileMenu({ x, y, items, onClose }: Props) {
         onKeyDown={onKeyDown}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {items.map(({ label, onSelect, icon, repeatable, danger, checked }) => (
+        {items.map(({ label, onSelect, icon, repeatable, danger, checked, disabled }) => (
           <button
             key={label}
             role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
             aria-checked={checked}
+            // Not `disabled`: the arrow keys couldn't reach it, nor a screen reader say that it exists.
+            aria-disabled={disabled}
             className={repeatable ? 'repeatable' : danger ? 'danger' : undefined}
             aria-label={icon && label}
             onClick={() => {
+              if (disabled) return
               if (!repeatable) onClose()
               onSelect()
             }}

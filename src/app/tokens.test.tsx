@@ -5,14 +5,14 @@ import type { Tokens } from '../shared/tokens'
 import type { PlayerView } from '../shared/view'
 import { GameTable } from './GameTable'
 
-function setup(mine?: Tokens, theirs?: Tokens) {
+function setup(mine?: Tokens, theirs?: Tokens, barrierCount?: number) {
   const send = vi.fn()
   const onLeave = vi.fn()
   const view: PlayerView = {
     me: 'ana',
     version: 1,
     players: [
-      { id: 'ana', name: 'Ana', seat: 0, connected: true, handCount: 0, tokens: mine },
+      { id: 'ana', name: 'Ana', seat: 0, connected: true, handCount: 0, tokens: mine, barrierCount },
       { id: 'bob', name: 'Bob', seat: 1, connected: true, handCount: 0, tokens: theirs },
     ],
     hand: [],
@@ -23,8 +23,10 @@ function setup(mine?: Tokens, theirs?: Tokens) {
   render(<GameTable view={view} send={send} onLeave={onLeave} onRename={vi.fn()} />)
   const user = userEvent.setup()
   const openMenu = () => user.click(screen.getByRole('button', { name: /^Mis orbes y gemas/ }))
-  const menu = () => screen.queryAllByRole('menuitem').map((i) => i.textContent)
-  return { send, onLeave, user, openMenu, menu }
+  const items = () => screen.queryAllByRole('menuitem')
+  const menu = () => items().map((i) => i.textContent)
+  const enabled = () => items().flatMap((i) => (i.getAttribute('aria-disabled') === 'true' ? [] : [i.textContent]))
+  return { send, onLeave, user, openMenu, menu, enabled }
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -45,14 +47,45 @@ describe('orbs and gems', () => {
     expect(screen.getByRole('img', { name: 'Orbes y gemas de Bob: 0 y 0' })).toBeInTheDocument()
   })
 
-  it.each<[Tokens, string[]]>([
-    [{ orb: 2, gem: 0 }, ['Descartar 1 orbe']],
-    [{ orb: 0, gem: 1 }, ['Descartar 1 gema']],
-    [{ orb: 3, gem: 1 }, ['Formar gema (3 orbes)', 'Descartar 1 orbe', 'Descartar 1 gema']],
-  ])('with %j offers only what I can do', async (tokens, items) => {
-    const { openMenu, menu } = setup(tokens)
+  const [FORM, BREAK, DROP_ORB, DROP_GEM] = [
+    'Formar gema (3 orbes)',
+    'Romper barrera (3 gemas)',
+    'Descartar 1 orbe',
+    'Descartar 1 gema',
+  ]
+
+  it.each<[Tokens, number | undefined, string[]]>([
+    [{ orb: 0, gem: 0 }, 2, []],
+    [{ orb: 2, gem: 0 }, 2, [DROP_ORB]],
+    [{ orb: 0, gem: 2 }, 2, [DROP_GEM]],
+    [{ orb: 3, gem: 1 }, 2, [FORM, DROP_ORB, DROP_GEM]],
+    [{ orb: 0, gem: 3 }, 2, [BREAK, DROP_GEM]],
+    [{ orb: 0, gem: 3 }, 0, [DROP_GEM]], // they win the beer
+    [{ orb: 0, gem: 3 }, undefined, [DROP_GEM]], // the game has not started
+  ])('with %j and %s barriers shows every option, but only some can be used', async (tokens, barriers, usable) => {
+    const { openMenu, menu, enabled } = setup(tokens, undefined, barriers)
     await openMenu()
-    expect(menu()).toEqual(items)
+    expect(menu()).toEqual([FORM, BREAK, DROP_ORB, DROP_GEM])
+    expect(enabled()).toEqual(usable)
+  })
+
+  it('an option that cannot be used does nothing, and the menu stays open', async () => {
+    const { send, user, openMenu, menu } = setup()
+    await openMenu()
+    const form = screen.getByRole('menuitem', { name: FORM })
+    expect(form).toHaveFocus() // the keyboard can reach it, so that a screen reader says that it exists
+    await user.click(form)
+    await user.keyboard('{Enter}')
+    expect(send).not.toHaveBeenCalled()
+    expect(menu()).toHaveLength(4)
+  })
+
+  it('breaks a barrier', async () => {
+    const { send, user, openMenu } = setup({ orb: 0, gem: 3 }, undefined, 1)
+    await openMenu()
+    await user.click(screen.getByRole('menuitem', { name: BREAK }))
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'breakBarrier' })
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 
   it.each([
@@ -64,11 +97,6 @@ describe('orbs and gems', () => {
     await openMenu()
     await user.click(screen.getByRole('menuitem', { name: item }))
     expect(send).toHaveBeenCalledExactlyOnceWith(action)
-  })
-
-  it('has no menu when I have nothing', () => {
-    setup()
-    expect(screen.getByRole('button', { name: /^Mis orbes y gemas/ })).toBeDisabled()
   })
 
   it('asks before leaving with them, even without cards', async () => {

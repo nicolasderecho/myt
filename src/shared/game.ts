@@ -17,7 +17,7 @@ import { CARD_COUNTERS, buildDeckKinds, isObject, lifeGemsOf, type CardKind } fr
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
-import { ORBS_PER_GEM, hasTokens, tokensOf, type Token, type Tokens } from './tokens'
+import { GEMS_PER_BARRIER, ORBS_PER_GEM, hasTokens, tokensOf, type Token, type Tokens } from './tokens'
 
 /** What each player starts with (knowledge/reglas/armado.md). */
 const STARTING_HAND = 3
@@ -332,6 +332,22 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     case 'formGem': {
       if (myTokens(s, actor).orb < ORBS_PER_GEM) return fail('Not enough orbs')
       return { ok: true, state: addTokens(s, actor, { orb: -ORBS_PER_GEM, gem: 1 }) }
+    }
+
+    // Not by itself either, for the same reason: they may want to destroy the third gem.
+    case 'breakBarrier': {
+      const [cardId, ...left] = s.barriers?.[actor] ?? []
+      if (!cardId) return fail('You have no barriers left')
+      if (myTokens(s, actor).gem < GEMS_PER_BARRIER) return fail('Not enough gems')
+      const paid = addTokens(s, actor, { gem: -GEMS_PER_BARRIER })
+      return {
+        ok: true,
+        state: {
+          ...paid,
+          barriers: { ...s.barriers, [actor]: left },
+          hands: { ...s.hands, [actor]: [...s.hands[actor], cardId] },
+        },
+      }
     }
 
     case 'recycleDiscard': {

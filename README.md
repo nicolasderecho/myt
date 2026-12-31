@@ -24,7 +24,7 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   an open one (up to 4 players); "Actualizar" (or coming back to the tab) refreshes the list, at most every 10 s.
 - **Deck**: click it to draw a card. Shuffle it with "Barajar", in its ⋯ menu.
 - **☰ menu**: "Iniciar partida" gathers and shuffles all cards, deals 3 to every connected player and sets 2 more
-  aside as their barriers (the padlock in their corner; it can't be unlocked yet), "Mostrar jugadores"
+  aside as their barriers (the padlock in their corner), "Mostrar jugadores"
   shows or hides the top bar with the players (hidden at first on phones; the browser remembers your choice), "Ayuda" lists
   the keyboard shortcuts and touch gestures, "Reiniciar" gathers and reshuffles all cards, and "Salir" leaves the game.
 - **Hand** (private): flip a card (double click, **F** or "Voltear") to drag it onto the
@@ -60,7 +60,7 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
   the ones you choose. They can keep one ("Quedármela") or just look ("Listo"). The others see that it is
   happening, but not the cards. "Dejar de mostrar" ends it.
 - **Orbs and gems**: tap the orb or the gem next to the piles to ask for one. Everyone sees how many each player
-  has, in their corner of the table. Tap yours to discard one, or to form a gem with 3 orbs. Nothing
+  has, in their corner of the table. Tap yours to discard one, to form a gem with 3 orbs, or to break a barrier with 3 gems and get its card. Nothing
   happens by itself, so the others have time to respond.
 - **Red gems**: an object shows the ones it has printed (its life). Select it to add or remove one with + and −.
   Without any, the gem turns grey and the card stays until someone discards it.

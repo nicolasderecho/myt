@@ -52,6 +52,14 @@ describe('cardsTaken', () => {
     expect(takes.flatMap((t) => t.cardId ?? [])).toEqual(s.hands.ana)
   })
 
+  it.each(['ana', 'bob'])('a broken barrier comes from the barriers of its owner (seen by %s)', (viewer) => {
+    act('ana', { type: 'start' })
+    for (let i = 0; i < 3; i++) act('ana', { type: 'askToken', token: 'gem' })
+    const takes = takesSeenBy(viewer, 'ana', { type: 'breakBarrier' })
+    const cardId = s.hands.ana.at(-1)
+    expect(takes).toEqual([{ by: 'ana', from: 'barrier', ...(viewer === 'ana' && { cardId }) }])
+  })
+
   it.each([
     ['who takes it', 'ana', true],
     ['the others', 'bob', false],

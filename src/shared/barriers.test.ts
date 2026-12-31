@@ -109,3 +109,36 @@ describe('barriers', () => {
     expect(viewFor(s, 'ana').players[0]).not.toHaveProperty('barrierCount')
   })
 })
+
+describe('breaking a barrier', () => {
+  const gems = (n: number) => {
+    for (let i = 0; i < n; i++) act('ana', { type: 'askToken', token: 'gem' })
+  }
+  const tryIt = () => applyAction(s, 'ana', { type: 'breakBarrier' }, rng)
+
+  it('costs 3 gems, and one of my barriers goes to my hand', () => {
+    act('ana', { type: 'start' })
+    gems(4)
+    const { hands, barriers } = s
+    act('ana', { type: 'breakBarrier' })
+    expect(s.barriers!.ana).toHaveLength(1)
+    expect(barriers!.ana).toContain(s.hands.ana.at(-1))
+    expect(s.hands.ana.slice(0, -1)).toEqual(hands.ana)
+    expect(s.players[0].tokens).toEqual({ orb: 0, gem: 1 })
+    expect(s.barriers!.bob).toHaveLength(2)
+    expectNoCardLost()
+  })
+
+  it('needs 3 gems, and a barrier', () => {
+    gems(3)
+    expect(tryIt().ok).toBe(false) // the game has not started
+    act('ana', { type: 'start' }) // which takes the gems away
+    gems(2)
+    expect(tryIt().ok).toBe(false)
+    gems(7)
+    act('ana', { type: 'breakBarrier' })
+    act('ana', { type: 'breakBarrier' })
+    expect(viewFor(s, 'bob').players[0].barrierCount).toBe(0)
+    expect(tryIt().ok).toBe(false)
+  })
+})

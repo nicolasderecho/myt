@@ -15,6 +15,8 @@ export type Take = {
   cardId?: CardId
 } & (
   | { from: 'deck' }
+  /** One of their own. */
+  | { from: 'barrier' }
   /** `kind` only if I took it: Libros says that it needn't be shown. */
   | { from: 'discard'; kind?: CardKind }
   /** `kind` is absent if the card was face down. */
@@ -56,6 +58,10 @@ function withoutCards(view: PlayerView): PlayerView {
 
 /** An action takes cards from one place only: the one that is missing a card. */
 function sourceOf(before: PlayerView, after: PlayerView) {
+  const broke = after.players.some((p) =>
+    before.players.some((b) => b.id === p.id && (b.barrierCount ?? 0) > (p.barrierCount ?? 0)),
+  )
+  if (broke) return { from: 'barrier' } as const
   const loser = after.players.find((p) => before.players.some((b) => b.id === p.id && b.handCount > p.handCount))
   if (loser) {
     const card =

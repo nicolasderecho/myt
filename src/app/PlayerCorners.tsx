@@ -1,7 +1,7 @@
 /** Each player's corner of the table: name, what they are looking at, and how many cards, barriers, orbs and gems they have. */
 import type { MouseEvent } from 'react'
 import { AREA_SIZE, areaOnScreen } from '../shared/seats'
-import { TOKENS, hasTokens, tokensOf } from '../shared/tokens'
+import { TOKENS, tokensOf } from '../shared/tokens'
 import type { PlayerId } from '../shared/game'
 import type { PlayerSummary } from '../shared/view'
 import { activitiesOf } from './activity'
@@ -60,13 +60,12 @@ export function PlayerCorners({ players, me, seat, onOpenMenu }: Props) {
                 <img src="/tokens/hand.svg" alt="" draggable={false} />
                 {p.handCount}
               </span>
-              {p.barrierCount !== undefined && <Barriers count={p.barrierCount} owner={isMe ? null : p.name} />}
+              {p.barrierCount !== undefined && <Barriers player={p} isMe={isMe} count={p.barrierCount} />}
               {isMe ? (
                 <button
                   {...common}
                   aria-label={`Mis orbes y gemas: ${orb} y ${gem}`}
                   aria-haspopup="menu"
-                  disabled={!hasTokens(p)}
                   onClick={onOpenMenu}
                 >
                   {counts}
@@ -84,13 +83,14 @@ export function PlayerCorners({ players, me, seat, onOpenMenu }: Props) {
   )
 }
 
-/** Without barriers, the next 3 gems win: a beer says so better than a zero. `owner` is null for mine. */
-function Barriers({ count, owner }: { count: number; owner: string | null }) {
-  const name = owner === null ? 'Mis barreras' : `Barreras de ${owner}`
+/** Without barriers, the next 3 gems win: a beer says so better than a zero. */
+function Barriers({ player, isMe, count }: { player: PlayerSummary; isMe: boolean; count: number }) {
+  const name = isMe ? 'Mis barreras' : `Barreras de ${player.name}`
   const isLast = count === 0
   return (
     <span
       className="token-count"
+      data-barriers-of={player.id}
       role="img"
       aria-label={`${name}: ${isLast ? 'ninguna, va por la cerveza' : count}`}
     >

@@ -10,7 +10,7 @@ import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
 import { playPosition } from '../shared/seats'
-import { ORBS_PER_GEM, hasTokens, tokensOf } from '../shared/tokens'
+import { GEMS_PER_BARRIER, ORBS_PER_GEM, hasTokens, tokensOf } from '../shared/tokens'
 import { mySeat, type PlayerSummary, type PlayerView, type TableCardView } from '../shared/view'
 import { activitiesOf } from './activity'
 import { CounterStepper } from './Counter'
@@ -187,19 +187,31 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
 
   const drawOne = () => send({ type: 'draw', count: 1 })
 
+  /** Always the same options, so that players find out what orbs and gems are for before they have them. */
   function tokenItems(): MenuItem[] {
     const { orb, gem } = tokensOf(me)
-    const items: MenuItem[] = []
-    if (orb >= ORBS_PER_GEM) {
-      items.push({ label: `Formar gema (${ORBS_PER_GEM} orbes)`, onSelect: () => send({ type: 'formGem' }) })
-    }
-    if (orb > 0) {
-      items.push({ label: 'Descartar 1 orbe', onSelect: () => send({ type: 'discardToken', token: 'orb' }) })
-    }
-    if (gem > 0) {
-      items.push({ label: 'Descartar 1 gema', onSelect: () => send({ type: 'discardToken', token: 'gem' }) })
-    }
-    return items
+    return [
+      {
+        label: `Formar gema (${ORBS_PER_GEM} orbes)`,
+        disabled: orb < ORBS_PER_GEM,
+        onSelect: () => send({ type: 'formGem' }),
+      },
+      {
+        label: `Romper barrera (${GEMS_PER_BARRIER} gemas)`,
+        disabled: gem < GEMS_PER_BARRIER || !me?.barrierCount,
+        onSelect: () => send({ type: 'breakBarrier' }),
+      },
+      {
+        label: 'Descartar 1 orbe',
+        disabled: orb < 1,
+        onSelect: () => send({ type: 'discardToken', token: 'orb' }),
+      },
+      {
+        label: 'Descartar 1 gema',
+        disabled: gem < 1,
+        onSelect: () => send({ type: 'discardToken', token: 'gem' }),
+      },
+    ]
   }
 
   function cardItems(): MenuItem[] {

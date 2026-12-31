@@ -143,13 +143,15 @@ function takeFlight(root: HTMLElement, take: Take, me: PlayerId, seat: number): 
         ? take.of === me
           ? myHandSpot(root)
           : playerSpot(root, take.of)
-        : pileSpot(root, take.from)
+        : take.from === 'barrier'
+          ? barrierSpot(root, take.by)
+          : pileSpot(root, take.from)
   const to = take.cardId ? handSpot(root, take.cardId) : playerSpot(root, take.by)
   if (!from || !to) return null
   return {
     from,
     to,
-    kind: take.from === 'deck' ? undefined : take.kind,
+    kind: 'kind' in take ? take.kind : undefined,
     turn: take.from === 'table' ? take.card.rotation : 0,
   }
 }
@@ -204,6 +206,12 @@ function myHandSpot(root: HTMLElement): Spot | null {
   const hand = root.querySelector('.hand')
   const pile = pileSpot(root, 'deck')
   return hand && pile && { ...spotOf(hand), width: pile.width }
+}
+
+/** The padlock in their corner. */
+function barrierSpot(root: HTMLElement, id: PlayerId): Spot | null {
+  const lock = root.querySelector(`[data-barriers-of="${id}"] img`)
+  return lock && spotOf(lock)
 }
 
 function playerSpot(root: HTMLElement, id: PlayerId): Spot | null {

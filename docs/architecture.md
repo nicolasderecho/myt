@@ -490,7 +490,11 @@ orb per turn. Both need the same: a number on the card. So there is one `TableCa
 - **`gameNumber` tells the client that it is another game**, or the flights (§17) would guess that the new cards came from
   the table or from another hand.
 - **`deal` and `draw` with any number remain in the protocol**, without a button. The tests use them.
-- **To do**: unlocking a barrier.
+- **Breaking a barrier is a button too** (`breakBarrier`): it takes 3 gems and puts one of the two cards in the hand. The manual
+  says that it is instant, but someone may answer to the third gem, as with the third orb (§34). The client doesn't say
+  which card: nobody knows them, so there is nothing to choose. It flies from the padlock.
+- **The menu of orbs and gems always shows every option**, disabled if it can't be used now, so that players learn what
+  they are for. With `aria-disabled` instead of `disabled`, or the keyboard and screen readers would skip them.
 
 ## Testing strategy
 
