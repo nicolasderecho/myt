@@ -496,6 +496,14 @@ orb per turn. Both need the same: a number on the card. So there is one `TableCa
 - **The menu of orbs and gems always shows every option**, disabled if it can't be used now, so that players learn what
   they are for. With `aria-disabled` instead of `disabled`, or the keyboard and screen readers would skip them.
 
+### 39. Winning
+`drinkBeer` needs 3 gems and no barriers left, and stores `GameState.winner`. Every client then shows `WinnerDialog`.
+- **A button with a confirmation, not automatic**, as with gems and barriers: someone may still answer to the last gem.
+- **It doesn't lock the table.** This is a sandbox (§4), and people like to look at how it ended. The winner's corner still says it
+  after closing the dialog. `start` and `reset` forget the winner.
+- **`winner` has the name too**, because they can leave before the others have read it.
+- **Closing the dialog is remembered by `gameNumber`**, only on that screen, so it opens again if someone wins the next game.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

@@ -9,6 +9,7 @@ import { tokenImage } from './Tokens'
 
 interface Props {
   players: PlayerSummary[]
+  winner?: PlayerId
   me: PlayerId
   /** Mine: it decides which side I see the table from. */
   seat: number
@@ -20,7 +21,7 @@ interface Props {
  * A layer over the table. Not inside the table: there the cards, which have to be draggable
  * anywhere, would cover it, and nobody would notice that someone is searching the deck.
  */
-export function PlayerCorners({ players, me, seat, onOpenMenu }: Props) {
+export function PlayerCorners({ players, winner, me, seat, onOpenMenu }: Props) {
   return (
     <div className="corner-layer">
       {players.map((p) => {
@@ -48,6 +49,7 @@ export function PlayerCorners({ players, me, seat, onOpenMenu }: Props) {
                 <span className="area-name">{p.name}</span>
                 {isMe && <span>(yo)</span>}
               </div>
+              {p.id === winner && <span className="corner-activity">¡Ganó la cerveza!</span>}
               {activities.length > 0 && <span className="corner-activity">({activities.join(', ')})</span>}
             </div>
             <div className="corner-counts">

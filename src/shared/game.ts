@@ -17,7 +17,7 @@ import { CARD_COUNTERS, buildDeckKinds, isObject, lifeGemsOf, type CardKind } fr
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
-import { GEMS_PER_BARRIER, ORBS_PER_GEM, hasTokens, tokensOf, type Token, type Tokens } from './tokens'
+import { GEMS_PER_BARRIER, GEMS_PER_BEER, ORBS_PER_GEM, hasTokens, tokensOf, type Token, type Tokens } from './tokens'
 
 /** What each player starts with (knowledge/reglas/armado.md). */
 const STARTING_HAND = 3
@@ -82,6 +82,8 @@ export interface GameState {
    * A player who wasn't there at the start has no entry, unlike one who unlocked them all.
    */
   barriers?: Record<PlayerId, CardId[]>
+  /** Who won this game. With the name, because they can leave. */
+  winner?: { id: PlayerId; name: string }
   /** How many games were started in this room, so clients can tell that this is another one. */
   gameNumber?: number
   /** Everyone with a seat, connected or not. */
@@ -350,6 +352,15 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       }
     }
 
+    // The table stays as it is, and the cards can still be moved: only `winner` says that it's over.
+    case 'drinkBeer': {
+      if (s.winner) return fail(`${s.winner.name} ya ganó la cerveza`) // in Spanish: two can try at once
+      if (s.barriers?.[actor]?.length !== 0) return fail('You have barriers left')
+      if (myTokens(s, actor).gem < GEMS_PER_BEER) return fail('Not enough gems')
+      const { id, name } = s.players.find((p) => p.id === actor)!
+      return { ok: true, state: { ...s, winner: { id, name } } }
+    }
+
     case 'recycleDiscard': {
       if (s.discard.length === 0) return fail('The discard pile is empty')
       // Shuffled here, not in a second step: everybody knows the order of the discard pile.
@@ -372,6 +383,7 @@ function gather(s: GameState, rng: Rng): GameState {
     hands: Object.fromEntries(Object.keys(s.hands).map((id) => [id, []])),
     peeks: {},
     barriers: {},
+    winner: undefined,
     players: s.players.map((p) => ({ ...p, tokens: undefined })),
   }
 }

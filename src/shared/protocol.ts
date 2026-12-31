@@ -74,6 +74,8 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('formGem') }),
   // No cardId: nobody knows which cards they are, so there is nothing to choose.
   z.object({ type: z.literal('breakBarrier') }),
+  // Wins the game.
+  z.object({ type: z.literal('drinkBeer') }),
   // The red gems of an object. Relative, like `rotate`.
   z.object({ type: z.literal('changeLifeGems'), cardId, by: z.union([z.literal(1), z.literal(-1)]) }),
   z.object({ type: z.literal('changeCounter'), cardId, by: z.union([z.literal(1), z.literal(-1)]) }),

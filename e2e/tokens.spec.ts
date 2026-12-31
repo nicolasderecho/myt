@@ -26,7 +26,7 @@ test('Ana gets 3 orbs and forms a gem; Bob sees it all', async () => {
   await expect(bob.tokensOf(bob)).toHaveAccessibleName(/: 0 y 0$/)
 })
 
-test('Ana breaks her barriers with 3 gems each, and then goes for the beer', async () => {
+test('Ana breaks her barriers with 3 gems each, drinks the beer, and they play again', async () => {
   await ana.start()
   for (const left of [1, 0]) {
     for (let i = 1; i <= 3; i++) {
@@ -37,6 +37,20 @@ test('Ana breaks her barriers with 3 gems each, and then goes for the beer', asy
     await expect(ana.hand).toHaveCount(5 - left)
     await expect(bob.barriersOf(ana)).toHaveAccessibleName(left ? /: 1$/ : /cerveza/)
     await expect(bob.tokensOf(ana)).toHaveAccessibleName(/: 0 y 0$/)
+  }
+
+  for (let i = 1; i <= 3; i++) {
+    await ana.supply('gema').click()
+    await expect(ana.tokensOf(ana)).toHaveAccessibleName(new RegExp(`: 0 y ${i}$`))
+  }
+  ana.page.once('dialog', (dialog) => dialog.accept())
+  await ana.tokenAction('Tomar cerveza')
+  await expect(ana.page.getByRole('dialog', { name: '¡Ganaste la cerveza!' })).toBeVisible()
+  const news = bob.page.getByRole('dialog', { name: `¡${ana.name} ganó la cerveza!` })
+  await news.getByRole('button', { name: 'Jugar otra vez' }).click()
+  for (const player of [ana, bob]) {
+    await expect(player.page.getByRole('dialog')).toHaveCount(0)
+    await expect(player.hand).toHaveCount(3)
   }
 })
 

@@ -10,7 +10,7 @@ import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
 import { playPosition } from '../shared/seats'
-import { GEMS_PER_BARRIER, ORBS_PER_GEM, hasTokens, tokensOf } from '../shared/tokens'
+import { GEMS_PER_BARRIER, GEMS_PER_BEER, ORBS_PER_GEM, hasTokens, tokensOf } from '../shared/tokens'
 import { mySeat, type PlayerSummary, type PlayerView, type TableCardView } from '../shared/view'
 import { activitiesOf } from './activity'
 import { CounterStepper } from './Counter'
@@ -34,6 +34,7 @@ import { useCardZoom } from './useCardZoom'
 import { useCloseRequest } from './useCloseRequest'
 import { usePlayersRow } from './usePlayersRow'
 import { useTouchZoom } from './useTouchZoom'
+import { WinnerDialog } from './WinnerDialog'
 import { TouchZoomPreview, ZoomPreview } from './ZoomPreview'
 
 type Selection = { zone: 'hand' | 'table'; id: CardId } | null
@@ -56,6 +57,9 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [choosingShow, setChoosingShow] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [helping, setHelping] = useState(false)
+  /** The game whose winner I have already seen. */
+  const [seenWinnerOf, setSeenWinnerOf] = useState<number>()
+  const winner = view.gameNumber === seenWinnerOf ? undefined : view.winner
   const [playersShown, togglePlayers] = usePlayersRow()
   const [menu, setMenu] = useState<Menu>(null)
   const [dropped, setDropped] = useState<{ id: CardId; version: number } | null>(null)
@@ -151,7 +155,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       choosingPeek ||
       choosingShow ||
       renaming ||
-      helping,
+      helping ||
+      !!winner,
     keys: {
       f: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
       e: rotateKey(-ROTATION_STEP),
@@ -202,6 +207,11 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
         onSelect: () => send({ type: 'breakBarrier' }),
       },
       {
+        label: `Tomar cerveza (${GEMS_PER_BEER} gemas)`,
+        disabled: gem < GEMS_PER_BEER || me?.barrierCount !== 0 || !!view.winner,
+        onSelect: () => confirm('¿Tomar la cerveza y ganar la partida?') && send({ type: 'drinkBeer' }),
+      },
+      {
         label: 'Descartar 1 orbe',
         disabled: orb < 1,
         onSelect: () => send({ type: 'discardToken', token: 'orb' }),
@@ -230,9 +240,10 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   /** For the whole game, not for one pile or card. */
   function gameItems(): MenuItem[] {
     const inProgress =
-      view.table.length > 0 ||
-      view.discard.length > 0 ||
-      view.players.some((p) => p.handCount > 0 || p.barrierCount !== undefined || p.peekCount || hasTokens(p))
+      !view.winner &&
+      (view.table.length > 0 ||
+        view.discard.length > 0 ||
+        view.players.some((p) => p.handCount > 0 || p.barrierCount !== undefined || p.peekCount || hasTokens(p)))
     return [
       {
         label: 'Iniciar partida',
@@ -334,6 +345,13 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             name={me?.name ?? ''}
             onRename={onRename}
             onClose={() => setRenaming(false)}
+          />
+        )}
+        {winner && (
+          <WinnerDialog
+            name={winner.id === view.me ? null : winner.name}
+            onPlayAgain={() => send({ type: 'start' })}
+            onClose={() => setSeenWinnerOf(view.gameNumber)}
           />
         )}
         {helping && <HelpDialog onClose={() => setHelping(false)} />}
@@ -463,7 +481,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             focusId={toFocus && !toFocus.provisional ? toFocus.id : undefined}
             onFocused={() => setFocusNext(null)}
           />
-          <PlayerCorners players={view.players} me={view.me} seat={seat} onOpenMenu={(e) => openMenuBelow(e, 'tokens')} />
+          <PlayerCorners players={view.players} winner={view.winner?.id} me={view.me} seat={seat} onOpenMenu={(e) => openMenuBelow(e, 'tokens')} />
           {/* Floats over the bottom of the table so selecting a card never
               shifts the layout. */}
           {sel && selectedCard && (

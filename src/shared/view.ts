@@ -54,6 +54,8 @@ export interface PlayerView {
   version: number
   /** Changes when a new game starts. Absent before the first one. */
   gameNumber?: number
+  /** Absent until somebody wins. */
+  winner?: { id: PlayerId; name: string }
   players: PlayerSummary[]
   hand: VisibleCard[]
   deckCount: number
@@ -79,6 +81,7 @@ export function viewFor(s: GameState, me: PlayerId): PlayerView {
     me,
     version: s.version,
     ...(s.gameNumber && { gameNumber: s.gameNumber }),
+    ...(s.winner && { winner: s.winner }),
     players: s.players.map((p) => ({
       ...p,
       handCount: s.hands[p.id]?.length ?? 0,

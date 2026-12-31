@@ -47,9 +47,10 @@ describe('orbs and gems', () => {
     expect(screen.getByRole('img', { name: 'Orbes y gemas de Bob: 0 y 0' })).toBeInTheDocument()
   })
 
-  const [FORM, BREAK, DROP_ORB, DROP_GEM] = [
+  const [FORM, BREAK, DRINK, DROP_ORB, DROP_GEM] = [
     'Formar gema (3 orbes)',
     'Romper barrera (3 gemas)',
+    'Tomar cerveza (3 gemas)',
     'Descartar 1 orbe',
     'Descartar 1 gema',
   ]
@@ -60,12 +61,13 @@ describe('orbs and gems', () => {
     [{ orb: 0, gem: 2 }, 2, [DROP_GEM]],
     [{ orb: 3, gem: 1 }, 2, [FORM, DROP_ORB, DROP_GEM]],
     [{ orb: 0, gem: 3 }, 2, [BREAK, DROP_GEM]],
-    [{ orb: 0, gem: 3 }, 0, [DROP_GEM]], // they win the beer
+    [{ orb: 0, gem: 2 }, 0, [DROP_GEM]],
+    [{ orb: 0, gem: 3 }, 0, [DRINK, DROP_GEM]],
     [{ orb: 0, gem: 3 }, undefined, [DROP_GEM]], // the game has not started
   ])('with %j and %s barriers shows every option, but only some can be used', async (tokens, barriers, usable) => {
     const { openMenu, menu, enabled } = setup(tokens, undefined, barriers)
     await openMenu()
-    expect(menu()).toEqual([FORM, BREAK, DROP_ORB, DROP_GEM])
+    expect(menu()).toEqual([FORM, BREAK, DRINK, DROP_ORB, DROP_GEM])
     expect(enabled()).toEqual(usable)
   })
 
@@ -77,7 +79,7 @@ describe('orbs and gems', () => {
     await user.click(form)
     await user.keyboard('{Enter}')
     expect(send).not.toHaveBeenCalled()
-    expect(menu()).toHaveLength(4)
+    expect(menu()).toHaveLength(5)
   })
 
   it('breaks a barrier', async () => {
