@@ -10,6 +10,7 @@ import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
 import { playPosition } from '../shared/seats'
+import { ORBS_PER_GEM, hasTokens, tokensOf } from '../shared/tokens'
 import { mySeat, type PlayerSummary, type PlayerView } from '../shared/view'
 import { CountAction } from './CountAction'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
@@ -22,6 +23,7 @@ import { SearchDialog } from './SearchDialog'
 import { ShowHandDialog } from './ShowHandDialog'
 import { ShownCardsDialog } from './ShownCardsDialog'
 import { Table } from './Table'
+import { TokenCounts, TokenSupply } from './Tokens'
 import { useCardFlights } from './useCardFlights'
 import { useCardKeys } from './useCardKeys'
 import { useCardZoom } from './useCardZoom'
@@ -31,7 +33,8 @@ import { TouchZoomPreview, ZoomPreview } from './ZoomPreview'
 
 type Selection = { zone: 'hand' | 'table'; id: CardId } | null
 type PileId = 'deck' | 'discard'
-type Menu = { pile: PileId; x: number; y: number; trigger: HTMLElement } | null
+type MenuId = PileId | 'tokens'
+type Menu = { of: MenuId; x: number; y: number; trigger: HTMLElement } | null
 
 interface Props {
   view: PlayerView
@@ -63,6 +66,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   // Forget cards that left, or they would come back to my hand face down.
   if (stillInHand.length < faceDownIds.size) setFaceDownIds(new Set(stillInHand))
 
+  const me = view.players.find((p) => p.id === view.me)
+
   // Drop the selection if the card left the zone we selected it in.
   const selectedCard = findSelected(view, selected)
   const sel = selectedCard ? selected : null
@@ -86,8 +91,12 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
 
   function leave() {
     const n = view.hand.length
-    const cards = n === 1 ? 'Tu carta quedará' : `Tus ${n} cartas quedarán`
-    if (n === 0 || confirm(`¿Salir de la partida? ${cards} boca abajo en la mesa y se liberará tu lugar.`)) onLeave()
+    const losses = []
+    if (n > 0) losses.push(`${n === 1 ? 'tu carta quedará' : `tus ${n} cartas quedarán`} boca abajo en la mesa`)
+    if (hasTokens(me)) losses.push('perderás tus orbes y gemas')
+    const text = losses.join(', ')
+    const sentence = text.charAt(0).toUpperCase() + text.slice(1)
+    if (!text || confirm(`¿Salir de la partida? ${sentence} y se liberará tu lugar.`)) onLeave()
   }
 
   function removePlayer(p: PlayerSummary) {
@@ -95,7 +104,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       p.handCount === 0
         ? 'Se'
         : `${p.handCount === 1 ? 'Su carta quedará' : `Sus ${p.handCount} cartas quedarán`} boca abajo en la mesa y se`
-    if (confirm(`¿Sacar a ${p.name}? ${cards} liberará su lugar.`)) send({ type: 'removePlayer', playerId: p.id })
+    const tokens = hasTokens(p) ? ' También perderá sus orbes y gemas.' : ''
+    if (confirm(`¿Sacar a ${p.name}? ${cards} liberará su lugar.${tokens}`)) send({ type: 'removePlayer', playerId: p.id })
   }
 
   function act(action: ClientAction) {
@@ -138,13 +148,13 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   function openMenu(e: MouseEvent<HTMLElement>, pile: PileId) {
     e.preventDefault() // no browser menu
     setSelected(null) // a right click isn't a "click" for deselectOutside
-    setMenu({ pile, x: e.clientX, y: e.clientY, trigger: e.currentTarget })
+    setMenu({ of: pile, x: e.clientX, y: e.clientY, trigger: e.currentTarget })
   }
 
   /** From the ⋯ button: below it, because a key press has no pointer position. */
-  function openMenuBelow(e: MouseEvent<HTMLElement>, pile: PileId) {
+  function openMenuBelow(e: MouseEvent<HTMLElement>, of: MenuId) {
     const { left, bottom } = e.currentTarget.getBoundingClientRect()
-    setMenu({ pile, x: left, y: bottom + 4, trigger: e.currentTarget })
+    setMenu({ of, x: left, y: bottom + 4, trigger: e.currentTarget })
   }
 
   function search(pile: PileId) {
@@ -156,7 +166,23 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
 
   const drawOne = () => send({ type: 'draw', count: 1 })
 
-  function menuItems(pile: PileId): MenuItem[] {
+  function tokenItems(): MenuItem[] {
+    const { orb, gem } = tokensOf(me)
+    const items: MenuItem[] = []
+    if (orb >= ORBS_PER_GEM) {
+      items.push({ label: `Formar gema (${ORBS_PER_GEM} orbes)`, onSelect: () => send({ type: 'formGem' }) })
+    }
+    if (orb > 0) {
+      items.push({ label: 'Descartar 1 orbe', onSelect: () => send({ type: 'discardToken', token: 'orb' }) })
+    }
+    if (gem > 0) {
+      items.push({ label: 'Descartar 1 gema', onSelect: () => send({ type: 'discardToken', token: 'gem' }) })
+    }
+    return items
+  }
+
+  function menuItems(pile: MenuId): MenuItem[] {
+    if (pile === 'tokens') return tokenItems()
     const searchItem = { label: 'Buscar', onSelect: () => search(pile) }
     if (pile === 'discard') {
       if (view.discard.length === 0) return [searchItem]
@@ -212,7 +238,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const discardTop = view.discard.at(-1)
 
   // --- Showing my hand to one player ---
-  const showing = view.players.some((p) => p.id === view.me && p.showing)
+  const showing = !!me?.showing
   const audience = view.players.filter((p) => p.id !== view.me && p.connected)
   const shown = view.shown?.[0] // one at a time, if several players show me cards
   const shownBy = view.players.find((p) => p.id === shown?.from)
@@ -233,7 +259,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       >
         {renaming && (
           <NameDialog
-            name={view.players.find((p) => p.id === view.me)?.name ?? ''}
+            name={me?.name ?? ''}
             onRename={onRename}
             onClose={() => setRenaming(false)}
           />
@@ -296,7 +322,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
           zoomPreview
         )}
         {menu && (
-          <PileMenu x={menu.x} y={menu.y} items={menuItems(menu.pile)} onClose={closeMenu} />
+          <PileMenu x={menu.x} y={menu.y} items={menuItems(menu.of)} onClose={closeMenu} />
         )}
         <header className="players">
           <button onClick={leave} className="leave">
@@ -370,6 +396,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             focusId={toFocus && !toFocus.provisional ? toFocus.id : undefined}
             onFocused={() => setFocusNext(null)}
           />
+          <TokenCounts players={view.players} me={view.me} seat={seat} onOpenMenu={(e) => openMenuBelow(e, 'tokens')} />
           {/* Floats over the bottom of the table so selecting a card never
               shifts the layout. */}
           {sel && selectedCard && (
@@ -420,6 +447,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
               onMore={discardTop ? (e) => openMenuBelow(e, 'discard') : undefined}
               title="Ver el descarte (clic derecho: más opciones)"
             />
+
+            <TokenSupply onAsk={(token) => send({ type: 'askToken', token })} />
 
             <div className="deck-controls">
               <CountAction

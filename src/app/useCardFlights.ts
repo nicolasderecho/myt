@@ -1,6 +1,7 @@
 /**
  * Flies cards between a hand (mine, or the name of another player) and the deck, discard pile
- * or table, in both directions. Also from the table to the discard pile.
+ * or table, in both directions. Also from the table to the discard pile, and orbs and gems
+ * between their supply and the counts of a player.
  *
  * The flying card is a throwaway <img> outside React, moved with the Web
  * Animations API. It is decoration that nothing depends on, so it needs no state
@@ -10,9 +11,12 @@ import { useLayoutEffect, useRef, type RefObject } from 'react'
 import { cardImage, type CardKind } from '../shared/cards'
 import type { CardId, PlayerId } from '../shared/game'
 import { seenFrom } from '../shared/seats'
+import type { Token } from '../shared/tokens'
 import { mySeat, type PlayerView, type TableCardView } from '../shared/view'
 import { cardsPutDown, type PutDown } from './plays'
 import { cardsTaken, type Take } from './takes'
+import { tokensMoved, type TokenMove } from './tokenMoves'
+import { tokenImage } from './Tokens'
 
 /** A card that goes far takes this long... */
 const MAX_FLIGHT_MS = 330
@@ -41,6 +45,7 @@ export function useCardFlights(view: PlayerView, root: RefObject<HTMLElement | n
   useLayoutEffect(() => {
     const takes = cardsTaken(previous.current, view)
     const puts = cardsPutDown(previous.current, view)
+    const tokens = tokensMoved(previous.current, view)
     previous.current = view
     if (!root.current || !canAnimate()) return
 
@@ -53,6 +58,10 @@ export function useCardFlights(view: PlayerView, root: RefObject<HTMLElement | n
     for (const [i, take] of takes.entries()) {
       const flight = takeFlight(root.current, take, view.me, mySeat(view))
       if (flight) fly(flight, i * stagger)
+    }
+    for (const [i, move] of tokens.entries()) {
+      const flight = tokenFlight(root.current, move)
+      if (flight) fly(flight, i * STAGGER_MS)
     }
   }, [view, root])
 
@@ -89,14 +98,16 @@ interface Flight {
   to: Spot & { card?: Element }
   /** What the flying card shows. Without it, the back. */
   kind?: CardKind
+  /** An orb or a gem instead of a card. */
+  token?: Token
   /** Degrees at the start. It always lands straight. */
   turn?: number
 }
 
-function fly({ from, to, kind, turn = 0 }: Flight, delay = 0) {
+function fly({ from, to, kind, token, turn = 0 }: Flight, delay = 0) {
   const img = document.createElement('img')
-  img.className = 'card-flight'
-  img.src = cardImage(kind ?? null)
+  img.className = token ? 'card-flight token-flight' : 'card-flight'
+  img.src = token ? tokenImage(token) : cardImage(kind ?? null)
   img.alt = '' // decorative: the counts and my hand already say it
   img.style.left = `${from.x}px`
   img.style.top = `${from.y}px`
@@ -156,6 +167,15 @@ function putDownFlight(root: HTMLElement, put: PutDown, view: PlayerView, origin
   )
   if (!from || !card) return null
   return { from, to: { ...spotOf(card), card }, kind: put.kind, turn: put.from === 'table' ? put.card.rotation : 0 }
+}
+
+/** Between the supply and the counts of a player. */
+function tokenFlight(root: HTMLElement, { playerId, token, gained }: TokenMove): Flight | null {
+  const supply = root.querySelector(`[data-supply="${token}"] img`)
+  const count = root.querySelector(`[data-tokens-of="${playerId}"] [data-token="${token}"] img`)
+  if (!supply || !count) return null
+  const [from, to] = gained ? [supply, count] : [count, supply]
+  return { from: spotOf(from), to: spotOf(to), token }
 }
 
 // --- Places on the screen ---

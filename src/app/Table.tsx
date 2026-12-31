@@ -4,7 +4,7 @@ import { useDraggable, useDroppable } from '@dnd-kit/react'
 import { useEffect, useRef, type CSSProperties, type Ref } from 'react'
 import { CARD_LABELS } from '../shared/cards'
 import type { CardId, PlayerId } from '../shared/game'
-import { AREA_SIZE, areaOf, seenFrom } from '../shared/seats'
+import { AREA_SIZE, areaOnScreen, seenFrom } from '../shared/seats'
 import type { PlayerSummary, TableCardView } from '../shared/view'
 import { Card } from './Card'
 import { TABLE_ID, pointerSensors, type DragSource } from './dnd'
@@ -60,9 +60,7 @@ export function Table({ ref, cards, players, me, seat, justDroppedId, selectedId
 
 /** A player's corner of the table. Just drawn: it doesn't limit where cards can go. */
 function PlayerArea({ player, isMe, mySeat }: { player: PlayerSummary; isMe: boolean; mySeat: number }) {
-  const { x, y } = areaOf(player.seat)
-  const half = AREA_SIZE / 2
-  const top = seenFrom(mySeat, { x, y: y + half }).y - half // flip its center, not its corner
+  const { x, y: top } = areaOnScreen(mySeat, player.seat)
   return (
     <div
       role="group"

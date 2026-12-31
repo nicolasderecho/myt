@@ -7,6 +7,7 @@
  * the deck order, because that data never reaches their browser.
  */
 import type { CardKind } from './cards'
+import type { Tokens } from './tokens'
 import { isSearchingDeck, type CardId, type GameState, type PlayerId } from './game'
 
 export interface VisibleCard {
@@ -32,6 +33,8 @@ export interface PlayerSummary {
   seat: number
   connected: boolean
   handCount: number
+  /** Orbs and gems: public. Absent if they have never had any. */
+  tokens?: Tokens
   /** Public on purpose: at a real table everyone sees you go through the deck. */
   searchingDeck?: boolean
   /** How many cards of the deck they are looking at. Public too, but not which ones. */

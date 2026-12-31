@@ -298,7 +298,7 @@ own, not the position in `players`, so nobody else moves when a player goes.
 - **The room decides who gets in**, in `join()`. "Llena" in the lobby is only a hint: it counts connected
   players, and a direct link skips the lobby.
 - **An absent player keeps their seat**, because the server can't tell a lost connection from a closed tab.
-  But if the room is full and they have no cards, a new player takes it. "Reiniciar" empties every
+  But if the room is full and they have no cards (nor orbs or gems, §34), a new player takes it. "Reiniciar" empties every
   hand, so it also makes those seats available.
 - **A refused player gets a close code** (`ROOM_FULL_CODE`), so the page can say why and stop reconnecting.
   Browsers don't let a page read the HTTP status of a failed WebSocket.
@@ -402,6 +402,22 @@ dialog, as with the deck search (§13).
 - **Only the end is predicted** (§15), to close the dialog at once. A kept card arrives with the server's view,
   which is what starts its flight (§17). The owner sees which card flies away; the others see its back.
 - Accepted: ids don't change, so in DevTools a card I was shown can be recognized later face down (§1).
+
+### 34. Orbs and gems
+`Player.tokens` holds two counters. `askToken` and `discardToken` change mine by one, and `formGem` turns 3 orbs into
+a gem in one action. They are public, so they are part of `Player` and need no filtering in `viewFor()`.
+- **Nothing is automatic**, not even 3 orbs becoming a gem, although the manual says so. Someone can answer to the
+  third orb (Interrupción, Anulador), and the app can't know when everybody has finished (§4). There is no
+  limit either: with 2 orbs, Energía takes you to 4.
+- **Only mine.** Paying an orb is discarding it while the other player asks for one, and whoever loses a gem in an
+  attack discards it. So no action is needed to give or destroy.
+- **The supply is also the button**, like the deck. It takes no more room than the picture the orbs fly from.
+- **They fly like cards** (§17), worked out from two views by `tokensMoved()`. That is how others notice it in time.
+  It isn't predicted (§15): with my own guess on screen there would be no change left to animate.
+- **The counts are in each player's corner**, not in the top bar, which doesn't fit on a phone. They are a layer
+  over the table (`TokenCounts`), so that cards never cover them, and only mine take clicks.
+- **SVG drawings** (`public/tokens/`), sharp at any size and under 2 kB each.
+- An absent player with orbs or gems keeps the seat, as with cards (§25).
 
 ## Testing strategy
 

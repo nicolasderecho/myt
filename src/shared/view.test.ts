@@ -132,6 +132,11 @@ describe('viewFor — what each player is allowed to see', () => {
     expect(JSON.stringify(viewFor(s, 'bob'))).not.toContain(`"${a}"`)
   })
 
+  it('shows the orbs and gems of everybody: they are public', () => {
+    s = act(s, 'ana', { type: 'askToken', token: 'orb' })
+    expect(viewFor(s, 'bob').players.find((p) => p.id === 'ana')?.tokens).toEqual({ orb: 1, gem: 0 })
+  })
+
   it('does not reveal a card dragged from the deck to the table', () => {
     const top = s.deck.at(-1)!
     s = act(s, 'ana', { type: 'playFromDeck', x: 0.5, y: 0.5 })

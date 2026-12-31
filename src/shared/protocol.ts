@@ -8,6 +8,7 @@
  */
 import { z } from 'zod'
 import { ROTATION_STEP } from './rotation'
+import { TOKENS } from './tokens'
 import type { PlayerView } from './view'
 
 export const MAX_NAME_LENGTH = 24
@@ -67,6 +68,10 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('stopShowing'), owner: playerId }),
   // Keep one of the cards shown to me.
   z.object({ type: z.literal('takeShown'), cardId }),
+  z.object({ type: z.literal('askToken'), token: z.enum(TOKENS) }),
+  // Only mine, so no playerId.
+  z.object({ type: z.literal('discardToken'), token: z.enum(TOKENS) }),
+  z.object({ type: z.literal('formGem') }),
   z.object({ type: z.literal('recycleDiscard') }),
   z.object({ type: z.literal('reset') }),
 ])

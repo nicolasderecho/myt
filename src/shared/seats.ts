@@ -35,6 +35,13 @@ export function seenFrom(seat: number, { x, y }: Point): Point {
   return { x, y: areaOf(seat).y === 0 ? 1 - y : y }
 }
 
+/** The top left corner of the area of `seat`, on the screen of whoever sits in `mySeat`. */
+export function areaOnScreen(mySeat: number, seat: number): Point {
+  const { x, y } = areaOf(seat)
+  const half = AREA_SIZE / 2
+  return { x, y: seenFrom(mySeat, { x, y: y + half }).y - half } // flip its center, not its corner
+}
+
 /** Places for cards in an area, from its corner. 3 × 2 cards fit side by side on a phone. */
 const COLUMNS = [0.09, 0.25, 0.41]
 /**

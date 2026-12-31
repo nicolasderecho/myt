@@ -217,6 +217,23 @@ export class Player {
     await expect(this.searchDialog).toHaveCount(0)
   }
 
+  // ---------- Orbs and gems ----------
+  supply(token: 'orbe' | 'gema') {
+    return this.page.getByRole('button', { name: `Pedir ${token}` })
+  }
+
+  /** The counts in someone's corner. Mine are a button that opens a menu. */
+  tokensOf(player: Player) {
+    return player === this
+      ? this.page.getByRole('button', { name: /^Mis orbes y gemas/ })
+      : this.page.getByRole('img', { name: `Orbes y gemas de ${player.name}` })
+  }
+
+  async tokenAction(action: string) {
+    await this.tokensOf(this).click()
+    await this.page.getByRole('menuitem', { name: action }).click()
+  }
+
   // ---------- Dragging ----------
   /** Drags the top of the deck to the table and waits until the card can be used. */
   async dragFromDeck(to: Point) {

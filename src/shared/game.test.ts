@@ -760,3 +760,59 @@ describe('showing my hand to one player (Espía, Asaltar)', () => {
     expect(dropMissing(s, new Set(['ana', 'eva'])).shows).toEqual({})
   })
 })
+
+describe('orbs and gems', () => {
+  const rng = createRng(6)
+  let s: GameState
+  const tokens = (id: string) => s.players.find((p) => p.id === id)?.tokens ?? { orb: 0, gem: 0 }
+  const ask = (id: string, token: 'orb' | 'gem', times = 1) => {
+    for (let i = 0; i < times; i++) s = act(s, id, { type: 'askToken', token }, rng)
+  }
+
+  beforeEach(() => {
+    s = createGame(rng)
+    for (const id of ['ana', 'bob', 'caro', 'dani']) s = act(s, id, { type: 'join', name: id }, rng)
+  })
+
+  it('gives one to the player who asks', () => {
+    ask('ana', 'orb', 2)
+    ask('ana', 'gem')
+    expect(tokens('ana')).toEqual({ orb: 2, gem: 1 })
+    expect(tokens('bob')).toEqual({ orb: 0, gem: 0 })
+  })
+
+  it('does not form a gem by itself: the others can still answer to the third orb', () => {
+    ask('ana', 'orb', 4)
+    expect(tokens('ana')).toEqual({ orb: 4, gem: 0 })
+  })
+
+  it('discards one of mine, never below zero', () => {
+    ask('ana', 'orb')
+    s = act(s, 'ana', { type: 'discardToken', token: 'orb' }, rng)
+    expect(tokens('ana')).toEqual({ orb: 0, gem: 0 })
+    expect(applyAction(s, 'ana', { type: 'discardToken', token: 'orb' }, rng).ok).toBe(false)
+  })
+
+  it('forms a gem with 3 orbs, and keeps the rest', () => {
+    ask('ana', 'orb', 2)
+    expect(applyAction(s, 'ana', { type: 'formGem' }, rng).ok).toBe(false)
+    ask('ana', 'orb', 2)
+    s = act(s, 'ana', { type: 'formGem' }, rng)
+    expect(tokens('ana')).toEqual({ orb: 1, gem: 1 })
+  })
+
+  it('a reset takes them all away', () => {
+    ask('ana', 'orb')
+    ask('bob', 'gem')
+    s = act(s, 'caro', { type: 'reset' }, rng)
+    expect([tokens('ana'), tokens('bob')]).toEqual([{ orb: 0, gem: 0 }, { orb: 0, gem: 0 }])
+  })
+
+  it('an absent player keeps them, and also the seat in a full room', () => {
+    ask('bob', 'gem')
+    s = act(s, 'bob', { type: 'leave' }, rng)
+    expect(applyAction(s, 'eva', { type: 'join', name: 'Eva' }, rng).ok).toBe(false)
+    s = act(s, 'bob', { type: 'join', name: 'bob' }, rng)
+    expect(tokens('bob').gem).toBe(1)
+  })
+})

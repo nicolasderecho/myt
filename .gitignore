@@ -44,3 +44,6 @@ cartas/cartas MyT V3.jpg
 test-results/
 playwright-report/
 blob-report/
+
+# Reference images (some are not ours to publish)
+/tabletop/

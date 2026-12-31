@@ -55,6 +55,9 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 - **Show my hand** (Espía, Asaltar): "Mostrar", next to your hand, lets one player see your cards, or only
   the ones you choose. They can keep one ("Quedármela") or just look ("Listo"). The others see that it is
   happening, but not the cards. "Dejar de mostrar" ends it.
+- **Orbs and gems**: tap the orb or the gem next to the piles to ask for one. Everyone sees how many each player
+  has, in their corner of the table. Tap yours to discard one, or to form a gem with 3 orbs. Nothing
+  happens by itself, so the others have time to respond.
 - **Zoom**: hover a card and hold **Alt** for a large preview (desktop). On touch, hold your finger still on a
   card for half a second; a tap closes it, and moving the finger drags the card instead.
 - **Leaving**: "Salir" is for good. It asks first if you have cards, leaves them face down in your area and

@@ -17,6 +17,7 @@ import { buildDeckKinds, type CardKind } from './cards'
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
+import { ORBS_PER_GEM, hasTokens, tokensOf, type Token, type Tokens } from './tokens'
 
 export type PlayerId = string
 export type CardId = string
@@ -29,6 +30,8 @@ export interface Player {
   connected: boolean
   /** Looking through the deck right now. Optional: absent in rooms saved before it existed. */
   searchingDeck?: boolean
+  /** Orbs and gems. Read it with tokensOf(). */
+  tokens?: Tokens
 }
 
 export interface TableCard {
@@ -277,6 +280,20 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       return { ok: true, state: { ...taken, deck } }
     }
 
+    case 'askToken':
+      return { ok: true, state: addTokens(s, actor, { [action.token]: 1 }) }
+
+    case 'discardToken': {
+      if (myTokens(s, actor)[action.token] < 1) return fail('You have none to discard')
+      return { ok: true, state: addTokens(s, actor, { [action.token]: -1 }) }
+    }
+
+    // Never by itself: first the others may want to answer to the third orb.
+    case 'formGem': {
+      if (myTokens(s, actor).orb < ORBS_PER_GEM) return fail('Not enough orbs')
+      return { ok: true, state: addTokens(s, actor, { orb: -ORBS_PER_GEM, gem: 1 }) }
+    }
+
     case 'recycleDiscard': {
       if (s.discard.length === 0) return fail('The discard pile is empty')
       // Shuffled here, not in a second step: everybody knows the order of the discard pile.
@@ -288,7 +305,15 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       const hands = Object.fromEntries(Object.keys(s.hands).map((id) => [id, []]))
       return {
         ok: true,
-        state: { ...s, deck: shuffle(Object.keys(s.cards), rng), discard: [], table: [], hands, peeks: {} },
+        state: {
+          ...s,
+          deck: shuffle(Object.keys(s.cards), rng),
+          discard: [],
+          table: [],
+          hands,
+          peeks: {},
+          players: s.players.map((p) => ({ ...p, tokens: undefined })),
+        },
       }
     }
   }
@@ -301,8 +326,8 @@ function join(s: GameState, id: PlayerId, name: string): GameState | null {
   const seat = freeSeat(s.players.map((p) => p.seat))
   if (seat !== null) return sit(s, { id, name, seat, connected: true })
 
-  // Full. Someone absent keeps their seat only while they have cards to come back to.
-  const absent = s.players.find((p) => !p.connected && s.hands[p.id].length === 0)
+  // Full. Someone absent keeps their seat only while they have something to come back to.
+  const absent = s.players.find((p) => !p.connected && s.hands[p.id].length === 0 && !hasTokens(p))
   if (!absent) return null
   return sit(standUp(s, absent.id), { id, name, seat: absent.seat, connected: true })
 }
@@ -352,6 +377,13 @@ export function dropMissing(s: GameState, present: ReadonlySet<PlayerId>): GameS
 
 function updatePlayer(s: GameState, id: PlayerId, patch: Partial<Player>): GameState {
   return { ...s, players: s.players.map((p) => (p.id === id ? { ...p, ...patch } : p)) }
+}
+
+const myTokens = (s: GameState, id: PlayerId) => tokensOf(s.players.find((p) => p.id === id)!)
+
+function addTokens(s: GameState, id: PlayerId, change: Partial<Record<Token, number>>): GameState {
+  const { orb, gem } = myTokens(s, id)
+  return updatePlayer(s, id, { tokens: { orb: orb + (change.orb ?? 0), gem: gem + (change.gem ?? 0) } })
 }
 
 function updateTableCard(

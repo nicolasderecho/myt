@@ -189,6 +189,20 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
 .count-action input { width: 3.2em; font: inherit; padding: 4px; background: var(--panel); color: var(--text); border: 1px solid #3a3e52; border-radius: 6px; }
 .count-action input[aria-invalid='true'] { border-color: var(--danger); }
 
+/* ---------- Orbs and gems ---------- */
+.token-supply { display: flex; gap: 8px; flex-shrink: 0; }
+.token-supply button { width: 48px; height: 44px; padding: 5px; touch-action: manipulation; }
+.token-supply img { display: block; width: 100%; height: 100%; }
+/* Over the cards (their flip can lift them), under the action bar. Only my own counts take clicks. */
+.token-layer { position: absolute; inset: 0; z-index: 1000; pointer-events: none; }
+.token-corner { position: absolute; display: flex; justify-content: flex-end; align-items: flex-start; padding: 6px; }
+.token-corner.bottom { align-items: flex-end; }
+.token-counts { display: flex; gap: 8px; padding: 4px 10px; border: 1px solid transparent; border-radius: 999px; background: rgb(18 19 28 / 0.75); color: var(--text); font-weight: 600; line-height: 1; }
+button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5f78; touch-action: manipulation; }
+button.token-counts:disabled { opacity: 1; }
+.token-count { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.token-count img { width: 20px; height: 20px; }
+
 /* ---------- Cards (CSS 3D flip) ---------- */
 .card { width: 100%; aspect-ratio: var(--card-ratio); perspective: 800px; transition: transform 0.25s; /* rotating on the table */ }
 .card-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.4s; }
@@ -348,6 +362,7 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
   pointer-events: none;
   z-index: 2500; /* only for browsers without popover */
 }
+.token-flight { aspect-ratio: 1; border-radius: 50%; box-shadow: none; }
 
 /* ---------- Misc ---------- */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -364,4 +379,17 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
   .piles { flex-direction: row; width: 100%; justify-content: space-between; align-items: flex-start; }
   .deck-controls { flex-direction: row; flex-wrap: wrap; width: auto; flex: 1; }
   .hint { display: none; } /* no Alt key on phones */
+  .token-supply { flex-direction: column; }
+  /* An area is too narrow for the name and the counts side by side: they go on the next line. */
+  .token-corner { justify-content: flex-start; padding: 6px 8px; }
+  .token-corner.top { padding-top: 32px; }
+  .token-corner.bottom { padding-bottom: 32px; }
+}
+/* The smallest phones: keep the controls in two lines, or the table gets smaller. */
+@media (max-width: 400px) {
+  .piles { gap: 6px; }
+  .token-supply button { width: 40px; }
+  .count-action input { width: 2.2em; }
+  .deck-controls { gap: 4px; }
+  .deck-controls .danger { padding-inline: 0.3em; }
 }

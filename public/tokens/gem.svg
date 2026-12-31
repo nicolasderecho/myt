@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A kite with a hole, one path per side so each gets its own shade. -->
+  <g stroke="#6b7280" stroke-width="1" stroke-linejoin="round">
+    <path d="M32 2 10 22 24 25 32 17Z" fill="#fff"/>
+    <path d="M32 2 54 22 40 25 32 17Z" fill="#eceff4"/>
+    <path d="M10 22 32 62V41L24 25Z" fill="#d9dee7"/>
+    <path d="M54 22 32 62V41L40 25Z" fill="#b4bcca"/>
+  </g>
+</svg>

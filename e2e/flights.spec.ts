@@ -192,3 +192,20 @@ test('a card kept from a shown hand flies from one player to the other', async (
   near(lost.end, await centerOf(ana.seat(bob)))
   expect(lost.face).not.toContain('back')
 })
+
+test('an orb flies from the supply to who asks for it, on every screen, and back when discarded', async () => {
+  await recordFlights(ana)
+  await recordFlights(bob)
+  await ana.supply('orbe').click()
+  for (const viewer of [ana, bob]) {
+    const [orb] = await flightsOf(viewer)
+    expect(orb.face).toContain('orb')
+    near(orb.start, await centerOf(viewer.supply('orbe')))
+    near(orb.end, await centerOf(viewer.tokensOf(ana)), 40) // the orbs are the first half of it
+  }
+
+  await recordFlights(bob)
+  await ana.tokenAction('Descartar 1 orbe')
+  const [back] = await flightsOf(bob)
+  near(back.end, await centerOf(bob.supply('orbe')))
+})
