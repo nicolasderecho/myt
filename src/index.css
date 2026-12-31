@@ -93,9 +93,13 @@ button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--d
   gap: 8px;
   padding: 8px;
 }
-.players { display: flex; align-items: center; gap: 12px; overflow-x: auto; }
-/* On one line always: if it wrapped, the table would move under a card being dragged. */
-.leave { flex-shrink: 0; white-space: nowrap; }
+/* It scrolls sideways, so it cuts off what is higher than itself: the areas for a finger and the focus outlines.
+   The padding makes room for them, and the negative margin gives that room back to the table. */
+.players { display: flex; align-items: center; gap: 12px; margin: -8px; padding: 8px; overflow-x: auto; }
+/* Always as high as the names: it stretches to them, without any height of its own.
+   On one line always: if it wrapped, the table would move under a card being dragged. */
+.leave { position: relative; align-self: stretch; flex-shrink: 0; padding: 0 10px; border-radius: 999px; white-space: nowrap; font-size: 0.9em; }
+.leave::after { content: ''; position: absolute; inset: -7px 0; } /* bigger for a finger, but not to the eye */
 .players ul { display: flex; gap: 8px; }
 .player { padding: 4px 10px; background: var(--panel); border-radius: 999px; white-space: nowrap; font-size: 0.9em; }
 .player .seat-dot { margin-right: 6px; }

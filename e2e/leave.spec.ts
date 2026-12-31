@@ -105,3 +105,14 @@ test('someone who comes back while I decide is not removed', async () => {
   await expect(bob.hand).toHaveCount(1)
   await expect(ana.seat(bob)).not.toHaveClass(/offline/)
 })
+
+test('"Salir" is as high as the names next to it, and nothing in that bar is cut off', async () => {
+  const button = ana.page.getByRole('button', { name: /salir/i })
+  await expect(ana.seat(bob)).toBeVisible()
+  const [leaveBox, nameBox] = [await button.boundingBox(), await ana.seat(bob).boundingBox()]
+  expect(leaveBox!.height).toBeCloseTo(nameBox!.height, 0)
+  expect(leaveBox!.y).toBeCloseTo(nameBox!.y, 0)
+  // The bar scrolls sideways, so it would also hide (or scroll) what is higher than itself.
+  const hidden = await ana.page.getByRole('banner').evaluate((bar) => bar.scrollHeight - bar.clientHeight)
+  expect(hidden).toBe(0)
+})
