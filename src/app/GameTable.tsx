@@ -15,6 +15,7 @@ import { mySeat, type PlayerSummary, type PlayerView, type TableCardView } from 
 import { CounterStepper } from './Counter'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
 import { Hand } from './Hand'
+import { HelpDialog } from './HelpDialog'
 import { LifeGemStepper } from './LifeGems'
 import { NameDialog } from './NameDialog'
 import { PeekCountDialog, PeekDialog } from './PeekDialog'
@@ -54,6 +55,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [choosingPeek, setChoosingPeek] = useState(false)
   const [choosingShow, setChoosingShow] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  const [helping, setHelping] = useState(false)
   const [menu, setMenu] = useState<Menu>(null)
   const [dropped, setDropped] = useState<{ id: CardId; version: number } | null>(null)
   const [focusNext, setFocusNext] = useState<{ id?: CardId; x: number; y: number } | null>(null)
@@ -138,7 +140,14 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
     ids: [...view.table, ...view.hand].map((c) => c.id),
     selectedId: sel?.id,
     disabled:
-      !!view.deckSearch || !!view.peek || !!view.shown || searchingDiscard || choosingPeek || choosingShow || renaming,
+      !!view.deckSearch ||
+      !!view.peek ||
+      !!view.shown ||
+      searchingDiscard ||
+      choosingPeek ||
+      choosingShow ||
+      renaming ||
+      helping,
     keys: {
       f: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
       e: rotateKey(-ROTATION_STEP),
@@ -213,6 +222,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
         onSelect: () => send({ type: 'deal', count: STARTING_HAND }),
       })
     }
+    items.push({ label: 'Ayuda', onSelect: () => setHelping(true) })
     items.push({
       label: 'Reiniciar',
       danger: true,
@@ -306,6 +316,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             onClose={() => setRenaming(false)}
           />
         )}
+        {helping && <HelpDialog onClose={() => setHelping(false)} />}
         {choosingPeek && (
           <PeekCountDialog
             deckCount={view.deckCount}
@@ -503,19 +514,15 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
 
             <TokenSupply onAsk={(token) => send({ type: 'askToken', token })} />
 
-            <div className="game-options">
-              <button
-                aria-label="Opciones"
-                title="Opciones"
-                aria-haspopup="menu"
-                onClick={(e) => openMenuBelow(e, 'game')}
-              >
-                ☰
-              </button>
-              <p className="hint">Alt + pasar el mouse: ampliar carta</p>
-              <p className="hint">F: voltear carta</p>
-              <p className="hint">E / R: girar carta en la mesa</p>
-            </div>
+            <button
+              className="game-options"
+              aria-label="Opciones"
+              title="Opciones"
+              aria-haspopup="menu"
+              onClick={(e) => openMenuBelow(e, 'game')}
+            >
+              ☰
+            </button>
           </aside>
         </div>
 

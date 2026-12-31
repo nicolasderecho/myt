@@ -43,6 +43,17 @@ test('Escape closes only what is open, and does not leave the room', async () =>
   await expect(ana.table).toBeVisible()
 })
 
+test('the help fits on the screen, and Escape closes it without leaving the room', async () => {
+  await ana.gameAction('Ayuda')
+  const help = ana.page.getByRole('dialog', { name: 'Ayuda' })
+  await expect(help.getByRole('button', { name: 'Cerrar' })).toBeInViewport({ ratio: 1 })
+  await expect(help).toBeInViewport({ ratio: 1 })
+  await ana.page.keyboard.press('Escape')
+  await expect(help).toHaveCount(0)
+  await expect(ana.page.getByRole('button', { name: 'Opciones', exact: true })).toBeFocused()
+  await expect(ana.table).toBeVisible()
+})
+
 test('shuffling is in the menu of the deck', async () => {
   await ana.page.getByRole('button', { name: 'Opciones del mazo' }).click()
   await ana.page.getByRole('menuitem', { name: 'Barajar' }).click()

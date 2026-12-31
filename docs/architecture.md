@@ -301,6 +301,8 @@ the back button left the room.
 - "Barajar" is in the deck's menu because the buttons took too much space on phones.
 - **What affects the whole game is behind ☰**, on every screen, so there is one version to maintain. ⋯ always means
   "this pile or card". Without those buttons the row above the table on phones is only as high as a card.
+- **"Ayuda", also there, replaces the hints that were always on the screen** (`HelpDialog.tsx`), so adding one takes no
+  room from the table. It shows the keyboard and the touch hints everywhere: guessing the device is unreliable.
 - **There is no "draw N"**: the rules draw one card per action, and a click on the deck does that. Dealing has no
   number either: everyone starts with 3. The server still accepts any number in `draw` and `deal`, so bringing
   the inputs back would only be a change of the UI.

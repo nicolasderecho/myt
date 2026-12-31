@@ -186,9 +186,7 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
 .pile-label { font-size: 0.75em; color: var(--muted); }
 .pile-label.short { display: none; } /* only on phones, see below */
 .pile-empty { width: 100%; aspect-ratio: var(--card-ratio); border: 2px dashed #3a3e52; border-radius: 6px; }
-.game-options { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
-.game-options button { width: 48px; height: 44px; padding: 0; font-size: 1.2em; line-height: 1; }
-.game-options .hint { font-size: 0.85em; }
+.game-options { flex-shrink: 0; width: 48px; height: 44px; padding: 0; font-size: 1.2em; line-height: 1; }
 .count-action { display: flex; flex-direction: column; gap: 2px; }
 .count-action label { color: var(--muted); font-size: 0.85em; }
 .count-action-row { display: flex; gap: 4px; }
@@ -333,6 +331,13 @@ button.token-counts:disabled { opacity: 1; }
 .show-players label:has(:checked) { outline: 2px solid var(--accent); }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 12px; }
 .count-dialog, .name-dialog { width: min(320px, 100vw - 16px); }
+.help-dialog { width: min(420px, 100vw - 16px); }
+.help-sections { display: flex; flex-direction: column; gap: 16px; padding: 0 12px 16px; overflow-y: auto; }
+.help-sections h3 { margin: 0 0 4px; font-size: 0.9em; color: var(--accent); }
+.help-sections dl { margin: 0; }
+.help-sections dl > div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 6px 0; border-top: 1px solid var(--panel-2); }
+.help-sections dd { margin: 0; color: var(--muted); }
+kbd { padding: 1px 6px; border: 1px solid #5a5f78; border-radius: 4px; background: var(--panel-2); font: inherit; font-size: 0.9em; }
 .name-field { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; }
 .name-field label { color: var(--muted); font-size: 0.85em; }
 /* At least 16px: with less, iPhones zoom the page in when typing. */
@@ -392,7 +397,6 @@ button.token-counts:disabled { opacity: 1; }
 
 /* ---------- Misc ---------- */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.hint { margin: 0; color: var(--muted); font-size: 0.75em; }
 .loading { display: grid; place-items: center; height: 100dvh; color: var(--muted); }
 .room-full { display: grid; place-content: center; justify-items: center; gap: 16px; height: 100dvh; padding: 16px; text-align: center; }
 .room-full p { margin: 0; color: var(--muted); }
@@ -403,8 +407,7 @@ button.token-counts:disabled { opacity: 1; }
 @media (max-width: 640px) {
   .board { flex-direction: column-reverse; }
   .piles { flex-direction: row; width: 100%; justify-content: space-between; align-items: flex-start; }
-  .game-options { width: auto; margin-left: auto; }
-  .hint { display: none; } /* no Alt key on phones */
+  .game-options { margin-left: auto; }
   .pile-label { display: none; }
   /* Out of the flow, so the pile is as high as a card. "Descarte" fits inside the dashed line at this size. */
   .pile-label.short { display: block; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); padding: 1px 6px; border-radius: 999px; background: rgb(18 19 28 / 0.9); color: var(--text); font-weight: 600; }
