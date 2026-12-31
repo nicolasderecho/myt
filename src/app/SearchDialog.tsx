@@ -11,6 +11,7 @@ import type { CardId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import type { VisibleCard } from '../shared/view'
 import { CardRow } from './CardRow'
+import { CloseButton } from './CloseButton'
 import { useModal } from './useModal'
 
 interface Props {
@@ -62,7 +63,7 @@ export function SearchDialog({ pile, cards, send, onClose, playAt, children }: P
           <h2 id={titleId}>
             {pile === 'deck' ? 'Mazo' : 'Descarte'} ({cards.length})
           </h2>
-          <button onClick={() => ref.current?.close()}>Cerrar</button>
+          <CloseButton onClick={() => ref.current?.close()} />
         </header>
         <div className="search-cards">
           {cards.length > 0 ? (

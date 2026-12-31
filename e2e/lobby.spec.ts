@@ -102,8 +102,8 @@ test('a private room is not in the list, but its link works', async ({ browser }
 
   await ana.gameAction('Compartir')
   await ana.context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  await ana.page.getByRole('button', { name: 'Copiar enlace' }).click()
-  await expect(ana.page.getByRole('dialog').getByRole('status')).toHaveText('¡Enlace copiado!')
+  await ana.page.getByRole('button', { name: 'Copiar link' }).click()
+  await expect(ana.page.getByRole('dialog').getByRole('status')).toHaveText('¡Link copiado!')
   const link = await ana.page.evaluate<string>('navigator.clipboard.readText()')
   await bob.page.goto(link)
   await expect(ana.seat(bob)).toBeVisible()

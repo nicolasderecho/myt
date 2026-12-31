@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react'
+import { CloseButton } from './CloseButton'
 import { useModal } from './useModal'
 
 /** What can't be discovered by looking at the screen. To add a hint, add a line here. */
@@ -36,7 +37,7 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
       <div className="search-content">
         <header>
           <h2 id={id}>Ayuda</h2>
-          <button onClick={() => ref.current?.close()}>Cerrar</button>
+          <CloseButton onClick={() => ref.current?.close()} />
         </header>
         <div className="help-sections">
           {SECTIONS.map(({ title, hints }, i) => (

@@ -47,7 +47,7 @@ describe('GameTable', () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Opciones' }))
     await user.click(screen.getByRole('menuitem', { name: 'Compartir' }))
-    expect(screen.getByRole('textbox', { name: 'Enlace de la partida' })).toHaveValue(location.href)
+    expect(screen.getByRole('textbox', { name: 'Link de la partida' })).toHaveValue(location.href)
   })
 
   it('does not offer to remove connected players', () => {

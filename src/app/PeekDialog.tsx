@@ -16,6 +16,7 @@ import type { ClientAction } from '../shared/protocol'
 import type { VisibleCard } from '../shared/view'
 import { Card } from './Card'
 import { CardButton } from './CardButton'
+import { CloseButton } from './CloseButton'
 import { CountAction } from './CountAction'
 import { handSensors, plugins } from './dnd'
 import { useModal } from './useModal'
@@ -169,7 +170,7 @@ export function PeekCountDialog({ deckCount, onSubmit, onClose }: {
       <div className="search-content">
         <header>
           <h2 id={titleId}>Ver las primeras cartas</h2>
-          <button onClick={() => ref.current?.close()}>Cerrar</button>
+          <CloseButton onClick={() => ref.current?.close()} />
         </header>
         <div className="search-cards">
           <CountAction

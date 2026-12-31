@@ -77,7 +77,7 @@ export function NewRoomDialog({ hostName, onCreate, onClose }: Props) {
               />
               Mesa privada
             </label>
-            <p id={hintId}>No aparece en la lista: solo se entra con el enlace.</p>
+            <p id={hintId}>No aparece en la lista: solo se entra con el link.</p>
           </div>
           {status === 'failed' && <p role="alert">No se pudo crear la partida</p>}
         </div>
