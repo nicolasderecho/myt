@@ -107,6 +107,7 @@ if (existsSync(EXPANSION_SRC)) {
       console.log(`${file} -> ${path.relative('public', out)} (${(info.size / 1024).toFixed(0)} KB)`)
     }
   }
+  await optimizeRings()
 } else {
   console.log('tabletop/expansion is not here: its images were left as they are')
 }
@@ -125,4 +126,43 @@ async function findCard(src) {
   while (!isCardColumn(left)) left++
   while (!isCardColumn(right)) right--
   return { left, top, width: right - left + 1, height: bottom - top + 1 }
+}
+
+/** Two images of each ring: the card, and only the ring in a square for the corner of a player. */
+async function optimizeRings() {
+  const kinds = {
+    denial: 'negacion',
+    energy: 'energia',
+    inuition: 'intuicion',
+    possibilities: 'posibilidades',
+    protection: 'proteccion',
+    resilience: 'resiliencia',
+    'ring of fire': 'fuego',
+    shadows: 'sombras',
+    spped: 'velocidad',
+    tricks: 'trucos',
+  }
+  const out = path.resolve('public/rings')
+  await mkdir(path.join(out, 'icons'), { recursive: true })
+  for (const [file, kind] of Object.entries(kinds)) {
+    const src = path.join(EXPANSION_SRC, 'rings', `${file}.PNG`)
+    const { width: w, height: h } = await sharp(src).metadata()
+    const area = (x, y, width, height) => ({
+      left: Math.round(x * w),
+      top: Math.round(y * h),
+      width: Math.round(width),
+      height: Math.round(height),
+    })
+    // Without the black margin, nor most of the empty space above the ring.
+    await sharp(src)
+      .extract(area(0.02, 0.1, w * 0.96, h * 0.85))
+      .resize({ width: 700, height: 890, fit: 'fill' })
+      .webp({ quality: 80 })
+      .toFile(path.join(out, `${kind}.webp`))
+    const side = w * 0.42
+    const icon = sharp(src).extract(area(0.29, 0.305 - side / h / 2, side, side)).resize(96)
+    if (kind === 'sombras') icon.linear(3, 0) // almost black: as small as this, nothing would be seen
+    await icon.webp({ quality: 80 }).toFile(path.join(out, 'icons', `${kind}.webp`))
+  }
+  console.log('10 rings -> rings/')
 }

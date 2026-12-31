@@ -571,7 +571,17 @@ A room plays the base game or the expansion (School of Mages: 50 cards, 31 kinds
   when the first player connected, which is still what happens with a URL typed by hand: that is a base game.
 - **`game` is optional in what is saved.** Rooms from before the choice don't have it, and are of the base game.
 - **The art is in English and the app in Spanish**, so the names of the new cards are our translations.
-- **The rings are not there yet.** They will be separate from the cards, so they can't end up in a hand or a pile.
+
+### 45. The rings (expansion)
+Each player gets 2 of the 10 rings at random when a game starts: public powers, that are read now and then.
+- **Not cards.** They are `Player.rings`, so they can't end up in a hand or a pile, and need no filtering in `viewFor()`. Eight more
+  cards wouldn't fit on the table of a phone either.
+- **There is no pile of rings in the state.** There is one of each, so the ones left are those nobody has (`src/shared/rings.ts`).
+- **An icon of 28 px in the corner**, beside the name on phones, where there was room. A tap opens both rings large. They are one
+  button because two icons that small, side by side, are easy to miss with a finger.
+- **On phones "(yo)" gives them its place**, only when there are rings. My corner is always the one next to my hand.
+- **The dialog puts one above the other when they don't fit side by side** (`flex-wrap`): half a phone is too narrow to read them.
+- **Rings keep the seat of an absent player**, like orbs and gems (§25).
 
 ## Testing strategy
 

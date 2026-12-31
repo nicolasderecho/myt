@@ -227,6 +227,10 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 .token-count { display: flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .token-count img { width: 20px; height: 20px; }
 
+/* Rings (expansion), beside the counts. The padding makes it large enough for a finger, and the margin takes it back. */
+.corner-rings { display: flex; gap: 4px; flex-shrink: 0; margin: -4px 0 -4px auto; padding: 4px; border-color: transparent; background: none; pointer-events: auto; touch-action: manipulation; }
+.corner-rings img { width: 28px; height: 28px; border: 1.5px solid #d4a92a; border-radius: 50%; }
+
 /* Red gems, over the small one printed in the corner of the card. In the other corner, what the card counts:
    it covers the cost, which is already paid. */
 .life-gems, .card-counter { position: absolute; top: -3px; width: max(20px, 27%); display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: life-pop 0.5s ease-out; }
@@ -339,6 +343,13 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 .search-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; background: var(--panel-2); }
 .search-actions button { background: var(--panel); }
 .search-actions strong { margin-right: 8px; color: var(--accent); }
+
+/* Reading the rings of a player (expansion). */
+.rings-dialog { width: min(720px, 100vw - 16px); }
+/* Side by side, or one above the other where the text would be too small to read. */
+.rings-large { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 0 12px 12px; overflow-y: auto; }
+.rings-large li { flex: 1 1 280px; max-width: 340px; }
+.rings-large img { display: block; width: 100%; border-radius: 12px; }
 
 /* Looking at the first cards of the deck: the row is the deck, in draw order. */
 .peek-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 14px 0 0; list-style: none; }
@@ -478,6 +489,12 @@ kbd { padding: 1px 6px; border: 1px solid #5a5f78; border-radius: 4px; backgroun
   .corner { flex-direction: column; justify-content: flex-start; align-items: flex-start; }
   .corner.bottom { flex-direction: column-reverse; align-items: flex-start; }
   .corner-label { display: block; max-width: 100%; }
+  /* The rings go beside the name. To leave it room, no "(yo)": my corner is always the one next to my hand. */
+  .corner-rings { position: absolute; right: 2px; margin: 0; }
+  .corner.top .corner-rings { top: 2px; }
+  .corner.bottom .corner-rings { bottom: 2px; }
+  .corner:has(.corner-rings) .corner-label { max-width: calc(100% - 68px); }
+  .corner:has(.corner-rings) .corner-me { display: none; }
   .corner-counts { column-gap: 5px; padding-left: 7px; font-size: 15px; } /* at 14.4px (0.9em) the numbers sit too high */
   .token-counts { gap: 6px; padding-inline: 5px; }
   .corner-counts, .token-counts { line-height: 1.4; }

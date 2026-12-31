@@ -12,7 +12,7 @@ Guidance for AI coding assistants (and humans) working in this repo. Read
 
 ## Project in one paragraph
 A browser virtual tabletop for the MyT card game (40 cards, 20 kinds; art in
-`cartas/`) and its expansion (50 cards, 31 kinds; the rings are not done yet). React + Vite client; Cloudflare Worker + Durable Objects server
+`cartas/`) and its expansion (50 cards, 31 kinds, and 10 rings). React + Vite client; Cloudflare Worker + Durable Objects server
 (one `GameRoom` DO per room, one global `Lobby` DO). The server is
 authoritative and sends each player a filtered view (hidden hands). It is a
 sandbox: it enforces physical card consistency, not the game's rules.

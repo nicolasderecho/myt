@@ -27,6 +27,7 @@ import { PeekCountDialog, PeekDialog } from './PeekDialog'
 import { Pile } from './Pile'
 import { PileMenu, type MenuItem } from './PileMenu'
 import { PlayerCorners } from './PlayerCorners'
+import { RingsDialog } from './Rings'
 import { SearchDialog } from './SearchDialog'
 import { ShareDialog } from './ShareDialog'
 import { ShowHandDialog } from './ShowHandDialog'
@@ -74,6 +75,11 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [choosingOptions, setChoosingOptions] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [helping, setHelping] = useState(false)
+  /** Whose rings I am reading. */
+  const [ringsOf, setRingsOf] = useState<PlayerId | null>(null)
+  const ringsOwner = view.players.find((p) => p.id === ringsOf && p.rings?.length)
+  // They left, or the game was reset. Forget them, or the dialog would open by itself with their next rings.
+  if (ringsOf && !ringsOwner) setRingsOf(null)
   /** The game whose end I have already seen. The first one has no number if it was started by hand. */
   const [seenEndOf, setSeenEndOf] = useState<number | null>(null)
   const [playersShown, togglePlayers] = usePlayersRow()
@@ -469,6 +475,13 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
           />
         )}
         {sharing && <ShareDialog url={location.href} onClose={() => setSharing(false)} />}
+        {ringsOwner?.rings && (
+          <RingsDialog
+            rings={ringsOwner.rings}
+            owner={ringsOwner.id === view.me ? null : ringsOwner.name}
+            onClose={() => setRingsOf(null)}
+          />
+        )}
         {helping && <HelpDialog onClose={() => setHelping(false)} />}
         {choosingPeek && (
           <PeekCountDialog
@@ -599,7 +612,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
             focusId={toFocus && !toFocus.provisional ? toFocus.id : undefined}
             onFocused={() => setFocusNext(null)}
           />
-          <PlayerCorners players={view.players} winner={view.winner?.id} current={view.turn?.player} me={view.me} seat={seat} onOpenMenu={(e) => openMenuBelow(e, 'tokens')} />
+          <PlayerCorners players={view.players} winner={view.winner?.id} current={view.turn?.player} me={view.me} seat={seat} onOpenMenu={(e) => openMenuBelow(e, 'tokens')} onOpenRings={setRingsOf} />
           {/* Floats over the bottom of the table so selecting a card never
               shifts the layout. */}
           {sel && selectedCard && (

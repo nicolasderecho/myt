@@ -7,6 +7,7 @@
  * the deck order, because that data never reaches their browser.
  */
 import type { CardKind, GameId } from './cards'
+import type { Ring } from './rings'
 import type { Tokens } from './tokens'
 import type { Turn } from './turns'
 import { isSearchingDeck, type CardId, type GameState, type PlayerId } from './game'
@@ -40,6 +41,8 @@ export interface PlayerSummary {
   handCount: number
   /** Orbs and gems: public. Absent if they have never had any. */
   tokens?: Tokens
+  /** Public too. Only in the expansion. */
+  rings?: Ring[]
   /** Public on purpose: at a real table everyone sees you go through the deck. */
   searchingDeck?: boolean
   /** How many cards of the deck they are looking at. Public too, but not which ones. */

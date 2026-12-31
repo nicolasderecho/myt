@@ -1,10 +1,11 @@
-/** Each player's corner of the table: name, what they are looking at, and how many cards, barriers, orbs and gems they have. */
+/** Each player's corner of the table: name, what they are looking at, their rings, and how many cards, barriers, orbs and gems they have. */
 import type { MouseEvent } from 'react'
 import { AREA_SIZE, areaOnScreen } from '../shared/seats'
 import { TOKENS, tokensOf } from '../shared/tokens'
 import type { PlayerId } from '../shared/game'
 import type { PlayerSummary } from '../shared/view'
 import { activitiesOf } from './activity'
+import { RingsButton } from './Rings'
 import { tokenImage } from './Tokens'
 import { TurnIcon } from './TurnIcon'
 
@@ -18,13 +19,15 @@ interface Props {
   seat: number
   /** Click on my own orbs and gems. Those of others can only be looked at. */
   onOpenMenu: (e: MouseEvent<HTMLElement>) => void
+  /** Click on the rings of anybody. */
+  onOpenRings: (owner: PlayerId) => void
 }
 
 /**
  * A layer over the table. Not inside the table: there the cards, which have to be draggable
  * anywhere, would cover it, and nobody would notice that someone is searching the deck.
  */
-export function PlayerCorners({ players, winner, current, me, seat, onOpenMenu }: Props) {
+export function PlayerCorners({ players, winner, current, me, seat, onOpenMenu, onOpenRings }: Props) {
   return (
     <div className="corner-layer">
       {players.map((p) => {
@@ -51,11 +54,14 @@ export function PlayerCorners({ players, winner, current, me, seat, onOpenMenu }
                 <span className="seat-dot" />
                 {p.id === current && <TurnIcon isMe={isMe} />}
                 <span className="area-name">{p.name}</span>
-                {isMe && <span>(yo)</span>}
+                {isMe && <span className="corner-me">(yo)</span>}
               </div>
               {p.id === winner && <span className="corner-activity">¡Ganó la cerveza!</span>}
               {activities.length > 0 && <span className="corner-activity">({activities.join(', ')})</span>}
             </div>
+            {!!p.rings?.length && (
+              <RingsButton rings={p.rings} owner={isMe ? null : p.name} onClick={() => onOpenRings(p.id)} />
+            )}
             <div className="corner-counts">
               <span
                 className="token-count"

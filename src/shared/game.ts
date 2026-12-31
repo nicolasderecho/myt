@@ -17,6 +17,7 @@ import { CARD_COUNTERS, buildDeckKinds, isObject, lifeGemsOf, type CardKind, typ
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
+import { dealRings, type Ring } from './rings'
 import { GEMS_PER_BARRIER, GEMS_PER_BEER, ORBS_PER_GEM, hasTokens, tokensOf, type Token, type Tokens } from './tokens'
 import { canPass, passTurn, turnWithout, type Turn } from './turns'
 
@@ -37,6 +38,8 @@ export interface Player {
   searchingDeck?: boolean
   /** Orbs and gems. Read it with tokensOf(). */
   tokens?: Tokens
+  /** Only in the expansion, once a game starts. */
+  rings?: Ring[]
 }
 
 export interface TableCard {
@@ -245,7 +248,11 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       if (!dealt || dealt.deck.length < BARRIERS * present.length) return fail('No hay cartas para tantos jugadores')
       const deck = [...dealt.deck]
       const barriers = Object.fromEntries(present.map((p) => [p.id, deck.splice(-BARRIERS)]))
-      return { ok: true, state: { ...dealt, deck, barriers, turn } }
+      const started = { ...dealt, deck, barriers, turn }
+      if (s.game !== 'expansion') return { ok: true, state: started }
+      const rings = dealRings(present.map((p) => p.id), rng)
+      const players = started.players.map((p) => ({ ...p, rings: rings.get(p.id) }))
+      return { ok: true, state: { ...started, players } }
     }
 
     // For a game started by hand, or to correct the turn or the direction in any other.
@@ -402,7 +409,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
   }
 }
 
-/** Every card back into a shuffled deck, and no orbs or gems. What comes next is another game, even if it is started by hand. */
+/** Every card back into a shuffled deck, and no orbs, gems or rings. What comes next is another game, even if it is started by hand. */
 function gather(s: GameState, rng: Rng): GameState {
   return {
     ...s,
@@ -415,7 +422,7 @@ function gather(s: GameState, rng: Rng): GameState {
     winner: undefined,
     turn: undefined,
     gameNumber: (s.gameNumber ?? 0) + 1,
-    players: s.players.map((p) => ({ ...p, tokens: undefined })),
+    players: s.players.map((p) => ({ ...p, tokens: undefined, rings: undefined })),
   }
 }
 
@@ -446,7 +453,7 @@ function join(s: GameState, id: PlayerId, name: string): GameState | null {
   if (seat !== null) return sit(s, { id, name, seat, connected: true })
 
   // Full. Someone absent keeps their seat only while they have something to come back to.
-  const absent = s.players.find((p) => !p.connected && cardsOf(s, p.id).length === 0 && !hasTokens(p))
+  const absent = s.players.find((p) => !p.connected && cardsOf(s, p.id).length === 0 && !hasTokens(p) && !p.rings?.length)
   if (!absent) return null
   return sit(standUp(s, absent.id), { id, name, seat: absent.seat, connected: true })
 }
