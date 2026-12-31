@@ -112,6 +112,26 @@ describe('viewFor — what each player is allowed to see', () => {
     expect(others.players.find((p) => p.id === 'ana')?.peekCount).toBe(3)
   })
 
+  it('shows my cards only to the player I show them to, and not the ones I leave out', () => {
+    s = act(s, 'eva', { type: 'join', name: 'Eva' })
+    const [a, b, hidden] = s.hands.ana
+    s = act(s, 'ana', { type: 'showHand', to: 'bob', cardIds: [a, b] })
+    s = act(s, 'ana', { type: 'draw', count: 1 })
+
+    const bob = viewFor(s, 'bob')
+    expect(bob.shown).toEqual([{ from: 'ana', cards: [a, b].map((id) => ({ id, kind: s.cards[id] })) }])
+    for (const id of [hidden, s.hands.ana[3]]) expect(JSON.stringify(bob)).not.toContain(`"${id}"`)
+
+    const eva = viewFor(s, 'eva')
+    expect(eva).not.toHaveProperty('shown')
+    for (const id of s.hands.ana) expect(JSON.stringify(eva)).not.toContain(`"${id}"`)
+    expect(eva.players.find((p) => p.id === 'ana')?.showing).toEqual({ to: 'bob', count: 2 })
+
+    s = act(s, 'bob', { type: 'stopShowing', owner: 'ana' })
+    expect(viewFor(s, 'bob')).not.toHaveProperty('shown')
+    expect(JSON.stringify(viewFor(s, 'bob'))).not.toContain(`"${a}"`)
+  })
+
   it('does not reveal a card dragged from the deck to the table', () => {
     const top = s.deck.at(-1)!
     s = act(s, 'ana', { type: 'playFromDeck', x: 0.5, y: 0.5 })

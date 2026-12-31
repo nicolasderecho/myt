@@ -18,6 +18,8 @@ export type Take = {
   | { from: 'discard'; kind: CardKind }
   /** `kind` is absent if the card was face down. */
   | { from: 'table'; card: TableCardView; kind?: CardKind }
+  /** Kept by a player it was shown to. `kind` only if it's mine now, or was. */
+  | { from: 'hand'; of: PlayerId; kind?: CardKind }
 )
 
 export function cardsTaken(before: PlayerView, after: PlayerView): Take[] {
@@ -47,6 +49,13 @@ export function cardsTaken(before: PlayerView, after: PlayerView): Take[] {
 
 /** An action takes cards from one place only: the one that is missing a card. */
 function sourceOf(before: PlayerView, after: PlayerView) {
+  const loser = after.players.find((p) => before.players.some((b) => b.id === p.id && b.handCount > p.handCount))
+  if (loser) {
+    const card =
+      before.hand.find((c) => !after.hand.some((a) => a.id === c.id)) ??
+      after.hand.find((c) => !before.hand.some((b) => b.id === c.id))
+    return { from: 'hand', of: loser.id, ...(card && { kind: card.kind }) } as const
+  }
   // A provisional card disappears when it gets its real id. Nobody took it.
   const card = before.table.find((c) => !c.provisional && !after.table.some((a) => a.id === c.id))
   if (card) return { from: 'table', card, kind: card.kind } as const

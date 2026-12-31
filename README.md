@@ -52,6 +52,9 @@ old laptops and cheap phones. The whole client is about 140 KB gzipped, and the
 - **Search**: "Buscar" in that menu lets you see all its
   cards and take, discard or return any of them. The deck is shown in draw
   order (next card first), and the other players see that you are searching it.
+- **Show my hand** (Espía, Asaltar): "Mostrar", next to your hand, lets one player see your cards, or only
+  the ones you choose. They can keep one ("Quedármela") or just look ("Listo"). The others see that it is
+  happening, but not the cards. "Dejar de mostrar" ends it.
 - **Zoom**: hover a card and hold **Alt** for a large preview (desktop). On touch, hold your finger still on a
   card for half a second; a tap closes it, and moving the finger drags the card instead.
 - **Leaving**: "Salir" is for good. It asks first if you have cards, leaves them face down in your area and

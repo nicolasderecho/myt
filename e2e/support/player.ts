@@ -207,6 +207,16 @@ export class Player {
     )
   }
 
+  // ---------- Showing my hand ----------
+  /** "Mostrar" → who → deselect the cards to leave out (by position) → confirm. */
+  async showHand(to: Player, { leaveOut = [] as number[] } = {}) {
+    await this.page.getByRole('button', { name: 'Mostrar', exact: true }).click()
+    await this.searchDialog.getByRole('radio', { name: to.name }).check()
+    for (const i of leaveOut) await this.searchCards.nth(i).click()
+    await this.searchDialog.getByRole('button', { name: /^Mostrar \d/ }).click()
+    await expect(this.searchDialog).toHaveCount(0)
+  }
+
   // ---------- Dragging ----------
   /** Drags the top of the deck to the table and waits until the card can be used. */
   async dragFromDeck(to: Point) {

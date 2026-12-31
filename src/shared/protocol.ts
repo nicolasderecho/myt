@@ -16,6 +16,7 @@ export const MAX_COUNT = 40
 export const playerNameSchema = z.string().trim().min(1).max(MAX_NAME_LENGTH)
 
 const cardId = z.string().min(1).max(16)
+const playerId = z.string().min(1).max(64)
 /** Table positions are normalized (0..1) so every screen size agrees. */
 const coord = z.number().min(0).max(1)
 const count = z.number().int().min(1).max(MAX_COUNT)
@@ -25,7 +26,7 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   // Leaving for good. (Closing the connection is not: see `leave` in game.ts.)
   z.object({ type: z.literal('giveUpSeat') }),
   // The same, for someone who is absent. Refused if they are connected.
-  z.object({ type: z.literal('removePlayer'), playerId: z.string().min(1).max(64) }),
+  z.object({ type: z.literal('removePlayer'), playerId }),
   z.object({ type: z.literal('shuffle') }),
   z.object({ type: z.literal('draw'), count }),
   z.object({ type: z.literal('deal'), count }),
@@ -56,6 +57,16 @@ export const clientActionSchema = z.discriminatedUnion('type', [
     top: z.array(cardId).max(MAX_COUNT),
     bottom: z.array(cardId).max(MAX_COUNT),
   }),
+  // To one player only. The cards stay in my hand.
+  z.object({
+    type: z.literal('showHand'),
+    to: playerId,
+    cardIds: z.array(cardId).min(1).max(MAX_COUNT),
+  }),
+  // Either of the two can end it.
+  z.object({ type: z.literal('stopShowing'), owner: playerId }),
+  // Keep one of the cards shown to me.
+  z.object({ type: z.literal('takeShown'), cardId }),
   z.object({ type: z.literal('recycleDiscard') }),
   z.object({ type: z.literal('reset') }),
 ])

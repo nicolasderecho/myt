@@ -679,3 +679,84 @@ describe('looking at the first cards of the deck', () => {
     expect(s.peeks?.ana).toBeUndefined()
   })
 })
+
+describe('showing my hand to one player (Espía, Asaltar)', () => {
+  const rng = createRng(5)
+  let s: GameState
+  let hand: string[]
+
+  beforeEach(() => {
+    s = createGame(rng)
+    for (const id of ['ana', 'bob', 'eva']) s = act(s, id, { type: 'join', name: id }, rng)
+    s = act(s, 'ana', { type: 'deal', count: 3 }, rng)
+    hand = s.hands.ana
+    s = act(s, 'ana', { type: 'showHand', to: 'bob', cardIds: hand }, rng)
+  })
+
+  it('leaves the cards in my hand', () => {
+    expect(s.hands.ana).toEqual(hand)
+    expect(s.shows).toEqual({ ana: { to: 'bob', cardIds: hand } })
+  })
+
+  it('is refused for cards I do not hold, repeated cards, myself, and absent or unknown players', () => {
+    const refused = (to: string, cardIds: string[]) =>
+      expect(applyAction(s, 'ana', { type: 'showHand', to, cardIds }, rng).ok).toBe(false)
+    refused('bob', [s.hands.eva[0]])
+    refused('bob', [s.deck[0]])
+    refused('bob', [hand[0], hand[0]])
+    refused('ana', hand)
+    refused('nobody', hand)
+    s = act(s, 'eva', { type: 'leave' }, rng)
+    refused('eva', hand)
+  })
+
+  it('lets that player keep one card, and only one', () => {
+    s = act(s, 'bob', { type: 'takeShown', cardId: hand[1] }, rng)
+    expect(s.hands.ana).toEqual([hand[0], hand[2]])
+    expect(s.hands.bob.at(-1)).toBe(hand[1])
+    expect(s.shows).toEqual({})
+    expect(applyAction(s, 'bob', { type: 'takeShown', cardId: hand[0] }, rng).ok).toBe(false)
+    expect(allCardIds(s).toSorted()).toEqual(Object.keys(s.cards).toSorted())
+  })
+
+  it('lets nobody take a card that was not shown to them', () => {
+    s = act(s, 'ana', { type: 'showHand', to: 'bob', cardIds: [hand[0]] }, rng)
+    expect(applyAction(s, 'bob', { type: 'takeShown', cardId: hand[1] }, rng).ok).toBe(false)
+    expect(applyAction(s, 'eva', { type: 'takeShown', cardId: hand[0] }, rng).ok).toBe(false)
+  })
+
+  it.each(['ana', 'bob'])('can be ended by %s', (who) => {
+    s = act(s, who, { type: 'stopShowing', owner: 'ana' }, rng)
+    expect(s.shows).toEqual({})
+  })
+
+  it('cannot be ended by anybody else', () => {
+    expect(applyAction(s, 'eva', { type: 'stopShowing', owner: 'ana' }, rng).ok).toBe(false)
+  })
+
+  it('forgets a card that left my hand, even if it comes back', () => {
+    s = act(s, 'ana', { type: 'discard', cardId: hand[0] }, rng)
+    s = act(s, 'ana', { type: 'takeToHand', cardId: hand[0] }, rng)
+    expect(s.shows?.ana.cardIds).toEqual([hand[1], hand[2]])
+  })
+
+  it('ends when no shown card is left', () => {
+    for (const cardId of hand) s = act(s, 'ana', { type: 'discard', cardId }, rng)
+    expect(s.shows).toEqual({})
+  })
+
+  it.each([
+    ['ana', 'leave'],
+    ['bob', 'leave'],
+    ['ana', 'giveUpSeat'],
+    ['bob', 'giveUpSeat'],
+    ['eva', 'reset'],
+  ] as const)('ends when %s does: %s', (who, type) => {
+    s = act(s, who, { type }, rng)
+    expect(s.shows).toEqual({})
+  })
+
+  it('ends if the server restarted and one of them is gone', () => {
+    expect(dropMissing(s, new Set(['ana', 'eva'])).shows).toEqual({})
+  })
+})

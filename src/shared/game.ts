@@ -60,6 +60,12 @@ export interface GameState {
    * Optional: absent in rooms saved before it existed.
    */
   peeks?: Record<PlayerId, CardId[]>
+  /**
+   * Cards of a hand that their owner (the key) is letting one other player see. They are still
+   * in the hand. Not in `Player`, for the same reason as `peeks`: ids there would reach everybody.
+   * Optional: absent in rooms saved before it existed.
+   */
+  shows?: Record<PlayerId, { to: PlayerId; cardIds: CardId[] }>
   /** Everyone with a seat, connected or not. */
   players: Player[]
   /** Incremented on every successful action; lets clients detect staleness. */
@@ -106,7 +112,7 @@ export function applyAction(
 }
 
 function bump(state: GameState): ActionResult {
-  return { ok: true, state: { ...state, version: state.version + 1 } }
+  return { ok: true, state: { ...endStaleShows(state), version: state.version + 1 } }
 }
 
 function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: 'join' }>, rng: Rng): ActionResult {
@@ -149,6 +155,38 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
         return fail('Those are not the cards you are looking at')
       }
       return { ok: true, state: putBack(s, actor, action.top, action.bottom) }
+    }
+
+    case 'showHand': {
+      const { to, cardIds } = action
+      if (to === actor) return fail('You already see your hand')
+      if (new Set(cardIds).size < cardIds.length || !cardIds.every((id) => s.hands[actor].includes(id))) {
+        return fail('Those cards are not in your hand')
+      }
+      // In Spanish: they can leave while I choose the cards.
+      if (!s.players.some((p) => p.id === to && p.connected)) return fail('Ese jugador ya no está')
+      return { ok: true, state: { ...s, shows: { ...s.shows, [actor]: { to, cardIds } } } }
+    }
+
+    case 'stopShowing': {
+      const show = s.shows?.[action.owner]
+      if (!show || (actor !== action.owner && actor !== show.to)) return fail('Esas cartas ya no se muestran')
+      return { ok: true, state: endShow(s, action.owner) }
+    }
+
+    case 'takeShown': {
+      const { cardId } = action
+      const [owner] =
+        Object.entries(s.shows ?? {}).find(([, show]) => show.to === actor && show.cardIds.includes(cardId)) ?? []
+      // In Spanish: the owner can play it, or stop showing it, while I choose.
+      if (!owner) return fail('Esa carta ya no se muestra')
+      const hands = {
+        ...s.hands,
+        [owner]: without(s.hands[owner], cardId),
+        [actor]: [...s.hands[actor], cardId],
+      }
+      // It ends here, so nobody keeps a second one.
+      return { ok: true, state: { ...endShow(s, owner), hands } }
     }
 
     case 'shuffle':
@@ -309,7 +347,7 @@ function leave(s: GameState, id: PlayerId): GameState {
 export function dropMissing(s: GameState, present: ReadonlySet<PlayerId>): GameState {
   const missing = s.players.filter((p) => p.connected && !present.has(p.id))
   if (missing.length === 0) return s
-  return { ...missing.reduce((state, p) => leave(state, p.id), s), version: s.version + 1 }
+  return { ...endStaleShows(missing.reduce((state, p) => leave(state, p.id), s)), version: s.version + 1 }
 }
 
 function updatePlayer(s: GameState, id: PlayerId, patch: Partial<Player>): GameState {
@@ -330,6 +368,26 @@ function putBack(s: GameState, actor: PlayerId, top: CardId[], bottom: CardId[])
   const { [actor]: _, ...peeks } = s.peeks ?? {}
   // The top of the deck is the END of the array, so draw order is reversed.
   return { ...s, deck: [...bottom.toReversed(), ...s.deck, ...top.toReversed()], peeks }
+}
+
+function endShow(s: GameState, owner: PlayerId): GameState {
+  const { [owner]: _, ...shows } = s.shows ?? {}
+  return { ...s, shows }
+}
+
+/**
+ * Runs after every action, so no action has to remember it: a card that left the hand is no
+ * longer shown (nor if it comes back later), and it all ends when either player is away.
+ */
+function endStaleShows(s: GameState): GameState {
+  if (!s.shows) return s
+  const present = (id: PlayerId) => s.players.some((p) => p.id === id && p.connected)
+  const shows: GameState['shows'] = {}
+  for (const [owner, { to, cardIds }] of Object.entries(s.shows)) {
+    const left = cardIds.filter((id) => s.hands[owner]?.includes(id))
+    if (left.length > 0 && present(owner) && present(to)) shows[owner] = { to, cardIds: left }
+  }
+  return { ...s, shows }
 }
 
 export function isSearchingDeck(s: GameState, id: PlayerId): boolean {

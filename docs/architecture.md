@@ -158,7 +158,7 @@ what I see = last server view + my unanswered actions, replayed by predict()
   **rollback**: if it was rejected, the server view without it is the truth.
 - `predict()` (`src/shared/predict.ts`) works on the `PlayerView`, as that is all the
   client has. Its tests check that the guess equals what the server really sends.
-- Only drags, rotating (§21), returning cards (§18) and closing the deck search are predicted. Some results can't be known here (a shuffle, the face of
+- Only drags, rotating (§21), returning cards (§18), closing the deck search and ending a showing (§33) are predicted. Some results can't be known here (a shuffle, the face of
   a hidden card), and buttons don't look broken when they wait a moment.
 - A card dragged from the deck gets a stand-in id and is `inert` until the real
   one arrives, since the server wouldn't recognize it.
@@ -384,6 +384,24 @@ it for the next time, and `rename` tells the server, so everybody sees it at onc
 - **"Mesa de Ana" keeps its name** if Ana changes hers: it is the room's name, given when it was created.
 - Another tab of mine in a room keeps the old name in memory, and brings it back if it reconnects. Reloading it
   is enough.
+
+### 33. Showing my hand to one player (Espía, Asaltar)
+"Mostrar" sends `showHand {to, cardIds}`. That player gets those cards in `PlayerView.shown`, which opens a
+dialog, as with the deck search (§13).
+- **The cards stay in my hand.** The first idea was to give them away and get them back. That takes many taps
+  on a phone, mixes two hands, and loses cards if someone leaves halfway. Here only who can *see* them changes.
+- **The owner starts it**, never the one who looks. So nobody can look at a hand without permission, and no
+  request and answer are needed.
+- **Showing only one card**, a rule of the expansion, is deselecting the rest. The dialog selects the whole hand
+  when it opens, but never adds a card or changes the player afterwards: that could reveal something by accident.
+- **"Quedármela" is always offered**, also for Espía. The app doesn't know which card was played (§4), so the
+  players apply the rule. `takeShown` ends the showing, so nobody can keep two.
+- **`endStaleShows()` runs after every action**, so no action has to remember it. A card that leaves the hand
+  is no longer shown, and it all ends if either player disconnects.
+- **`shows` is not part of `Player`**, like `peeks` (§18). Everybody gets only `showing {to, count}`.
+- **Only the end is predicted** (§15), to close the dialog at once. A kept card arrives with the server's view,
+  which is what starts its flight (§17). The owner sees which card flies away; the others see its back.
+- Accepted: ids don't change, so in DevTools a card I was shown can be recognized later face down (§1).
 
 ## Testing strategy
 

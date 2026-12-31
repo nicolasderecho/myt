@@ -57,6 +57,29 @@ describe('predict: what my view will look like once the server accepts my action
     expect({ ...guess, version: s.version }).toEqual(viewFor(s, 'ana'))
   })
 
+  it.each([
+    ['ana', 'bob'], // the player who looks
+    ['bob', 'ana'], // the owner
+  ])('matches the server: %s stops the showing', (me, other) => {
+    act('ana', { type: 'draw', count: 1 })
+    act('bob', { type: 'draw', count: 1 })
+    act('bob', { type: 'showHand', to: 'ana', cardIds: s.hands.bob })
+    const action: ClientAction = { type: 'stopShowing', owner: 'bob' }
+    expect(viewFor(s, me).players.some((p) => p.showing?.to === me || p.showing?.to === other)).toBe(true)
+    const guess = predict(viewFor(s, me), action)
+    act(me, action)
+    expect({ ...guess, version: s.version }).toEqual(viewFor(s, me))
+  })
+
+  it('ends the showing at once when I keep a card, which arrives later', () => {
+    act('bob', { type: 'draw', count: 2 })
+    act('bob', { type: 'showHand', to: 'ana', cardIds: s.hands.bob })
+    const before = viewFor(s, 'ana')
+    const guess = predict(before, { type: 'takeShown', cardId: s.hands.bob[0] })
+    expect(guess).not.toHaveProperty('shown')
+    expect(guess.hand).toEqual(before.hand)
+  })
+
   it('plays from the deck as an unknown face-down card', () => {
     const guess = predict(viewFor(s, 'ana'), { type: 'playFromDeck', ...at })
     act('ana', { type: 'playFromDeck', ...at })
@@ -80,6 +103,8 @@ describe('predict: what my view will look like once the server accepts my action
     { type: 'rotate', cardId: 'nope', by: 15 },
     { type: 'moveInHand', cardId: 'nope', index: 0 },
     { type: 'returnPeeked', top: [], bottom: [] },
+    { type: 'takeShown', cardId: 'nope' },
+    { type: 'stopShowing', owner: 'bob' }, // shows nothing
   ])('changes nothing when it cannot know the result: %j', (action) => {
     const view = viewFor(s, 'ana')
     expect(predict(view, action)).toBe(view)

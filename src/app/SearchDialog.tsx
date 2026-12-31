@@ -56,7 +56,7 @@ export function SearchDialog({ pile, cards, send, onClose, playAt, children }: P
           {cards.length > 0 ? (
             <CardRow
               cards={cards}
-              selectedId={selected?.id}
+              isSelected={(id) => id === selectedId}
               onSelect={(id) => setSelectedId(id === selectedId ? undefined : id)}
             />
           ) : (

@@ -77,6 +77,23 @@ describe('cardsTaken', () => {
     expect(takesSeenBy('bob', 'ana', { type: 'reset' })).toEqual([])
   })
 
+  it('sees a card go from one hand to another, and only those two know which', () => {
+    act('eva', { type: 'join', name: 'Eva' })
+    act('ana', { type: 'draw', count: 2 })
+    const cardId = s.hands.ana[0]
+    const kind = s.cards[cardId]
+    for (const [viewer, expected] of [
+      ['ana', { by: 'bob', from: 'hand', of: 'ana', kind }],
+      ['bob', { by: 'bob', cardId, from: 'hand', of: 'ana', kind }],
+      ['eva', { by: 'bob', from: 'hand', of: 'ana' }],
+    ] as const) {
+      const start = s
+      act('ana', { type: 'showHand', to: 'bob', cardIds: [cardId] })
+      expect(takesSeenBy(viewer, 'bob', { type: 'takeShown', cardId })).toEqual([expected])
+      s = start
+    }
+  })
+
   it('stays quiet when updates were missed (reconnecting)', () => {
     const before = viewFor(s, 'bob')
     act('ana', { type: 'draw', count: 1 })

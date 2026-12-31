@@ -40,7 +40,7 @@ sandbox: it enforces physical card consistency, not the game's rules.
 - New client⇄server messages: add a Zod schema in `src/shared/protocol.ts`;
   never trust client input. Server-only actions (`join`, `leave`) must not be
   in `clientActionSchema`.
-- If you change what `play`, `playFromDeck`, `move`, `moveInHand`, `returnPeeked` or `searchDeck` do, or add a new
+- If you change what `play`, `playFromDeck`, `move`, `moveInHand`, `returnPeeked`, `searchDeck`, `stopShowing` or `takeShown` do, or add a new
   drag, update `src/shared/predict.ts` and its tests too: it repeats that logic in the client.
 - Anything secret must be stripped in `viewFor()` (`src/shared/view.ts`), with
   a test proving it doesn't leak.

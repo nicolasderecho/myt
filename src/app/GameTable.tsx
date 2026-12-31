@@ -19,6 +19,8 @@ import { PeekCountDialog, PeekDialog } from './PeekDialog'
 import { Pile } from './Pile'
 import { PileMenu, type MenuItem } from './PileMenu'
 import { SearchDialog } from './SearchDialog'
+import { ShowHandDialog } from './ShowHandDialog'
+import { ShownCardsDialog } from './ShownCardsDialog'
 import { Table } from './Table'
 import { useCardFlights } from './useCardFlights'
 import { useCardKeys } from './useCardKeys'
@@ -43,6 +45,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [selected, setSelected] = useState<Selection>(null)
   const [searchingDiscard, setSearchingDiscard] = useState(false)
   const [choosingPeek, setChoosingPeek] = useState(false)
+  const [choosingShow, setChoosingShow] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [menu, setMenu] = useState<Menu>(null)
   const [dropped, setDropped] = useState<{ id: CardId; version: number } | null>(null)
@@ -116,7 +119,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const setHovered = useCardKeys({
     ids: [...view.table, ...view.hand].map((c) => c.id),
     selectedId: sel?.id,
-    disabled: !!view.deckSearch || !!view.peek || searchingDiscard || choosingPeek || renaming,
+    disabled:
+      !!view.deckSearch || !!view.peek || !!view.shown || searchingDiscard || choosingPeek || choosingShow || renaming,
     keys: {
       f: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
       e: rotateKey(-ROTATION_STEP),
@@ -207,6 +211,12 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
 
   const discardTop = view.discard.at(-1)
 
+  // --- Showing my hand to one player ---
+  const showing = view.players.some((p) => p.id === view.me && p.showing)
+  const audience = view.players.filter((p) => p.id !== view.me && p.connected)
+  const shown = view.shown?.[0] // one at a time, if several players show me cards
+  const shownBy = view.players.find((p) => p.id === shown?.from)
+
   return (
     <DragDropProvider
       sensors={pointerSensors}
@@ -257,6 +267,20 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
           >
             {zoomPreview}
           </SearchDialog>
+        ) : shown && shownBy ? (
+          <ShownCardsDialog key={shown.from} owner={shownBy} cards={shown.cards} send={send}>
+            {zoomPreview}
+          </ShownCardsDialog>
+        ) : choosingShow ? (
+          <ShowHandDialog
+            key="show"
+            cards={view.hand}
+            players={audience}
+            send={send}
+            onClose={() => setChoosingShow(false)}
+          >
+            {zoomPreview}
+          </ShowHandDialog>
         ) : searchingDiscard ? (
           <SearchDialog
             key="discard"
@@ -307,6 +331,13 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
                     mirando {p.peekCount} {p.peekCount === 1 ? 'carta' : 'cartas'} del mazo
                   </span>
                 )}
+                {view.players
+                  .filter((owner) => owner.showing?.to === p.id)
+                  .map(({ id, name, showing }) => (
+                    <span key={id} className="player-searching">
+                      mirando {showing!.count} {showing!.count === 1 ? 'carta' : 'cartas'} de {name}
+                    </span>
+                  ))}
                 {p.searchingDeck && <span className="player-searching">buscando en el mazo</span>}
                 {!p.connected && (
                   <button
@@ -419,14 +450,30 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
           </aside>
         </div>
 
-        <Hand
-          cards={view.hand}
-          selectedId={sel?.zone === 'hand' ? sel.id : undefined}
-          faceDownIds={faceDownIds}
-          onSelect={(id) => toggle('hand', id)}
-          onFlip={flipInHand}
-          onHover={setHovered}
-        />
+        <div className="hand-row">
+          <Hand
+            cards={view.hand}
+            selectedId={sel?.zone === 'hand' ? sel.id : undefined}
+            faceDownIds={faceDownIds}
+            onSelect={(id) => toggle('hand', id)}
+            onFlip={flipInHand}
+            onHover={setHovered}
+          />
+          {showing ? (
+            <button className="show-hand primary" onClick={() => send({ type: 'stopShowing', owner: view.me })}>
+              Dejar de mostrar
+            </button>
+          ) : (
+            <button
+              className="show-hand"
+              title="Mostrarle cartas de mi mano a un solo jugador"
+              disabled={view.hand.length === 0 || audience.length === 0}
+              onClick={() => setChoosingShow(true)}
+            >
+              Mostrar
+            </button>
+          )}
+        </div>
       </div>
     </DragDropProvider>
   )

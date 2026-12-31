@@ -36,6 +36,8 @@ export interface PlayerSummary {
   searchingDeck?: boolean
   /** How many cards of the deck they are looking at. Public too, but not which ones. */
   peekCount?: number
+  /** They are showing cards of their hand to someone. Public too, but not which ones. */
+  showing?: { to: PlayerId; count: number }
 }
 
 export interface PlayerView {
@@ -48,6 +50,8 @@ export interface PlayerView {
   deckSearch?: VisibleCard[]
   /** The cards I lifted off the deck to look at, in draw order. */
   peek?: VisibleCard[]
+  /** Cards that other players are showing to me. Absent if nobody is. */
+  shown?: { from: PlayerId; cards: VisibleCard[] }[]
   discard: VisibleCard[]
   table: TableCardView[]
 }
@@ -58,6 +62,8 @@ export function mySeat(view: PlayerView): number {
 
 export function viewFor(s: GameState, me: PlayerId): PlayerView {
   const reveal = (id: CardId): VisibleCard => ({ id, kind: s.cards[id] })
+  const shows = Object.entries(s.shows ?? {})
+  const toMe = shows.filter(([, show]) => show.to === me)
   return {
     me,
     version: s.version,
@@ -65,12 +71,16 @@ export function viewFor(s: GameState, me: PlayerId): PlayerView {
       ...p,
       handCount: s.hands[p.id]?.length ?? 0,
       ...(s.peeks?.[p.id] && { peekCount: s.peeks[p.id].length }),
+      ...(s.shows?.[p.id] && { showing: { to: s.shows[p.id].to, count: s.shows[p.id].cardIds.length } }),
     })),
     hand: (s.hands[me] ?? []).map(reveal),
     deckCount: s.deck.length,
     // The top of the deck is the END of the array, so reverse it to get draw order.
     ...(isSearchingDeck(s, me) && { deckSearch: s.deck.map(reveal).reverse() }),
     ...(s.peeks?.[me] && { peek: s.peeks[me].map(reveal) }),
+    ...(toMe.length > 0 && {
+      shown: toMe.map(([from, { cardIds }]) => ({ from, cards: cardIds.map(reveal) })),
+    }),
     discard: s.discard.map(reveal),
     table: s.table.map((c) => (c.faceUp ? { ...c, kind: s.cards[c.id] } : { ...c })),
   }

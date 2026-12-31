@@ -208,6 +208,10 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
 
 /* ---------- Hand / rows ---------- */
 .hand { background: var(--panel); border-radius: var(--radius); padding: 8px 8px 4px; overflow-x: auto; }
+/* The button is always there, with a fixed width, so the hand doesn't move under a drag. */
+.hand-row { display: flex; gap: 8px; min-width: 0; }
+.hand-row .hand { flex: 1; min-width: 0; }
+.show-hand { flex-shrink: 0; width: 84px; padding: 8px 4px; }
 /* Reserve room for one row of cards (+ hover lift) so an empty hand doesn't collapse. */
 .hand { min-height: calc(var(--hand-card-w) / (677 / 977) + 20px); padding-top: 12px; }
 .card-row { display: flex; gap: 6px; }
@@ -279,6 +283,14 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
 .peek-rest .card { opacity: 0.6; }
 /* The places are renumbered on drop. Until then they would be wrong. */
 .peek-row:has([data-dnd-dragging]) .peek-place { visibility: hidden; }
+/* Showing my hand to one player. */
+.show-dialog { width: min(560px, 100vw - 16px); }
+.show-dialog .search-cards .card-row { padding-top: 14px; }
+.choose-cards .search-cards .card-button[aria-pressed='false'] { opacity: 0.55; }
+.show-players { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0 12px 8px; border: none; }
+.show-players legend { padding: 0 0 6px; color: var(--muted); }
+.show-players label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; background: var(--panel-2); border-radius: 8px; cursor: pointer; }
+.show-players label:has(:checked) { outline: 2px solid var(--accent); }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 12px; }
 .count-dialog, .name-dialog { width: min(320px, 100vw - 16px); }
 .name-field { display: flex; flex-direction: column; gap: 4px; padding: 0 12px; }

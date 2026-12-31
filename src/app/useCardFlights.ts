@@ -51,7 +51,7 @@ export function useCardFlights(view: PlayerView, root: RefObject<HTMLElement | n
     }
     const stagger = Math.min(STAGGER_MS, MAX_STAGGER_MS / takes.length)
     for (const [i, take] of takes.entries()) {
-      const flight = takeFlight(root.current, take, mySeat(view))
+      const flight = takeFlight(root.current, take, view.me, mySeat(view))
       if (flight) fly(flight, i * stagger)
     }
   }, [view, root])
@@ -124,8 +124,15 @@ function fly({ from, to, kind, turn = 0 }: Flight, delay = 0) {
 }
 
 /** To a hand. */
-function takeFlight(root: HTMLElement, take: Take, seat: number): Flight | null {
-  const from = take.from === 'table' ? tableSpot(root, take.card, seat) : pileSpot(root, take.from)
+function takeFlight(root: HTMLElement, take: Take, me: PlayerId, seat: number): Flight | null {
+  const from =
+    take.from === 'table'
+      ? tableSpot(root, take.card, seat)
+      : take.from === 'hand'
+        ? take.of === me
+          ? myHandSpot(root)
+          : playerSpot(root, take.of)
+        : pileSpot(root, take.from)
   const to = take.cardId ? handSpot(root, take.cardId) : playerSpot(root, take.by)
   if (!from || !to) return null
   return {
@@ -170,6 +177,13 @@ function tableSpot(root: HTMLElement, card: TableCardView, seat: number): Spot |
 function handSpot(root: HTMLElement, cardId: CardId): (Spot & { card: Element }) | null {
   const card = root.querySelector(`.hand [data-card-id="${cardId}"]`)
   return card && { ...visibleSpot(card, '.hand'), card }
+}
+
+/** For a card someone kept from my hand: it is already gone, so there is no exact place. */
+function myHandSpot(root: HTMLElement): Spot | null {
+  const hand = root.querySelector('.hand')
+  const pile = pileSpot(root, 'deck')
+  return hand && pile && { ...spotOf(hand), width: pile.width }
 }
 
 function playerSpot(root: HTMLElement, id: PlayerId): Spot | null {

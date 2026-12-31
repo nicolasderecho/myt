@@ -174,3 +174,21 @@ test('nothing flies for people who prefer reduced motion', async () => {
   await expect(ana.hand).toHaveCount(1)
   await flightsOf(ana, 0)
 })
+
+test('a card kept from a shown hand flies from one player to the other', async () => {
+  await ana.draw(1)
+  await expect(ana.hand).toHaveCount(1)
+  await ana.showHand(bob)
+  await recordFlights(ana)
+  await recordFlights(bob)
+  await bob.searchCards.first().click()
+  await bob.searchDialog.getByRole('button', { name: 'Quedármela' }).click()
+
+  const [taken] = await flightsOf(bob)
+  near(taken.start, await centerOf(bob.seat(ana)))
+  near(taken.end, await centerOf(bob.hand.first()))
+  // Ana sees which one she lost.
+  const [lost] = await flightsOf(ana)
+  near(lost.end, await centerOf(ana.seat(bob)))
+  expect(lost.face).not.toContain('back')
+})

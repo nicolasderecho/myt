@@ -4,11 +4,12 @@
  * It works on the *view*, not the GameState, because the view is all the
  * client has. Only these are predicted: drags (they are what looks broken when a card
  * waits for the server), rotating (a key pressed several times in a row must feel
- * immediate), and returning cards to the deck or ending a search, to close the dialog at once
+ * immediate), and returning cards to the deck or ending a search or a showing, to close the dialog at once
  * (the F, E and R keys don't work while one is open). Anything that
  * can't be known here (what a shuffle does, what a face-down card is) returns the same
  * view, and simply waits.
  */
+import type { PlayerId } from './game'
 import type { ClientAction } from './protocol'
 import type { PlayerView, TableCardView } from './view'
 
@@ -92,7 +93,32 @@ export function predict(view: PlayerView, action: ClientAction): PlayerView {
       }
     }
 
+    case 'stopShowing':
+      return endShow(view, action.owner)
+
+    case 'takeShown': {
+      // Only the end of it. The card waits for the server, as every card that enters a hand,
+      // because its flight starts when the server's view arrives (see useCardFlights.ts).
+      const show = view.shown?.find((s) => s.cards.some((c) => c.id === action.cardId))
+      return show ? endShow(view, show.from) : view
+    }
+
     default:
       return view
+  }
+}
+
+function endShow(view: PlayerView, owner: PlayerId): PlayerView {
+  if (!view.players.some((p) => p.id === owner && p.showing)) return view
+  const { shown, ...rest } = view
+  const others = shown?.filter((s) => s.from !== owner) ?? []
+  return {
+    ...rest,
+    ...(others.length > 0 && { shown: others }),
+    players: view.players.map((p) => {
+      if (p.id !== owner) return p
+      const { showing: _, ...player } = p
+      return player
+    }),
   }
 }
