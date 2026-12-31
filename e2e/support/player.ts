@@ -83,10 +83,11 @@ export class Player {
   }
 
   // ---------- Lobby ----------
-  async hostGame({ roomName = '', isPrivate = false } = {}) {
+  async hostGame({ roomName = '', isPrivate = false, game = 'Juego base' } = {}) {
     await this.page.getByRole('button', { name: 'Crear partida' }).click()
     const dialog = this.page.getByRole('dialog', { name: 'Crear partida' })
     if (roomName) await dialog.getByRole('textbox', { name: 'Nombre de la mesa' }).fill(roomName)
+    await dialog.getByRole('radio', { name: game }).check()
     if (isPrivate) await dialog.getByRole('checkbox', { name: 'Mesa privada' }).check()
     await dialog.getByRole('button', { name: 'Crear', exact: true }).click()
     await expect(this.page).toHaveURL(/\/room\/[\w-]+$/)

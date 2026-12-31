@@ -13,7 +13,7 @@
  * consistency: every card is in exactly one place, and you can only touch
  * cards you are allowed to touch (e.g. not another player's hand).
  */
-import { CARD_COUNTERS, buildDeckKinds, isObject, lifeGemsOf, type CardKind } from './cards'
+import { CARD_COUNTERS, buildDeckKinds, isObject, lifeGemsOf, type CardKind, type GameId } from './cards'
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
@@ -57,7 +57,9 @@ export interface TableCard {
 }
 
 export interface GameState {
-  /** Which kind each card id is. Ids are random (c1..c40) so they leak nothing. */
+  /** Chosen when the room is created. Optional: rooms saved before there was a choice are of the base game. */
+  game?: GameId
+  /** Which kind each card id is. Ids are random (c1, c2…) so they leak nothing. */
   cards: Record<CardId, CardKind>
   /** Face-down draw pile. The TOP of the deck is the END of the array. */
   deck: CardId[]
@@ -101,11 +103,12 @@ export type Action = ClientAction | SystemAction
 
 export type ActionResult = { ok: true; state: GameState } | { ok: false; error: string }
 
-export function createGame(rng: Rng): GameState {
-  const kinds = shuffle(buildDeckKinds(), rng)
+export function createGame(rng: Rng, game: GameId = 'base'): GameState {
+  const kinds = shuffle(buildDeckKinds(game), rng)
   const cards: Record<CardId, CardKind> = {}
   kinds.forEach((kind, i) => (cards[`c${i + 1}`] = kind))
   return {
+    game,
     cards,
     deck: shuffle(Object.keys(cards), rng),
     discard: [],

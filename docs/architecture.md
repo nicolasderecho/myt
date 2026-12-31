@@ -466,10 +466,10 @@ The project started with plain CSS and nobody wrote down why. Reviewed on 2026-1
   400px, until the number inputs that didn't fit were removed (§24).
 
 ### 37. A counter for the cards that need one
-Bomba explodes after 2 turns of its owner, and Cofre, a card of the expansion that isn't in the app yet, collects an
+Bomba explodes after 2 turns of its owner, and Cofre, a card of the expansion, collects an
 orb per turn. Both need the same: a number on the card. So there is one `TableCard.counter`, not a feature for each.
-- **`CARD_COUNTERS` says which cards have one**, and its icon if it isn't the default hourglass. When Cofre is added,
-  `cofre: { icon: 'orb' }` is all it needs here. Other cards show nothing: the action bar has little room on a phone.
+- **`CARD_COUNTERS` says which cards have one**, and its icon if it isn't the default hourglass. For Cofre,
+  `cofre: { icon: 'orb' }` was all it needed. Other cards show nothing: the action bar has little room on a phone.
 - **The icon is in that map, not in CSS**: the card and the action bar both draw it, and the list of cards is needed
   anyway, also by the server.
 - **It always counts up from zero**, so it means the same on every card. The players know when to stop.
@@ -547,8 +547,7 @@ Leaving with something to lose, "Reiniciar", removing a player and "Tomar cervez
 - **It has no name**, because only the list shows it.
 - **No password yet.** The room itself would have to check it, since a link skips the lobby: store a hash when it is
   created, limit the attempts, and keep it out of the URL. It is only better to be listed but closed.
-- **The expansion is only a disabled option.** The choice will be sent and stored when there are two games (another
-  deck, and a public pile of rings). Rooms without it will be of the base game.
+- **The game (base or expansion) is chosen here** and can't be changed later: see §44.
 - **Sharing uses what the browser has**: `navigator.share()` opens the share menu of the phone, with WhatsApp among the rest, so no app
   needs its own button. It and the clipboard only exist over HTTPS or on localhost. Without them, that button is hidden and
   the link is selected to copy it by hand.
@@ -561,6 +560,18 @@ Leaving with something to lose, "Reiniciar", removing a player and "Tomar cervez
 - **`data-background` and CSS** draw it. The browser downloads an image only when a rule that uses it applies, so whoever
   keeps the green one downloads none. The dialog shows thumbnails of about 1 KB, not the images.
 - **To add one**: `scripts/optimize-tables.mjs`, `BACKGROUNDS` in `useBackground.ts` and its two rules in `index.css`.
+
+### 44. Two games: base and expansion
+A room plays the base game or the expansion (School of Mages: 50 cards, 31 kinds). `DECKS` in `src/shared/cards.ts` has the cards of each.
+- **A card that is in both games has one kind** (`fuego`), so its name, red gems and counter are written once. Only the art and the
+  number of copies change. With separate kinds, every list would need each card twice.
+- **The art comes from a React context** (`GameContext`), because cards are drawn inside every pile and dialog, and nothing in between
+  cares. `cardImage()` requires the game, so TypeScript finds any place that forgets it.
+- **The Worker creates the room's state** (`GameRoom.setUp()`) before answering `POST /api/rooms`. Until then the state was made
+  when the first player connected, which is still what happens with a URL typed by hand: that is a base game.
+- **`game` is optional in what is saved.** Rooms from before the choice don't have it, and are of the base game.
+- **The art is in English and the app in Spanish**, so the names of the new cards are our translations.
+- **The rings are not there yet.** They will be separate from the cards, so they can't end up in a hand or a pile.
 
 ## Testing strategy
 
@@ -576,7 +587,7 @@ Details and conventions: [`testing.md`](testing.md).
 ## Glossary
 
 - **Kind**: a card design (`fuego`, `escudo`…). The deck has several copies of some kinds.
-- **Card id**: one physical card (`c1`…`c40`).
+- **Card id**: one physical card (`c1`…`c40`, or `c50` in the expansion).
 - **Zone**: where a card is: `deck`, `discard`, a player's `hand`, or the `table`.
 - **View**: the subset of state one player is allowed to see.
 - **Top of deck/discard**: the **end** of the array.

@@ -1,7 +1,10 @@
 import { parse } from 'yaml'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { CARD_KINDS, CARD_LABELS, DECK_COMPOSITION, PRINTED_LIFE_GEMS } from './cards'
+import { CARD_LABELS, DECKS, PRINTED_LIFE_GEMS, cardKinds } from './cards'
+
+// The knowledge base only covers the base game.
+const CARD_KINDS = cardKinds('base')
 
 // `knowledge/` must not depend on the app (it may move to its own repo), so the
 // check that both agree on the cards lives here, on the app side.
@@ -80,7 +83,7 @@ describe('knowledge base cards', () => {
     const card = cardSchema.parse(meta)
     expect(card.id).toBe(fileId)
     expect(card.name).toBe(CARD_LABELS[card.id])
-    expect(card.copies).toBe(DECK_COMPOSITION[card.id])
+    expect(card.copies).toBe(DECKS.base[card.id])
   })
 
   it.each(cards)('$fileId quotes the text of the card', ({ body }) => {
@@ -124,5 +127,6 @@ it('agrees with the app on which cards are objects, and which have a red gem', (
   const objects = cards
     .map((c) => cardSchema.parse(c.meta))
     .flatMap((c) => (c.class === 'objeto' ? [[c.id, c.lifeGem ? 1 : 0]] : []))
-  expect(Object.fromEntries(objects)).toEqual(PRINTED_LIFE_GEMS)
+  const inBase = Object.entries(PRINTED_LIFE_GEMS).filter(([kind]) => kind in DECKS.base)
+  expect(Object.fromEntries(objects)).toEqual(Object.fromEntries(inBase))
 })

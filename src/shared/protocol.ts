@@ -7,13 +7,15 @@
  * before it can touch game state.
  */
 import { z } from 'zod'
+import { GAMES } from './cards'
 import { ROTATION_STEP } from './rotation'
 import { TOKENS } from './tokens'
 import type { PlayerView } from './view'
 
 export const MAX_NAME_LENGTH = 24
 export const MAX_ROOM_NAME_LENGTH = 40
-export const MAX_COUNT = 40
+/** The cards of the largest deck. */
+export const MAX_COUNT = 50
 
 export const playerNameSchema = z.string().trim().min(1).max(MAX_NAME_LENGTH)
 
@@ -22,6 +24,7 @@ export const newRoomSchema = z.object({
   hostName: playerNameSchema,
   /** Without it, the room is named after the host. */
   roomName: z.string().trim().min(1).max(MAX_ROOM_NAME_LENGTH).optional(),
+  game: z.enum(GAMES).default('base'),
   /** Not in the lobby's list: only who has the link can enter. */
   isPrivate: z.boolean().default(false),
 })

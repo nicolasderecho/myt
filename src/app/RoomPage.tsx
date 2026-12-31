@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { MAX_PLAYERS } from '../shared/seats'
+import { GameContext } from './GameContext'
 import { GameTable } from './GameTable'
 import type { Identity } from './identity'
 import { useRoom } from './useRoom'
@@ -51,7 +52,9 @@ export function RoomPage({ roomId, me, onRename, onLeave }: {
           {error}
         </div>
       )}
-      <GameTable view={view} send={send} onLeave={leave} onRename={rename} />
+      <GameContext value={view.game ?? 'base'}>
+        <GameTable view={view} send={send} onLeave={leave} onRename={rename} />
+      </GameContext>
     </>
   )
 }

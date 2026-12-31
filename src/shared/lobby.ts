@@ -1,10 +1,14 @@
 /** Lobby data shared by the Lobby Durable Object and the landing page. */
 
+import type { GameId } from './cards'
+
 export interface RoomSummary {
   id: string
   name: string
   players: number
   createdAt: number
+  /** Absent in rooms saved before there was a choice: the base game. */
+  game?: GameId
 }
 
 export const defaultRoomName = (hostName: string) => `Mesa de ${hostName}`

@@ -12,7 +12,7 @@ Guidance for AI coding assistants (and humans) working in this repo. Read
 
 ## Project in one paragraph
 A browser virtual tabletop for the MyT card game (40 cards, 20 kinds; art in
-`cartas/`). React + Vite client; Cloudflare Worker + Durable Objects server
+`cartas/`) and its expansion (50 cards, 31 kinds; the rings are not done yet). React + Vite client; Cloudflare Worker + Durable Objects server
 (one `GameRoom` DO per room, one global `Lobby` DO). The server is
 authoritative and sends each player a filtered view (hidden hands). It is a
 sandbox: it enforces physical card consistency, not the game's rules.
@@ -51,7 +51,7 @@ sandbox: it enforces physical card consistency, not the game's rules.
   **end** of the array.
 - After editing `cloudflare.config.ts`, run `npm run types`.
 - Card art: originals in `cartas/`; run `npm run cards` to regenerate
-  `public/cards/*.webp`. Do not serve or commit-reference `cartas MyT V3.jpg`
+  `public/cards/*.webp`. The expansion's originals are in `tabletop/expansion/`, not in git. Do not serve or commit-reference `cartas MyT V3.jpg`
   (25 MB contact sheet).
 
 ## Working with the owner

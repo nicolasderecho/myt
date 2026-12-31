@@ -66,6 +66,7 @@ export function LobbyPage({ me, api, onJoin, onRename, loadDelayMs = 0 }: Props)
               <span className="room-name">{room.name}</span>
               <span className="room-players">
                 {room.players}/{MAX_PLAYERS} jugadores
+                {room.game === 'expansion' && <span className="room-game">Expansión</span>}
               </span>
               {/* Just a courtesy: the room itself decides who gets in. */}
               <button onClick={() => onJoin(room.id)} disabled={room.players >= MAX_PLAYERS}>

@@ -6,7 +6,7 @@
  * filtered view. Even a player poking at DevTools cannot see other hands or
  * the deck order, because that data never reaches their browser.
  */
-import type { CardKind } from './cards'
+import type { CardKind, GameId } from './cards'
 import type { Tokens } from './tokens'
 import type { Turn } from './turns'
 import { isSearchingDeck, type CardId, type GameState, type PlayerId } from './game'
@@ -53,6 +53,8 @@ export interface PlayerSummary {
 export interface PlayerView {
   me: PlayerId
   version: number
+  /** Which art the cards have. Absent: the base game. */
+  game?: GameId
   /** Changes when a new game starts. Absent before the first one. */
   gameNumber?: number
   /** Whose turn it is. Absent if no game is being played. */
@@ -83,6 +85,7 @@ export function viewFor(s: GameState, me: PlayerId): PlayerView {
   return {
     me,
     version: s.version,
+    game: s.game ?? 'base',
     ...(s.gameNumber && { gameNumber: s.gameNumber }),
     ...(s.turn && { turn: s.turn }),
     ...(s.winner && { winner: s.winner }),

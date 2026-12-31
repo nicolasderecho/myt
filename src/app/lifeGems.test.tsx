@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { PlayerView, TableCardView } from '../shared/view'
 import { GameTable } from './GameTable'
+import { LifeGems } from './LifeGems'
 
 function setup(card: Partial<TableCardView>) {
   const send = vi.fn()
@@ -60,4 +61,13 @@ describe('red gems', () => {
     const bar = await setup(card).select()
     expect(bar.queryByRole('button', { name: /gema roja/ })).toBeNull()
   })
+})
+
+it.each([
+  ['cofre', false],
+  ['piedra_torre', true],
+  ['piedra_minera', true],
+] as const)('covers the gems printed on the %s, on the right: %s', (kind, right) => {
+  const { container } = render(<LifeGems card={{ id: 'x', x: 0, y: 0, rotation: 0, faceUp: true, kind }} />)
+  expect(container.firstElementChild!.classList.contains('right')).toBe(right)
 })

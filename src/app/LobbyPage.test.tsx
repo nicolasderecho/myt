@@ -27,6 +27,17 @@ describe('LobbyPage', () => {
     expect(screen.getByText('2/4 jugadores')).toBeInTheDocument()
   })
 
+  it('says which rooms play the expansion', async () => {
+    const api = fakeApi([
+      { id: 'r1', name: 'Mesa de Ana', players: 1, createdAt: 1, game: 'expansion' },
+      { id: 'r2', name: 'Mesa de Bob', players: 1, createdAt: 1, game: 'base' },
+      { id: 'r3', name: 'Mesa vieja', players: 1, createdAt: 1 }, // saved before there was a choice
+    ])
+    render(<LobbyPage me={me} api={api} onJoin={vi.fn()} onRename={vi.fn()} />)
+    const rooms = await screen.findAllByRole('listitem')
+    expect(rooms.map((room) => within(room).queryByText('Expansión') !== null)).toEqual([true, false, false])
+  })
+
   it('shows an empty state when there are no rooms', async () => {
     render(<LobbyPage me={me} api={fakeApi()} onJoin={vi.fn()} onRename={vi.fn()} />)
     expect(await screen.findByText(/no hay partidas abiertas/i)).toBeInTheDocument()
@@ -63,7 +74,7 @@ describe('creating a room', () => {
     expect(api.createRoom).not.toHaveBeenCalled()
     expect(name).toHaveAttribute('placeholder', 'Mesa de Mago Veloz')
     await create()
-    expect(api.createRoom).toHaveBeenCalledExactlyOnceWith({ hostName: 'Mago Veloz', isPrivate: false })
+    expect(api.createRoom).toHaveBeenCalledExactlyOnceWith({ hostName: 'Mago Veloz', game: 'base', isPrivate: false })
     expect(onJoin).toHaveBeenCalledWith('new-room')
   })
 
@@ -73,6 +84,7 @@ describe('creating a room', () => {
     expect(api.createRoom).toHaveBeenCalledExactlyOnceWith({
       hostName: 'Mago Veloz',
       roomName: 'Viernes de magos',
+      game: 'base',
       isPrivate: false,
     })
   })
@@ -83,13 +95,19 @@ describe('creating a room', () => {
     await user.click(dialog.getByRole('checkbox', { name: 'Mesa privada' }))
     expect(name).toBeDisabled()
     await create()
-    expect(api.createRoom).toHaveBeenCalledExactlyOnceWith({ hostName: 'Mago Veloz', isPrivate: true })
+    expect(api.createRoom).toHaveBeenCalledExactlyOnceWith({ hostName: 'Mago Veloz', game: 'base', isPrivate: true })
   })
 
-  it('only the base game can be chosen for now', async () => {
-    const { dialog } = await open()
+  it('is of the base game, unless I choose the expansion', async () => {
+    const { api, user, dialog, create } = await open()
     expect(dialog.getByRole('radio', { name: 'Juego base' })).toBeChecked()
-    expect(dialog.getByRole('radio', { name: /^Expansión/ })).toBeDisabled()
+    await user.click(dialog.getByRole('radio', { name: 'Expansión' }))
+    await create()
+    expect(api.createRoom).toHaveBeenCalledExactlyOnceWith({
+      hostName: 'Mago Veloz',
+      game: 'expansion',
+      isPrivate: false,
+    })
   })
 
   it('stays open after an error, to try again', async () => {

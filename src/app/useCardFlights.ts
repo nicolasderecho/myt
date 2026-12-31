@@ -8,7 +8,7 @@
  * and no re-renders, and `transform` animations are cheap on slow devices.
  */
 import { useLayoutEffect, useRef, type RefObject } from 'react'
-import { cardImage, type CardKind } from '../shared/cards'
+import { cardImage, type CardKind, type GameId } from '../shared/cards'
 import type { CardId, PlayerId } from '../shared/game'
 import { seenFrom } from '../shared/seats'
 import type { Token } from '../shared/tokens'
@@ -48,20 +48,21 @@ export function useCardFlights(view: PlayerView, root: RefObject<HTMLElement | n
     const tokens = tokensMoved(previous.current, view)
     previous.current = view
     if (!root.current || !canAnimate()) return
+    const { game = 'base' } = view
 
     for (const put of puts) {
       const flight = putDownFlight(root.current, put, view, origins.current.get(put.cardId))
       origins.current.delete(put.cardId)
-      if (flight) fly(flight)
+      if (flight) fly(flight, game)
     }
     const stagger = Math.min(STAGGER_MS, MAX_STAGGER_MS / takes.length)
     for (const [i, take] of takes.entries()) {
       const flight = takeFlight(root.current, take, view.me, mySeat(view))
-      if (flight) fly(flight, i * stagger)
+      if (flight) fly(flight, game, i * stagger)
     }
     for (const [i, move] of tokens.entries()) {
       const flight = tokenFlight(root.current, move)
-      if (flight) fly(flight, i * STAGGER_MS)
+      if (flight) fly(flight, game, i * STAGGER_MS)
     }
   }, [view, root])
 
@@ -104,10 +105,10 @@ interface Flight {
   turn?: number
 }
 
-function fly({ from, to, kind, token, turn = 0 }: Flight, delay = 0) {
+function fly({ from, to, kind, token, turn = 0 }: Flight, game: GameId, delay = 0) {
   const img = document.createElement('img')
   img.className = token ? 'card-flight token-flight' : 'card-flight'
-  img.src = token ? tokenImage(token) : cardImage(kind ?? null)
+  img.src = token ? tokenImage(token) : cardImage(kind, game)
   img.alt = '' // decorative: the counts and my hand already say it
   img.style.left = `${from.x}px`
   img.style.top = `${from.y}px`

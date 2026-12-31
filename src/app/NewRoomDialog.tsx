@@ -1,7 +1,13 @@
 import { useId, useState, type FormEvent } from 'react'
+import type { GameId } from '../shared/cards'
 import { defaultRoomName } from '../shared/lobby'
 import { MAX_ROOM_NAME_LENGTH, type NewRoom } from '../shared/protocol'
 import { useModal } from './useModal'
+
+const GAME_OPTIONS: { game: GameId; label: string }[] = [
+  { game: 'base', label: 'Juego base' },
+  { game: 'expansion', label: 'Expansión' },
+]
 
 interface Props {
   hostName: string
@@ -14,6 +20,7 @@ export function NewRoomDialog({ hostName, onCreate, onClose }: Props) {
   const ref = useModal()
   const [titleId, nameId, hintId] = [useId(), useId(), useId()]
   const [name, setName] = useState('')
+  const [game, setGame] = useState<GameId>('base')
   const [isPrivate, setIsPrivate] = useState(false)
   const [status, setStatus] = useState<'editing' | 'creating' | 'failed'>('editing')
 
@@ -23,7 +30,7 @@ export function NewRoomDialog({ hostName, onCreate, onClose }: Props) {
     setStatus('creating')
     const roomName = isPrivate ? '' : name.trim()
     try {
-      await onCreate({ hostName, isPrivate, ...(roomName && { roomName }) })
+      await onCreate({ hostName, game, isPrivate, ...(roomName && { roomName }) })
     } catch {
       setStatus('failed')
     }
@@ -57,15 +64,17 @@ export function NewRoomDialog({ hostName, onCreate, onClose }: Props) {
           </div>
           <fieldset className="show-players">
             <legend>Juego</legend>
-            <label>
-              <input type="radio" name="game" defaultChecked />
-              Juego base
-            </label>
-            {/* Not sent to the server until there is something to choose. */}
-            <label className="unavailable">
-              <input type="radio" name="game" disabled />
-              Expansión (próximamente)
-            </label>
+            {GAME_OPTIONS.map((option) => (
+              <label key={option.game}>
+                <input
+                  type="radio"
+                  name="game"
+                  checked={game === option.game}
+                  onChange={() => setGame(option.game)}
+                />
+                {option.label}
+              </label>
+            ))}
           </fieldset>
           <div className="show-players">
             <label>

@@ -1,19 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_ROOM_NAME_LENGTH, newRoomSchema, parseClientMessage } from './protocol'
+import { MAX_COUNT, MAX_ROOM_NAME_LENGTH, newRoomSchema, parseClientMessage } from './protocol'
 
 describe('newRoomSchema', () => {
   const parse = (over: object) => newRoomSchema.safeParse({ hostName: 'Ana', ...over })
 
   it('needs only the name of the host, as sent by older pages', () => {
-    expect(parse({}).data).toEqual({ hostName: 'Ana', isPrivate: false })
+    expect(parse({}).data).toEqual({ hostName: 'Ana', game: 'base', isPrivate: false })
   })
 
   it('trims the name of the room', () => {
     expect(parse({ roomName: ' Viernes ', isPrivate: true }).data).toEqual({
       hostName: 'Ana',
       roomName: 'Viernes',
+      game: 'base',
       isPrivate: true,
     })
+  })
+
+  it('accepts the expansion', () => {
+    expect(parse({ game: 'expansion' }).data).toMatchObject({ game: 'expansion' })
   })
 
   it.each([
@@ -21,6 +26,7 @@ describe('newRoomSchema', () => {
     { roomName: ' ' },
     { roomName: 'x'.repeat(MAX_ROOM_NAME_LENGTH + 1) },
     { isPrivate: 'yes' },
+    { game: 'chess' },
   ])('refuses %o', (over) => {
     expect(parse(over).success).toBe(false)
   })
@@ -105,7 +111,7 @@ describe('parseClientMessage — validates untrusted input from the network', ()
     [{ type: 'peekDeck', count: 0 }, false],
     [{ type: 'returnPeeked', top: ['c1'], bottom: [] }, true],
     [{ type: 'returnPeeked', top: ['c1'] }, false],
-    [{ type: 'returnPeeked', top: Array(41).fill('c1'), bottom: [] }, false],
+    [{ type: 'returnPeeked', top: Array(MAX_COUNT + 1).fill('c1'), bottom: [] }, false],
     [{ type: 'moveInHand', cardId: 'c1', index: -1 }, false],
     [{ type: 'moveInHand', cardId: 'c1', index: 0.5 }, false],
     [{ type: 'rotate', cardId: 'c1', by: -15 }, true],

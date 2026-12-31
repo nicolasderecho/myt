@@ -3,7 +3,7 @@
  * (Everything else is the React SPA, served as static assets — see cloudflare.config.ts.)
  *
  *   GET  /api/rooms            -> list open rooms (lobby)
- *   POST /api/rooms            -> create a room { hostName, roomName?, isPrivate? } -> { id }
+ *   POST /api/rooms            -> create a room { hostName, roomName?, game?, isPrivate? } -> { id }
  *   GET  /api/rooms/:id/ws     -> WebSocket upgrade, forwarded to that room's Durable Object
  */
 import { exports } from 'cloudflare:workers'
@@ -30,12 +30,13 @@ export default {
     if (url.pathname === '/api/rooms' && request.method === 'POST') {
       const body = newRoomSchema.safeParse(await request.json().catch(() => null))
       if (!body.success) return new Response('Invalid room', { status: 400 })
-      const { hostName, roomName = defaultRoomName(hostName), isPrivate } = body.data
+      const { hostName, roomName = defaultRoomName(hostName), game, isPrivate } = body.data
       // A private room is just one that the lobby doesn't know about. Its id is all that keeps
       // strangers out, so it's too long to guess.
-      if (isPrivate) return Response.json({ id: crypto.randomUUID() }, { status: 201 })
-      const id = crypto.randomUUID().slice(0, 8)
-      await lobby.create({ id, name: roomName, players: 0, createdAt: Date.now() })
+      const id = isPrivate ? crypto.randomUUID() : crypto.randomUUID().slice(0, 8)
+      // Before anybody can enter: the first player to connect would get a room of the base game.
+      await exports.GameRoom.getByName(id).setUp(game)
+      if (!isPrivate) await lobby.create({ id, name: roomName, players: 0, createdAt: Date.now(), game })
       return Response.json({ id }, { status: 201 })
     }
 

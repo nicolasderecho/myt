@@ -20,6 +20,11 @@ describe('viewFor — what each player is allowed to see', () => {
     s = act(s, 'ana', { type: 'deal', count: 3 })
   })
 
+  it('says which game it is, also in rooms saved before there was a choice', () => {
+    expect(viewFor(createGame(rng, 'expansion'), 'ana').game).toBe('expansion')
+    expect(viewFor({ ...s, game: undefined }, 'ana').game).toBe('base')
+  })
+
   it('shows my own hand with card kinds', () => {
     const v = viewFor(s, 'ana')
     expect(v.me).toBe('ana')

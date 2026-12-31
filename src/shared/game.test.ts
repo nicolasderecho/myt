@@ -33,6 +33,23 @@ describe('createGame', () => {
     expect(s.players).toEqual([])
   })
 
+  it('uses the deck of the chosen game', () => {
+    expect(createGame(createRng(1)).game).toBe('base')
+    const s = createGame(createRng(1), 'expansion')
+    expect(s.game).toBe('expansion')
+    expect(s.deck).toHaveLength(50)
+    expect(Object.values(s.cards)).toContain('cofre')
+  })
+
+  it('keeps that deck when a new game starts', () => {
+    const rng = createRng(1)
+    let s = act(createGame(rng, 'expansion'), 'ana', { type: 'join', name: 'Ana' }, rng)
+    s = act(s, 'ana', { type: 'start' }, rng)
+    expect(s.game).toBe('expansion')
+    expect(new Set(allCardIds(s)).size + s.barriers!.ana.length).toBe(50)
+    expect(act(s, 'ana', { type: 'reset' }, rng).deck).toHaveLength(50)
+  })
+
   it('assigns card ids randomly so an id does not reveal the card kind', () => {
     const a = createGame(createRng(1))
     const b = createGame(createRng(2))

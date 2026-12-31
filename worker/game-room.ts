@@ -15,6 +15,7 @@
  * constructor, and why per-socket data lives in "attachments".
  */
 import { DurableObject, exports } from 'cloudflare:workers'
+import type { GameId } from '../src/shared/cards'
 import { applyAction, assignSeats, createGame, dropMissing, type Action, type GameState, type PlayerId } from '../src/shared/game'
 import { ROOM_FULL_CODE, playerNameSchema, type ServerMessage } from '../src/shared/protocol'
 import { randomRng } from '../src/shared/rng'
@@ -60,6 +61,13 @@ export class GameRoom extends DurableObject<Env> {
   async alarm() {
     await this.dropMissingPlayers()
     if (this.sockets().length > 0) await this.scheduleCheck()
+  }
+
+  /** Called by the Worker when the room is created. A room opened by typing any URL skips this: it plays the base game. */
+  async setUp(game: GameId): Promise<void> {
+    if (this.game) return
+    this.game = createGame(this.rng, game)
+    await this.ctx.storage.put(STATE_KEY, this.game)
   }
 
   /** Called by the Worker with a WebSocket upgrade request. */
