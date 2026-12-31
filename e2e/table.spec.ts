@@ -104,3 +104,13 @@ for (const [width, height, layout] of [[1920, 950, 'column'], [1440, 800, 'colum
     expect(menu[along] - gem[along]).toBeCloseTo(gem[along] - orb[along], 0)
   })
 }
+
+test('the page of a game does not scroll', async ({ browser }, testInfo) => {
+  const ana = await Player.create(browser, testInfo, 'Ana')
+  await ana.hostGame()
+  await ana.start()
+  await expect(ana.hand).toHaveCount(3)
+  // A string, because the specs are compiled without the types of the browser.
+  expect(await ana.page.evaluate('document.documentElement.scrollHeight - innerHeight')).toBe(0)
+  await ana.close()
+})
