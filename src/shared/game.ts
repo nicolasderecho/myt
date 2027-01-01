@@ -20,6 +20,7 @@ import { freeSeat, playPosition } from './seats'
 import { RINGS_PER_PLAYER, RING_COUNTERS, dealRings, hasPower, nextCounter, randomRing, type Ring, type RingKind } from './rings'
 import { GEMS_PER_BARRIER, GEMS_PER_BEER, ORBS_PER_GEM, hasTokens, tokensOf, type Token, type Tokens } from './tokens'
 import { canPass, passTurn, turnWithout, type Turn } from './turns'
+import { applyUndo, undoFor, undoOf, type Undo, type Undoable } from './undo'
 
 /** What each player starts with (knowledge/reglas/armado.md). */
 const STARTING_HAND = 3
@@ -59,16 +60,19 @@ export interface TableCard {
   counter?: number
 }
 
-/** A card that somebody put on the discard pile, and why. All of it is public, as the pile is. */
-export interface LastMove {
+/** Something that everybody is told about. All of it is public. */
+export type LastMove = {
   player: PlayerId
   /** Because they can leave. */
   name: string
-  kind: CardKind
-  how: 'used' | 'consumed' | 'discarded'
   /** Of the state it made: tells two equal moves apart. */
   version: number
-}
+} & (
+  // They put this card on the discard pile, and why.
+  | { how: DiscardedHow; kind: CardKind }
+  | { how: 'undone'; action: Undoable }
+)
+type DiscardedHow = 'used' | 'consumed' | 'discarded'
 
 export interface GameState {
   /** Chosen when the room is created. Optional: rooms saved before there was a choice are of the base game. */
@@ -105,6 +109,8 @@ export interface GameState {
   winner?: { id: PlayerId; name: string }
   /** To tell everybody. Only the last one: there is no history. */
   lastMove?: LastMove
+  /** How to undo the last action that can't be undone by hand. Secret. Read it with undoOf(), which says if it still can. */
+  undo?: Undo
   /** How many games were started in this room, so clients can tell that this is another one. */
   gameNumber?: number
   /** Everyone with a seat, connected or not. */
@@ -150,7 +156,9 @@ export function applyAction(
   if (!state.players.some((p) => p.id === actor)) return fail('You are not in this game')
 
   const result = reduce(state, actor, action, rng)
-  return result.ok ? bump(result.state) : result
+  if (!result.ok) return result
+  const undo = action.type !== 'leave' && undoFor(state, result.state, actor, action)
+  return bump(undo ? { ...result.state, undo } : result.state)
 }
 
 function bump(state: GameState): ActionResult {
@@ -479,6 +487,14 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       return { ok: true, state: { ...s, deck: [...shuffle(s.discard, rng), ...s.deck], discard: [] } }
     }
 
+    case 'undo': {
+      const undo = undoOf(s, actor)
+      // In Spanish: somebody can draw a card just before.
+      if (!undo) return fail('Ya no se puede deshacer')
+      const lastMove = { ...signature(s, actor), how: 'undone', action: undo.action } as const
+      return { ok: true, state: { ...applyUndo(s, undo), lastMove } }
+    }
+
     case 'reset':
       return { ok: true, state: gather(s, rng) }
   }
@@ -497,6 +513,7 @@ function gather(s: GameState, rng: Rng): GameState {
     winner: undefined,
     turn: undefined,
     lastMove: undefined,
+    undo: undefined,
     gameNumber: (s.gameNumber ?? 0) + 1,
     players: s.players.map((p) => ({ ...p, tokens: undefined, rings: undefined })),
   }
@@ -672,10 +689,14 @@ function takeCard(s: GameState, actor: PlayerId, cardId: CardId, zones: Zone[]):
 }
 
 /** For a card that was already taken from where it was. */
-function putOnDiscard(s: GameState, actor: PlayerId, cardId: CardId, how: LastMove['how']): GameState {
+function putOnDiscard(s: GameState, actor: PlayerId, cardId: CardId, how: DiscardedHow): GameState {
+  return { ...s, discard: [...s.discard, cardId], lastMove: { ...signature(s, actor), kind: s.cards[cardId], how } }
+}
+
+/** Who made a LastMove, and when. */
+function signature(s: GameState, actor: PlayerId) {
   const name = s.players.find((p) => p.id === actor)?.name ?? ''
-  const lastMove = { player: actor, name, kind: s.cards[cardId], how, version: s.version + 1 } // see bump()
-  return { ...s, discard: [...s.discard, cardId], lastMove }
+  return { player: actor, name, version: s.version + 1 } // see bump()
 }
 
 function without<T>(list: readonly T[], item: T): T[] {

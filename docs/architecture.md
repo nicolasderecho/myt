@@ -607,9 +607,25 @@ consumed, not one that was discarded). A second button that did exactly the same
   the place, and also decides if there is a button. This is an exception to "the server doesn't enforce the rules": a notice that says
   "consumió" about a card that can't be consumed would be false.
 - **`lastMove` in the state, not a history**. Clients show it when its version changes (`MoveNotices`), so who has just arrived isn't told old news.
-  A log of the game would start here: a list in place of the last one.
+  A log of the game would start here: a list in place of the last one. It also tells what was undone (§47).
 - **It leaks nothing**: the discard pile is public. A card played or drawn isn't told, because it may be secret.
 - **Flash with an object** needs no special case: use Flash, play the object, consume it.
+
+### 47. "Deshacer"
+Most mistakes can be corrected by hand, as at a real table. `undo` is for the few that can't, or only by looking at secret cards:
+"Barajar y mandar al mazo", "Barajar", "Agregar barrera" and "Abajo del mazo" (`UNDOABLE` in `src/shared/undo.ts`).
+- **It saves what the action changed, not a log of the game.** Replaying a log would need the same shuffles and the same code,
+  and a deploy in the middle of a game changes the code. A copy of the whole game would also undo what the others did since.
+- **Possible while the deck is exactly as the action left it.** All four change the deck, so the cards they put there are still there, and taking
+  them back can't lose or repeat any. What happens in the rest of the table is kept. Once somebody draws, it is too late.
+- **Checked when needed** (`undoOf()`), not forgotten when the deck changes: cards also go back to the deck when somebody vanishes (§22),
+  and every new way would have to remember it.
+- **Only the last one, and only for who did it.** Everybody is told (`lastMove`, §46), because it could be used to cheat.
+- **`GameState.undo` is secret**: it has the order of the deck. `viewFor()` sends only `canUndo`, the name of the action, and only to that player.
+- **No extra cost**: it is saved in the same row as the game, so there are no more writes than before.
+- **The button is always there, disabled if there is nothing to undo**, so ☰ and the others never move under a finger. ☰ is still the last one.
+  Where the four don't fit, they are narrower or two by two. `e2e/table.spec.ts` checks many sizes.
+- **Not yet**: the beer, the rings, "Reiniciar" and "Iniciar partida". They ask first (§41), and they change the players, who come and go meanwhile.
 
 ## Testing strategy
 

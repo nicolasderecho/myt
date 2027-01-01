@@ -64,6 +64,14 @@ describe('predict: what my view will look like once the server accepts my action
     expect(predict(none, { type, cardId, by: -1 })).toBe(none)
   })
 
+  it('hides "Deshacer" at once, so a double click is not sent twice', () => {
+    act('ana', { type: 'shuffle' })
+    const view = viewFor(s, 'ana')
+    expect(view.canUndo).toBe('shuffle')
+    const { canUndo: _, ...rest } = view
+    expect(predict(view, { type: 'undo' })).toEqual(rest)
+  })
+
   it('matches the server: return the cards I was looking at', () => {
     act('ana', { type: 'peekDeck', count: 3 })
     const [a, b, c] = s.peeks!.ana

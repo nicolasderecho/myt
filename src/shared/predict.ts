@@ -4,7 +4,7 @@
  * It works on the *view*, not the GameState, because the view is all the
  * client has. Only these are predicted: drags (they are what looks broken when a card
  * waits for the server), rotating (a key pressed several times in a row must feel
- * immediate), red gems and counters (so "−" can't be pressed once too often), passing the turn, and returning cards to the deck or ending a search or a showing, to close the dialog at once
+ * immediate), red gems and counters (so "−" can't be pressed once too often), passing the turn, hiding "Deshacer", and returning cards to the deck or ending a search or a showing, to close the dialog at once
  * (the F, E and R keys don't work while one is open). Anything that
  * can't be known here (what a shuffle does, what a face-down card is) returns the same
  * view, and simply waits.
@@ -114,6 +114,12 @@ export function predict(view: PlayerView, action: ClientAction): PlayerView {
     case 'pass': {
       if (view.turn?.player !== action.player || !canPass(view.players, view.turn, view.me)) return view
       return { ...view, turn: passTurn(view.players, view.turn) }
+    }
+
+    // Only the button, for the same reason. What the deck was like is secret.
+    case 'undo': {
+      const { canUndo: _, ...rest } = view
+      return rest
     }
 
     case 'stopShowing':

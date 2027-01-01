@@ -109,6 +109,8 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   // No kind: it is random, and the server chooses.
   z.object({ type: z.literal('takeRing') }),
   z.object({ type: z.literal('recycleDiscard') }),
+  // My last action, if it is one of UNDOABLE and the deck hasn't changed since.
+  z.object({ type: z.literal('undo') }),
   z.object({ type: z.literal('reset') }),
   // Without `first`, somebody at random. The server chooses, so nobody can cheat.
   z.object({ type: z.literal('start'), first: playerId.optional(), clockwise: z.boolean().optional() }),

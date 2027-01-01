@@ -91,17 +91,31 @@ test('on a phone, the row above the table is only as high as a card', async ({ i
   expect(table.y - (deck.y + deck.height)).toBeLessThan(12)
 })
 
-for (const [width, height, layout] of [[1920, 950, 'column'], [1440, 800, 'column'], [1280, 720, 'row'], [1366, 650, 'row'], [1024, 768, 'row'], [800, 600, 'column']] as const) {
-  test(`at ${width}x${height}, orb, gem and ☰ are together in a ${layout}, all of them in view`, async ({ isMobile }) => {
-    test.skip(isMobile, 'on phones they are above the table')
+// Phones, and windows at both sides of each limit in index.css.
+for (const [width, height, layout] of [
+  [320, 568, 'row'], [360, 640, 'row'], [412, 839, 'row'],
+  [641, 600, 'grid'], [800, 600, 'grid'], [900, 830, 'grid'], [1440, 785, 'grid'], [1440, 800, 'grid'],
+  [900, 845, 'column'], [1440, 845, 'column'], [1920, 950, 'column'],
+  [1000, 600, 'row'], [1024, 768, 'row'], [1280, 720, 'row'], [1366, 650, 'row'],
+] as const) {
+  test(`at ${width}x${height}, orb, gem, undo and ☰ are in a ${layout}, in that order and in view`, async ({ isMobile }) => {
+    test.skip(isMobile, 'the size is what matters, and it is set by hand')
     await ana.page.setViewportSize({ width, height })
-    const buttons = ['Pedir orbe', 'Pedir gema', 'Menú'].map((name) => ana.page.getByRole('button', { name, exact: true }))
+    const buttons = ['Pedir orbe', 'Pedir gema', 'Deshacer', 'Menú'].map((name) => ana.page.getByRole('button', { name, exact: true }))
     for (const button of buttons) await expect(button).toBeInViewport({ ratio: 1 })
-    const [orb, gem, menu] = await Promise.all(buttons.map(async (button) => (await button.boundingBox())!))
-    const [along, across] = layout === 'column' ? (['y', 'x'] as const) : (['x', 'y'] as const)
-    expect([gem[across], menu[across]]).toEqual([orb[across], orb[across]])
-    expect(gem[along]).toBeGreaterThan(orb[along])
-    expect(menu[along] - gem[along]).toBeCloseTo(gem[along] - orb[along], 0)
+    const boxes = await Promise.all(buttons.map(async (button) => (await button.boundingBox())!))
+    // For a finger, or for the mouse.
+    for (const box of boxes) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(width <= 640 ? 34 : 28)
+    for (const [i, next] of boxes.slice(1).entries()) {
+      const box = boxes[i]
+      const startsLine = layout === 'column' || (layout === 'grid' && i === 1)
+      if (startsLine) expect(next.y).toBeGreaterThanOrEqual(box.y + box.height)
+      else {
+        expect(next.y).toBe(box.y)
+        expect(next.x).toBeGreaterThanOrEqual(box.x + box.width)
+      }
+    }
+    expect(await ana.page.evaluate('document.documentElement.scrollWidth')).toBe(width)
   })
 }
 

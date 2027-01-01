@@ -74,7 +74,7 @@ it('a card that I turned face down in my hand has to be turned back first', asyn
 })
 
 describe('the notice', () => {
-  const move = (version: number, how: LastMove['how'], who = 'Bob', kind: CardKind = 'anulador'): Partial<PlayerView> => ({
+  const move = (version: number, how: Exclude<LastMove['how'], 'undone'>, who = 'Bob', kind: CardKind = 'anulador'): Partial<PlayerView> => ({
     version,
     lastMove: { player: who.toLowerCase(), name: who, kind, how, version },
   })

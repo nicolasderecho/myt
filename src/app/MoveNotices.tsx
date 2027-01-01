@@ -2,12 +2,13 @@
 import { useEffect, useState } from 'react'
 import { CARD_LABELS } from '../shared/cards'
 import type { LastMove, PlayerId } from '../shared/game'
+import { UNDOABLE_LABELS } from './UndoButton'
 
 /** As long as the animation in index.css. */
 const SHOWN_FOR = 4000
 
-const MINE = { used: 'Usaste', consumed: 'Consumiste', discarded: 'Descartaste' }
-const THEIRS = { used: 'usó', consumed: 'consumió', discarded: 'descartó' }
+const MINE = { used: 'Usaste', consumed: 'Consumiste', discarded: 'Descartaste', undone: 'Deshiciste' }
+const THEIRS = { used: 'usó', consumed: 'consumió', discarded: 'descartó', undone: 'deshizo' }
 
 export function MoveNotices({ lastMove, me }: { lastMove?: LastMove; me: PlayerId }) {
   // It starts with the one that was there when I came, which is old news.
@@ -25,13 +26,16 @@ export function MoveNotices({ lastMove, me }: { lastMove?: LastMove; me: PlayerI
       {moves.map((move) => (
         <Notice
           key={move.version}
-          text={`${move.player === me ? MINE[move.how] : `${move.name} ${THEIRS[move.how]}`} ${CARD_LABELS[move.kind]}`}
+          text={`${move.player === me ? MINE[move.how] : `${move.name} ${THEIRS[move.how]}`} ${objectOf(move)}`}
           onEnd={() => setMoves((all) => all.filter((m) => m !== move))}
         />
       ))}
     </p>
   )
 }
+
+const objectOf = (move: LastMove) =>
+  move.how === 'undone' ? `«${UNDOABLE_LABELS[move.action]}»` : CARD_LABELS[move.kind]
 
 function Notice({ text, onEnd }: { text: string; onEnd: () => void }) {
   useEffect(() => {

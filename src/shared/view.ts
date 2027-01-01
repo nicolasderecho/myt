@@ -10,6 +10,7 @@ import type { CardKind, GameId } from './cards'
 import type { Ring } from './rings'
 import type { Tokens } from './tokens'
 import type { Turn } from './turns'
+import { undoOf, type Undoable } from './undo'
 import { isSearchingDeck, type CardId, type GameState, type LastMove, type PlayerId } from './game'
 
 export interface VisibleCard {
@@ -64,6 +65,8 @@ export interface PlayerView {
   turn?: Turn
   /** What was last used, consumed or discarded. */
   lastMove?: LastMove
+  /** What "Deshacer" would undo. Only for who did it, and while it is possible. */
+  canUndo?: Undoable
   /** Absent until somebody wins. */
   winner?: { id: PlayerId; name: string }
   players: PlayerSummary[]
@@ -87,6 +90,7 @@ export function viewFor(s: GameState, me: PlayerId): PlayerView {
   const reveal = (id: CardId): VisibleCard => ({ id, kind: s.cards[id] })
   const shows = Object.entries(s.shows ?? {})
   const toMe = shows.filter(([, show]) => show.to === me)
+  const undo = undoOf(s, me)
   return {
     me,
     version: s.version,
@@ -94,6 +98,7 @@ export function viewFor(s: GameState, me: PlayerId): PlayerView {
     ...(s.gameNumber && { gameNumber: s.gameNumber }),
     ...(s.turn && { turn: s.turn }),
     ...(s.lastMove && { lastMove: s.lastMove }),
+    ...(undo && { canUndo: undo.action }), // nothing else of it: it has the order of the deck
     ...(s.winner && { winner: s.winner }),
     players: s.players.map((p) => ({
       ...p,

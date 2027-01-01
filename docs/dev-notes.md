@@ -32,6 +32,12 @@ Wi-Fi. That is plain http, where browsers hide some APIs, such as `crypto.random
 Wait until the page is the new one several times in a row: for a minute or two some answers are still
 the old version (architecture §29).
 
+## How much of Cloudflare's free plan is used
+- In the dashboard: Durable Objects → the usage of the account, and the "Metrics" tab of each class. The limits start again at 00:00 UTC.
+- The first one we would reach is 100,000 written rows a day: every action writes one. 20 WebSocket messages count as
+  one request (of 100,000), but the metrics show them all.
+- Not from the terminal: `cf billing usage query` answers 403 with the login of `cf auth login` (January 2027).
+
 ## Durable Objects gotchas
 - With hibernation, `ws.close()` from the server isn't noticed by a client that has never sent a message
   (seen locally with `cf` 1.4, in `vite dev` and `vite preview`; not checked in production). Messages do

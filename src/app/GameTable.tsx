@@ -40,6 +40,7 @@ import { Table } from './Table'
 import { TokenSupply } from './Tokens'
 import { TurnDialog } from './TurnDialog'
 import { TurnIcon } from './TurnIcon'
+import { UndoButton } from './UndoButton'
 import { useBackground } from './useBackground'
 import { useCardFlights } from './useCardFlights'
 import { useCardKeys } from './useCardKeys'
@@ -734,6 +735,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
 
             <div className="side-buttons">
               <TokenSupply onAsk={(token) => send({ type: 'askToken', token })} />
+              <UndoButton action={view.canUndo} onUndo={() => send({ type: 'undo' })} />
               <button
                 className="game-options"
                 aria-label="Menú"
