@@ -54,3 +54,33 @@ test('the newest message is always in view, and the box to write too', async ({ 
   await expect(chat(ana).getByRole('textbox')).toBeInViewport({ ratio: 1 })
   await ana.close()
 })
+
+test('the moves are in the other tab: the same for both, without secrets, also after a reload', async ({ browser }, testInfo) => {
+  const ana = await Player.create(browser, testInfo, 'Ana')
+  await ana.hostGame()
+  const bob = await Player.create(browser, testInfo, 'Bob')
+  await bob.joinGame(ana)
+  await ana.takeFromDeck('Gema', 'Libros')
+  await ana.handAction(0, 'Descartar')
+  await expect(ana.hand).toHaveCount(1)
+
+  const log = (player: Player) => chat(player).getByRole('tabpanel', { name: 'Registro' }).getByRole('listitem')
+  for (const player of [ana, bob]) {
+    await chatButton(player).click()
+    await chat(player).getByRole('tab', { name: 'Registro' }).click()
+  }
+  const expected = [/Ana.* se sentó/, /Bob.* se sentó/, /Ana.* buscó en el mazo$/, /tomó 2 cartas del mazo$/, /descartó Gema$/]
+  for (const player of [ana, bob]) await expect(log(player)).toHaveText(expected)
+
+  // Live, with the dialog open.
+  await chat(ana).getByRole('button', { name: 'Cerrar' }).click()
+  await ana.draw(2)
+  await expect(log(bob)).toHaveText([...expected, /robó 2 cartas$/])
+
+  await bob.page.reload()
+  await chatButton(bob).click()
+  await chat(bob).getByRole('tab', { name: 'Registro' }).click()
+  await expect(log(bob)).toHaveCount(6)
+  await ana.close()
+  await bob.close()
+})

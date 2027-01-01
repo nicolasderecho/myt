@@ -11,6 +11,7 @@
 import ReconnectingWebSocket from 'partysocket/ws'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { isTooFast, MAX_CHAT_MESSAGES, MESSAGES_PER_FLOOD, type ChatMessage } from '../shared/chat'
+import { mergeLog, type LogEntry } from '../shared/log'
 import type { Outage } from '../shared/outage'
 import { DAILY_LIMIT_CODE, ROOM_FULL_CODE, ROOM_GONE_CODE, type ClientAction, type ClientMessage, type ServerMessage } from '../shared/protocol'
 import { findOutage, ServerProblem } from './api'
@@ -33,6 +34,7 @@ const ANSWER_MS = 10_000
 export function useRoom(roomId: string, me: Identity) {
   const [room, dispatch] = useReducer(roomReducer, initialRoomState)
   const [chat, setChat] = useState<readonly ChatMessage[]>([])
+  const [log, setLog] = useState<readonly LogEntry[]>([])
   const chatTimes = useRef<number[]>([])
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const [problem, setProblem] = useState<ServerProblem | null>(null)
@@ -95,10 +97,13 @@ export function useRoom(roomId: string, me: Identity) {
         case 'left':
           return setStatus('left')
         case 'chatHistory':
+          setLog(message.log ?? [])
           return setChat(message.messages)
         case 'chatMessage':
           return setChat((chat) => [...chat, message.message].slice(-MAX_CHAT_MESSAGES))
-        default:
+        case 'state':
+        case 'error': // and not `default`: after a deploy, the server can send what this page doesn't know
+          if (message.type === 'state' && message.log) setLog((log) => mergeLog(log, message.log!))
           if ((message.ack ?? 0) >= lastSeq.current) clearTimeout(answerTimer.current)
           dispatch(message)
       }
@@ -143,5 +148,5 @@ export function useRoom(roomId: string, me: Identity) {
   }, [])
 
   const view = useMemo(() => currentView(room), [room])
-  return { view, status, error: room.error, problem, chat, send, sendChat, retry }
+  return { view, status, error: room.error, problem, chat, log, send, sendChat, retry }
 }

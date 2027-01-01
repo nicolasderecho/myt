@@ -8,6 +8,7 @@ import { useRef, useState, type MouseEvent } from 'react'
 import { CARD_LABELS, howToUse, isObject, lifeGemsOf } from '../shared/cards'
 import type { ChatMessage } from '../shared/chat'
 import type { CardId, PlayerId } from '../shared/game'
+import type { LogEntry } from '../shared/log'
 import type { ClientAction } from '../shared/protocol'
 import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
 import { playPosition } from '../shared/seats'
@@ -73,7 +74,7 @@ interface Props {
   onLeave: () => void
   onRename: (name: string) => void
   /** Apart from the view, because it isn't part of the game. Without it, no button. */
-  chat?: { messages: readonly ChatMessage[]; send: (text: string) => ChatResult }
+  chat?: { messages: readonly ChatMessage[]; log: readonly LogEntry[]; send: (text: string) => ChatResult }
 }
 
 export function GameTable({ view, send, onLeave, onRename, chat }: Props) {
@@ -760,6 +761,7 @@ export function GameTable({ view, send, onLeave, onRename, chat }: Props) {
               {chat && (
                 <Chat
                   messages={chat.messages}
+                  log={chat.log}
                   me={view.me}
                   open={chatting}
                   onOpen={() => setChatting(true)}

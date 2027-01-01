@@ -61,3 +61,8 @@ describe('chat messages', () => {
     expect(handle(hola, flood('bob'))).toMatchObject({ ok: true })
   })
 })
+
+it('logs each move, with its time', () => {
+  const r = handle(JSON.stringify({ type: 'action', action: { type: 'draw', count: 1 } }))
+  expect('state' in r && r.state.log?.at(-1)).toMatchObject({ name: 'Ana', text: 'robó una carta', at: 50_000 })
+})

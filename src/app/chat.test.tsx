@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { ChatMessage } from '../shared/chat'
+import type { LogEntry } from '../shared/log'
 import { Chat } from './Chat'
 import type { ChatResult } from './useRoom'
 
@@ -10,9 +11,11 @@ const message = (id: number, text: string, player = 'bob'): ChatMessage => ({
   id, text, player, name: player === 'bob' ? 'Bob' : 'Ana', seat: player === 'bob' ? 1 : 0, at: Date.UTC(2027, 0, 1, 12, 5),
 })
 
+const LOG: LogEntry[] = [{ id: 1, player: 'bob', name: 'Bob', seat: 1, text: 'robó una carta', at: Date.UTC(2027, 0, 1, 12, 7) }]
+
 function Table({ messages, onSend }: { messages: ChatMessage[]; onSend: (text: string) => ChatResult }) {
   const [open, setOpen] = useState(false)
-  return <Chat messages={messages} me="ana" open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)} onSend={onSend} />
+  return <Chat messages={messages} log={LOG} me="ana" open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)} onSend={onSend} />
 }
 
 function setup(messages: ChatMessage[] = [], result: ChatResult = 'sent') {
@@ -84,5 +87,39 @@ describe('Chat', () => {
     await user.click(screen.getByRole('button', { name: 'Cerrar' }))
     now([message(3, 'otro'), message(4, 'mío', 'ana')])
     expect(notices()).toBeEmptyDOMElement()
+  })
+
+  it('has the moves in another tab, and keeps what I was writing', async () => {
+    const { user } = setup([message(1, 'hola')])
+    await user.click(button())
+    expect(screen.getByRole('tab', { name: 'Chat' })).toHaveAttribute('aria-selected', 'true')
+    await user.type(write(), 'a medias')
+    await user.click(screen.getByRole('tab', { name: 'Registro' }))
+    const panel = screen.getByRole('tabpanel', { name: 'Registro' })
+    expect(within(panel).getByRole('listitem').textContent).toMatch(/^\d\d:07 Bob robó una carta$/)
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    await user.keyboard('{ArrowLeft}')
+    expect(screen.getByRole('tab', { name: 'Chat' })).toHaveFocus()
+    expect(write()).toHaveValue('a medias')
+  })
+
+  it('messages that arrive while I look at the moves are unread, and the next time it opens on them', async () => {
+    const { user, now } = setup()
+    await user.click(button())
+    await user.click(screen.getByRole('tab', { name: 'Registro' }))
+    now([message(1, 'hola')])
+    expect(screen.getByRole('tab', { name: 'Chat (1 sin leer)' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }))
+    await user.click(button())
+    expect(screen.getByRole('tab', { name: 'Chat' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('otherwise it opens on the tab I left', async () => {
+    const { user } = setup([message(1, 'hola')])
+    await user.click(button())
+    await user.click(screen.getByRole('tab', { name: 'Registro' }))
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }))
+    await user.click(button())
+    expect(screen.getByRole('tab', { name: 'Registro' })).toHaveAttribute('aria-selected', 'true')
   })
 })

@@ -56,7 +56,8 @@ card images of a game take about 1-2 MB.
 - **When the deck runs out**: "Barajar y mandar al mazo" in the discard pile's menu shuffles the
   discarded cards and puts them below any cards left in the deck.
 - **Chat**: the button below the others, with how many messages you haven't read. A new message also shows for a moment over the table.
-  The last 50 are kept, until the room is deleted.
+  The last 50 are kept, until the room is deleted. Its other tab, "Registro", has the last 50 moves: who did what, and when, without revealing
+  hidden cards.
 - **Undo**: after "Barajar y mandar al mazo", "Barajar", "Agregar barrera", "Abajo del mazo" or "Tomar cerveza", the arrow next to the orb and the gem
   undoes that action and tells everybody. It is only for who did it, and until the deck changes again (somebody draws a card, for example).
   The beer can be undone until another game starts, in case somebody had an answer to the last gem.

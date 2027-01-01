@@ -42,6 +42,7 @@ sandbox: it enforces physical card consistency, not the game's rules.
   in `clientActionSchema`.
 - If you change what `play`, `playFromDeck`, `move`, `moveInHand`, `returnPeeked`, `searchDeck`, `stopShowing`, `takeShown`, `changeLifeGems`, `changeCounter`, `pass` or `undo` do, or add a new
   drag, update `src/shared/predict.ts` and its tests too: it repeats that logic in the client.
+- A new action needs its text in `describe()` (`src/shared/log.ts`), or `null`. It must only say what everybody can see.
 - Anything secret must be stripped in `viewFor()` (`src/shared/view.ts`), with
   a test proving it doesn't leak.
 - Components take dependencies via props (`send`, `api`) so they can be tested

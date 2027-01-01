@@ -683,7 +683,19 @@ Cloudflare's free plan stops what needs the server until 00:00 UTC. The page its
 - **The dialog is in the upper half of the screen**, so the keyboard of a phone doesn't cover it, without measuring the keyboard.
 - **The button is below the other four**, in the height that the piles already used on phones. In wide and low windows the names of the
   piles go on top of the cards to leave room for it.
-- **Next**: a log of the moves, in a second tab ("Registro"). Its entries have to go through `viewFor()`, or they would reveal hidden cards.
+
+### 52. The log of moves ("Registro")
+The second tab of the chat dialog: "21:05 Ana robó 3 cartas". `logged()` in `src/shared/log.ts` writes an entry after each action.
+- **It only says what everybody saw**, so it is the same for all and there is nothing to filter: a card has a name only if it was face up or went to
+  the discard pile. Taking one from the discard pile doesn't say which, as on the screen. `log.test.ts` plays thousands of random moves and checks it.
+- **One function with every action, without `default`**: when an action is added, TypeScript asks what its entry says. `null` is for what is only
+  arranging things (dragging, rotating), and for connecting and disconnecting, which phones do all the time.
+- **Text, not data**: nothing else uses the entries. An AI player or statistics would need the actions themselves.
+- **Saved inside `GameState`**, so it costs no extra written rows. A new game keeps it. It is apart from `applyAction()` because it needs the time,
+  and the game core has no clock: `applyAndLog()` in the worker joins them.
+- **Sent apart from the view**: all of it when connecting (`chatHistory`), and then only what is new, with the `state` that it caused.
+- **Repeated moves are one entry** ("robó 3 cartas"): it grows while it is the last one, so the page replaces the one with the same id (`mergeLog()`).
+- **The last 50**, apart from the 50 messages: there are many more moves, and they would push out the conversation.
 
 ## Testing strategy
 

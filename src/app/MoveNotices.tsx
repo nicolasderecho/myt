@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { CARD_LABELS } from '../shared/cards'
 import type { LastMove, PlayerId } from '../shared/game'
-import { UNDOABLE_LABELS } from './UndoButton'
+import { UNDOABLE_LABELS } from '../shared/undo'
 
 /** As long as the animation in index.css. */
 const SHOWN_FOR = 4000

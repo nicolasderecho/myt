@@ -9,6 +9,7 @@
 import { z } from 'zod'
 import { GAMES } from './cards'
 import { MAX_CHAT_LENGTH, type ChatMessage } from './chat'
+import type { LogEntry } from './log'
 import type { Outage } from './outage'
 import { RING_KINDS } from './rings'
 import { ROTATION_STEP } from './rotation'
@@ -151,12 +152,13 @@ export const DAILY_LIMIT_CODE = 4029
 /** Server → client. The server only ever sends a player *their own* view. */
 export type ServerMessage =
   /** `ack`: the `seq` this answers. Absent when caused by someone else. */
-  | { type: 'state'; view: PlayerView; ack?: number }
+  /** `log`: only the entries that are new or changed. The same for everybody, so it isn't in the view. */
+  | { type: 'state'; view: PlayerView; ack?: number; log?: LogEntry[] }
   | { type: 'error'; message: string; ack?: number }
   /** Confirms `giveUpSeat`, to all the tabs of that player. */
   | { type: 'left' }
-  /** All the chat, when I connect, before the first `state`. Then, each new message. */
-  | { type: 'chatHistory'; messages: ChatMessage[] }
+  /** All the chat and the log, when I connect, before the first `state`. Then, each new message. */
+  | { type: 'chatHistory'; messages: ChatMessage[]; log?: LogEntry[] }
   | { type: 'chatMessage'; message: ChatMessage }
   /** An action couldn't be saved, so nobody can go on playing. */
   | { type: 'outage'; outage: Outage }

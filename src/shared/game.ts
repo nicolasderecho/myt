@@ -14,6 +14,7 @@
  * cards you are allowed to touch (e.g. not another player's hand).
  */
 import { CARD_COUNTERS, buildDeckKinds, howToUse, isObject, lifeGemsOf, type CardKind, type GameId } from './cards'
+import type { LogEntry } from './log'
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
@@ -107,8 +108,10 @@ export interface GameState {
   turn?: Turn
   /** Who won this game. With the name, because they can leave. */
   winner?: { id: PlayerId; name: string }
-  /** To tell everybody. Only the last one: there is no history. */
+  /** To tell everybody, for a moment. */
   lastMove?: LastMove
+  /** The last moves, in words. Public. Written by logged(), not here: it needs the time. A new game doesn't clear it. */
+  log?: LogEntry[]
   /** How to undo the last action that can't be undone by hand. Secret. Read it with undoOf(), which says if it still can. */
   undo?: Undo
   /** How many times cards were shuffled, for clients to show it: nothing else in a view tells. */

@@ -18,13 +18,14 @@ import { DurableObject, exports } from 'cloudflare:workers'
 import type { ChatMessage } from '../src/shared/chat'
 import type { GameId } from '../src/shared/cards'
 import { applyAction, assignSeats, createGame, dropMissing, type Action, type GameState, type PlayerId } from '../src/shared/game'
+import type { LogEntry } from '../src/shared/log'
 import { outageOf } from '../src/shared/outage'
 import { ROOM_FULL_CODE, ROOM_GONE_CODE, playerNameSchema, type ServerMessage } from '../src/shared/protocol'
 import { randomRng } from '../src/shared/rng'
 import { viewFor } from '../src/shared/view'
 import { LOBBY_NAME } from './lobby'
 import { refuse } from './refuse'
-import { handleClientMessage } from './room-logic'
+import { applyAndLog, handleClientMessage } from './room-logic'
 
 interface Attachment {
   playerId: PlayerId
@@ -113,7 +114,7 @@ export class GameRoom extends DurableObject<Env> {
     this.ctx.acceptWebSocket(server)
     server.serializeAttachment({ playerId } satisfies Attachment)
     // Before the game: the page appears with the first `state`, and what it already has is not news.
-    send(server, { type: 'chatHistory', messages: this.chat })
+    send(server, { type: 'chatHistory', messages: this.chat, log: this.game.log ?? [] })
     await this.commit(playerId, join)
     if ((await this.ctx.storage.getAlarm()) === null) await this.scheduleCheck()
     return new Response(null, { status: 101, webSocket: client })
@@ -202,7 +203,7 @@ export class GameRoom extends DurableObject<Env> {
   /** Apply a server-originated action (join/leave), then persist + broadcast. */
   private async commit(playerId: PlayerId, action: Action) {
     if (!this.game) return
-    const result = applyAction(this.game, playerId, action, this.rng)
+    const result = applyAndLog(this.game, playerId, action, this.rng, Date.now())
     if (result.ok) await this.save(result.state)
     await this.reportToLobby(this.game)
   }
@@ -211,18 +212,19 @@ export class GameRoom extends DurableObject<Env> {
   private async save(state: GameState, answering?: Answering) {
     // First saved: if it fails (the daily limit), the game in memory must stay as it was.
     await this.ctx.storage.put(STATE_KEY, state)
+    const old = this.game?.log ?? []
     this.game = state
-    this.broadcast(answering)
+    this.broadcast(answering, state.log?.filter((entry) => !old.includes(entry)))
   }
 
   /** Every socket gets the view of ITS player — never the full state. */
-  private broadcast(answering?: Answering) {
+  private broadcast(answering?: Answering, newLog: LogEntry[] = []) {
     if (!this.game) return
     for (const ws of this.sockets()) {
       const { playerId } = attachment(ws)
       if (!this.game.players.some((p) => p.id === playerId)) continue // just left, about to close
       const ack = ws === answering?.ws ? answering.ack : undefined
-      send(ws, { type: 'state', view: viewFor(this.game, playerId), ack })
+      send(ws, { type: 'state', view: viewFor(this.game, playerId), ack, ...(newLog.length > 0 && { log: newLog }) })
     }
   }
 

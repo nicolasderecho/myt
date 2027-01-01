@@ -17,6 +17,15 @@ import type { Turn } from './turns'
 export const UNDOABLE = ['recycleDiscard', 'shuffle', 'addBarrier', 'returnToDeck', 'drinkBeer'] as const
 export type Undoable = (typeof UNDOABLE)[number]
 
+/** As in the menus where they were chosen. */
+export const UNDOABLE_LABELS: Record<Undoable, string> = {
+  recycleDiscard: 'Barajar y mandar al mazo',
+  shuffle: 'Barajar',
+  addBarrier: 'Agregar barrera',
+  returnToDeck: 'Abajo del mazo',
+  drinkBeer: 'Tomar cerveza',
+}
+
 /** Secret: it has the order of the deck. A player is only told that they can undo, by viewFor(). */
 export type Undo = { player: PlayerId } & (DeckUndo | BeerUndo)
 
