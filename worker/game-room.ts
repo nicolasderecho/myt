@@ -21,7 +21,7 @@ import { ROOM_FULL_CODE, ROOM_GONE_CODE, playerNameSchema, type ServerMessage } 
 import { randomRng } from '../src/shared/rng'
 import { viewFor } from '../src/shared/view'
 import { LOBBY_NAME } from './lobby'
-import { EMPTY_ROOM_MS, emptyRoomFate, handleClientMessage } from './room-logic'
+import { handleClientMessage } from './room-logic'
 
 interface Attachment {
   playerId: PlayerId
@@ -34,15 +34,12 @@ interface Answering {
 
 const STATE_KEY = 'state'
 const ROOM_ID_KEY = 'roomId'
-const EMPTY_SINCE_KEY = 'emptySince'
 /** How often a room with players checks that they are still there. Each check is a billed request. */
 const CHECK_PLAYERS_MS = 5 * 60_000
 
 export class GameRoom extends DurableObject<Env> {
   private game: GameState | undefined
   private roomId: string | undefined
-  /** When the last player went away. Absent while somebody is here. */
-  private emptySince: number | undefined
   private rng = randomRng()
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -53,7 +50,6 @@ export class GameRoom extends DurableObject<Env> {
       const saved = await ctx.storage.get<GameState>(STATE_KEY)
       this.game = saved && assignSeats(saved)
       this.roomId = await ctx.storage.get<string>(ROOM_ID_KEY)
-      this.emptySince = await ctx.storage.get<number>(EMPTY_SINCE_KEY)
       await this.dropMissingPlayers()
     })
   }
@@ -61,24 +57,34 @@ export class GameRoom extends DurableObject<Env> {
   /**
    * Runs every CHECK_PLAYERS_MS while there are players. Alarms are saved in storage, so
    * after a crash this also wakes up a room that nobody opens again.
-   * Without players, it fires once more when it is time to delete the room.
+   * The last one tells the lobby that nobody is here, in case it didn't get the news.
    */
   async alarm() {
     await this.dropMissingPlayers()
     if (this.sockets().length > 0) return this.scheduleCheck()
-    // The server stopped without seeing the last one go, so it counts from now.
-    if (this.emptySince === undefined) return this.markEmpty()
-    const fate = emptyRoomFate(this.emptySince, Date.now())
-    if (fate === 'delete') await this.deleteRoom()
-    else await this.ctx.storage.setAlarm(fate.lookAgainAt)
+    if (this.game) await this.reportToLobby(this.game)
   }
 
   /** Called by the Worker when the room is created, which is the only way to have one. */
-  async setUp(game: GameId): Promise<void> {
+  async setUp(roomId: string, game: GameId): Promise<void> {
     if (this.game) return
+    this.roomId = roomId
     this.game = createGame(this.rng, game)
-    await this.ctx.storage.put(STATE_KEY, this.game)
-    await this.markEmpty() // the one who creates it may never enter
+    await this.ctx.storage.put({ [ROOM_ID_KEY]: roomId, [STATE_KEY]: this.game })
+  }
+
+  /** How many players are here. For the lobby's cleanup. */
+  async check() {
+    return { deleted: false, players: new Set(this.sockets().map((ws) => attachment(ws).playerId)).size }
+  }
+
+  /** The lobby decides when, but the room has the last word: it knows if there is somebody. */
+  async deleteIfEmpty() {
+    if (this.sockets().length > 0) return this.check()
+    // First in memory, so nobody can enter meanwhile.
+    this.game = this.roomId = undefined
+    await this.ctx.storage.deleteAll() // the alarm too. An object with nothing stored stops existing.
+    return { deleted: true, players: 0 }
   }
 
   /** Called by the Worker with a WebSocket upgrade request. */
@@ -93,24 +99,12 @@ export class GameRoom extends DurableObject<Env> {
     // Before writing anything, or asking for an old room would leave something stored again.
     if (!this.game) return refuse(ROOM_GONE_CODE, 'Room gone')
 
-    if (!this.roomId) {
-      this.roomId = url.searchParams.get('roomId') ?? undefined
-      await this.ctx.storage.put(ROOM_ID_KEY, this.roomId)
-    }
-
     const join = { type: 'join', name: name.data } as const
-    // Again: it could have been deleted during the `await` above.
-    if (!this.game) return refuse(ROOM_GONE_CODE, 'Room gone')
     if (!applyAction(this.game, playerId, join, this.rng).ok) return refuse(ROOM_FULL_CODE, 'Room full')
     // No `await` since the check, so nobody else can have taken the seat in between.
     const [client, server] = Object.values(new WebSocketPair())
     this.ctx.acceptWebSocket(server)
     server.serializeAttachment({ playerId } satisfies Attachment)
-    if (this.emptySince !== undefined) {
-      this.emptySince = undefined
-      await this.ctx.storage.delete(EMPTY_SINCE_KEY)
-      await this.scheduleCheck() // instead of the one that would delete it
-    }
     await this.commit(playerId, join)
     if ((await this.ctx.storage.getAlarm()) === null) await this.scheduleCheck()
     return new Response(null, { status: 101, webSocket: client })
@@ -158,22 +152,6 @@ export class GameRoom extends DurableObject<Env> {
     const { playerId } = ws.deserializeAttachment() as Attachment
     const stillHere = this.sockets().some((s) => s !== ws && attachment(s).playerId === playerId)
     if (!stillHere) await this.commit(playerId, { type: 'leave' })
-    if (!this.sockets().some((s) => s !== ws)) await this.markEmpty()
-  }
-
-  /** Starts counting the time until the room is deleted. */
-  private async markEmpty() {
-    if (!this.game) return // already deleted
-    this.emptySince = Date.now()
-    await this.ctx.storage.put(EMPTY_SINCE_KEY, this.emptySince)
-    await this.ctx.storage.setAlarm(this.emptySince + EMPTY_ROOM_MS)
-  }
-
-  /** An object with nothing stored stops existing. The lobby had already dropped it from its list. */
-  private async deleteRoom() {
-    // First in memory, so nobody can enter meanwhile.
-    this.game = this.roomId = this.emptySince = undefined
-    await this.ctx.storage.deleteAll() // the alarm too
   }
 
   /**

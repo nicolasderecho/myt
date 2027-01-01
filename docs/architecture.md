@@ -277,7 +277,7 @@ the tab (`src/app/useRooms.ts`).
   protection (reloading the page skips it). After an error there is no wait.
 - **Coming from a room, the first load waits 0.5 s** (`App.tsx`), so the server has seen the player
   leave. Otherwise the list still counted them, and nothing would correct it.
-- **`Lobby.list()` only writes when it drops an abandoned room**: written rows are limited too.
+- **`Lobby.list()` never writes**, and `setPlayers()` only when the number changed: written rows are limited too.
   Player counts are saved by `setPlayers()` when they change.
 - Pushing changes over a WebSocket would be instant, but it isn't worth the extra connection handling.
 
@@ -545,7 +545,7 @@ Leaving with something to lose, "Reiniciar", removing a player, "Tomar cerveza" 
 
 ### 42. Creating a room, private rooms and sharing
 `NewRoomDialog` asks for a name (or "Mesa de Ana"), the game and if the room is private. `POST /api/rooms` checks it with `newRoomSchema`.
-- **A private room is one that isn't registered in the `Lobby` DO.** Nothing else: a room works without being listed.
+- **A private room is one with `isPrivate` in the `Lobby` DO**, which `visibleRooms()` leaves out. The lobby knows it only to delete it (§49).
   Whoever has the link can enter, so its id is a whole UUID, too long to guess, instead of 8 characters.
 - **It has no name**, because only the list shows it.
 - **No password yet.** The room itself would have to check it, since a link skips the lobby: store a hash when it is
@@ -641,8 +641,15 @@ Shuffling changed nothing on the screen, so nobody knew if it had worked. Now so
 ### 49. Rooms are deleted after 6 hours empty
 The lobby only lists rooms with players, so an empty one looked gone, but its game was saved forever and its link still worked.
 - **6 hours, not at once**: everybody may lose the connection, or stop to eat, and the game should still be there.
-- **The same alarm as in §22.** While there are players it looks every 5 minutes if they are still there. When the last one goes, `emptySince` is
-  saved and the alarm is moved to when the room has to be deleted. Nothing runs in between, and it costs two written rows.
+- **A cron, every hour** (`triggers` in `cloudflare.config.ts` → `scheduled()` in `worker/index.ts` → `Lobby.deleteEmptyRooms()`). So a room
+  lasts between 6 and 7 hours. It used to be an alarm in each room, but a failed alarm is only retried 6 times in a couple of minutes: if it
+  fired with the daily limit reached, that room would have stayed forever. If a run of the cron fails, the next one does its work.
+- **The lobby follows every room**, because a Worker can't ask Cloudflare which objects exist. It saves when the number of players
+  changed (`changedAt`), and hides the private ones in `visibleRooms()`.
+- **The room has the last word** (`deleteIfEmpty()`): with somebody connected it refuses, even if the lobby believed it was empty.
+- **Rooms that seem occupied are asked too**, after 6 hours without changes: the news that the last player left can be lost. If it was,
+  their 6 hours start then. A room leaves the lobby's list only once it answers that it was deleted.
+- **Rooms from before this** aren't in that list. They get in the first time they report their players, which their pending alarm also does.
 - **Also a room where nobody ever entered**: it counts from when it was created.
 - **`deleteAll()`** leaves nothing stored, and a Durable Object with nothing stored stops existing.
 - **Only "Crear partida" creates rooms.** Any address used to, always with the base game, so an old link would have opened an

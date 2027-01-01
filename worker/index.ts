@@ -31,12 +31,13 @@ export default {
       const body = newRoomSchema.safeParse(await request.json().catch(() => null))
       if (!body.success) return new Response('Invalid room', { status: 400 })
       const { hostName, roomName = defaultRoomName(hostName), game, isPrivate } = body.data
-      // A private room is just one that the lobby doesn't know about. Its id is all that keeps
-      // strangers out, so it's too long to guess.
+      // The list doesn't show private rooms. Their id is all that keeps strangers out, so it's too
+      // long to guess.
       const id = isPrivate ? crypto.randomUUID() : crypto.randomUUID().slice(0, 8)
-      // Before anybody can enter: the first player to connect would get a room of the base game.
-      await exports.GameRoom.getByName(id).setUp(game)
-      if (!isPrivate) await lobby.create({ id, name: roomName, players: 0, createdAt: Date.now(), game })
+      // The lobby first: a room that it doesn't know would never be deleted.
+      await lobby.create({ id, name: roomName, players: 0, createdAt: Date.now(), game, isPrivate })
+      // Before answering: nobody can enter a room that isn't set up.
+      await exports.GameRoom.getByName(id).setUp(id, game)
       return Response.json({ id }, { status: 201 })
     }
 
@@ -46,12 +47,14 @@ export default {
       if (request.headers.get('Upgrade') !== 'websocket') {
         return new Response('Expected WebSocket', { status: 426 })
       }
-      const roomId = match[1]
-      const forwarded = new URL(request.url)
-      forwarded.searchParams.set('roomId', roomId)
-      return exports.GameRoom.getByName(roomId).fetch(new Request(forwarded, request))
+      return exports.GameRoom.getByName(match[1]).fetch(request)
     }
 
     return new Response('Not found', { status: 404 })
+  },
+
+  /** Every hour: the cron in cloudflare.config.ts. */
+  async scheduled() {
+    await exports.Lobby.getByName(LOBBY_NAME).deleteEmptyRooms()
   },
 } satisfies ExportedHandler<Env>

@@ -39,6 +39,7 @@ the old version (architecture §29).
 - Not from the terminal: `cf billing usage query` answers 403 with the login of `cf auth login` (January 2027).
 
 ## Durable Objects gotchas
+- Crons don't run by themselves in `npm run dev`. To run ours: `curl localhost:5173/cdn-cgi/local/scheduled`.
 - With hibernation, `ws.close()` from the server isn't noticed by a client that has never sent a message
   (seen locally with `cf` 1.4, in `vite dev` and `vite preview`; not checked in production). Messages do
   arrive. So `giveUpSeat` is answered with a message, and the page closes the socket. The full room code

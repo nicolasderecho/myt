@@ -142,7 +142,7 @@ npm run deploy     # type-check, build and upload
 - No `.env` file is needed: the app has no secrets, and `cf` keeps its login outside the project.
 - Pushing to GitHub doesn't deploy anything.
 - Deploying may disconnect players for a moment. They reconnect by themselves, and rooms are saved.
-- A room is deleted after 6 hours with nobody in it (`EMPTY_ROOM_MS` in `worker/room-logic.ts`).
+- A room is deleted after 6 to 7 hours with nobody in it: `EMPTY_ROOM_MS` in `src/shared/lobby.ts`, checked by an hourly cron.
 
 ## Tech stack
 
