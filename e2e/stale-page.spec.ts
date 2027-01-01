@@ -50,9 +50,11 @@ test('does not reload forever: after some tries it leaves a button', async ({ pa
 test('keeps the address, so a link to a room still works', async ({ page }) => {
   await page.clock.install()
   await breakScript(page, 1)
-  await page.goto('/room/stale-page-test')
+  const created = await page.request.post('/api/rooms', { data: { hostName: 'Ana', isPrivate: true } })
+  const { id } = (await created.json()) as { id: string }
+  await page.goto(`/room/${id}`)
   await expect(updating(page)).toBeVisible()
   await page.clock.runFor(3000)
   await expect(page.getByRole('region', { name: 'Mesa' })).toBeVisible()
-  await expect(page).toHaveURL(/\/room\/stale-page-test$/)
+  await expect(page).toHaveURL(new RegExp(`/room/${id}$`))
 })

@@ -638,6 +638,17 @@ Shuffling changed nothing on the screen, so nobody knew if it had worked. Now so
 - **CSS, not the Web Animations API** as the flights: the cards don't go anywhere, so there is nothing to measure.
 - **0.6 s, and never in the way**: it is drawn over the deck without receiving clicks. With `prefers-reduced-motion` nothing moves.
 
+### 49. Rooms are deleted after 6 hours empty
+The lobby only lists rooms with players, so an empty one looked gone, but its game was saved forever and its link still worked.
+- **6 hours, not at once**: everybody may lose the connection, or stop to eat, and the game should still be there.
+- **The same alarm as in §22.** While there are players it looks every 5 minutes if they are still there. When the last one goes, `emptySince` is
+  saved and the alarm is moved to when the room has to be deleted. Nothing runs in between, and it costs two written rows.
+- **Also a room where nobody ever entered**: it counts from when it was created.
+- **`deleteAll()`** leaves nothing stored, and a Durable Object with nothing stored stops existing.
+- **Only "Crear partida" creates rooms.** Any address used to, always with the base game, so an old link would have opened an
+  empty table, maybe of another game. Now the server closes the connection with `ROOM_GONE_CODE`, as with a full room, and the page says "Esta mesa ya no existe".
+  Nothing is written before that check, or looking for an old room would store it again.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

@@ -10,11 +10,14 @@
  */
 import ReconnectingWebSocket from 'partysocket/ws'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { ROOM_FULL_CODE, type ClientAction, type ClientMessage, type ServerMessage } from '../shared/protocol'
+import { ROOM_FULL_CODE, ROOM_GONE_CODE, type ClientAction, type ClientMessage, type ServerMessage } from '../shared/protocol'
 import type { Identity } from './identity'
 import { currentView, initialRoomState, roomReducer } from './roomState'
 
-export type ConnectionStatus = 'connecting' | 'open' | 'closed' | 'full' | 'left'
+export type ConnectionStatus = 'connecting' | 'open' | 'closed' | 'full' | 'gone' | 'left'
+
+/** The server doesn't let me in, and trying again wouldn't help. */
+const REFUSALS: Partial<Record<number, ConnectionStatus>> = { [ROOM_FULL_CODE]: 'full', [ROOM_GONE_CODE]: 'gone' }
 
 export function useRoom(roomId: string, me: Identity) {
   const [room, dispatch] = useReducer(roomReducer, initialRoomState)
@@ -38,7 +41,7 @@ export function useRoom(roomId: string, me: Identity) {
     const ws = new ReconnectingWebSocket(
       url,
       [],
-      { shouldReconnectOnClose: (e) => e.code !== ROOM_FULL_CODE }, // trying again wouldn't help
+      { shouldReconnectOnClose: (e) => !REFUSALS[e.code] },
     )
     socket.current = ws
 
@@ -46,7 +49,7 @@ export function useRoom(roomId: string, me: Identity) {
       setStatus('open')
       dispatch({ type: 'connected' })
     })
-    ws.addEventListener('close', (e) => setStatus(e.code === ROOM_FULL_CODE ? 'full' : 'closed'))
+    ws.addEventListener('close', (e) => setStatus(REFUSALS[e.code] ?? 'closed'))
     ws.addEventListener('message', (event) => {
       const message = JSON.parse(event.data as string) as ServerMessage
       if (message.type === 'left') setStatus('left')

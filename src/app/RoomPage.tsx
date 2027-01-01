@@ -29,15 +29,10 @@ export function RoomPage({ roomId, me, onRename, onLeave }: {
   }
 
   if (status === 'full') {
-    return (
-      <main className="room-full">
-        <h1>La sala está llena</h1>
-        <p>Ya hay {MAX_PLAYERS} jugadores en esta partida.</p>
-        <button className="primary" onClick={onLeave}>
-          Volver al inicio
-        </button>
-      </main>
-    )
+    return <Refused title="La sala está llena" text={`Ya hay ${MAX_PLAYERS} jugadores en esta partida.`} onLeave={onLeave} />
+  }
+  if (status === 'gone') {
+    return <Refused title="Esta mesa ya no existe" text="Las mesas se borran cuando pasan varias horas vacías." onLeave={onLeave} />
   }
 
   if (!view) {
@@ -56,5 +51,17 @@ export function RoomPage({ roomId, me, onRename, onLeave }: {
         <GameTable view={view} send={send} onLeave={leave} onRename={rename} />
       </GameContext>
     </>
+  )
+}
+
+function Refused({ title, text, onLeave }: { title: string; text: string; onLeave: () => void }) {
+  return (
+    <main className="room-refused">
+      <h1>{title}</h1>
+      <p>{text}</p>
+      <button className="primary" onClick={onLeave}>
+        Volver al inicio
+      </button>
+    </main>
   )
 }

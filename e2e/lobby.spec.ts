@@ -40,6 +40,32 @@ test.describe('Lobby', () => {
     await bob.close()
   })
 
+  test('a link to a room that does not exist says so, and leads back to the lobby', async ({ browser }, testInfo) => {
+    const ana = await Player.create(browser, testInfo, 'Ana')
+    for (const visit of ['the first time', 'again: looking at it must not create it']) {
+      await test.step(visit, async () => {
+        await ana.page.goto('/room/old-room')
+        await expect(ana.page.getByRole('heading', { name: 'Esta mesa ya no existe' })).toBeVisible()
+      })
+    }
+    await ana.page.getByRole('button', { name: 'Volver al inicio' }).click()
+    await expect(ana.page.getByRole('button', { name: 'Crear partida' })).toBeVisible()
+    await ana.close()
+  })
+
+  test('a room that was left empty is still there for a while', async ({ browser }, testInfo) => {
+    const ana = await Player.create(browser, testInfo, 'Ana')
+    await ana.hostGame()
+    await ana.draw(2)
+    await expect(ana.hand).toHaveCount(2)
+    const url = ana.page.url()
+    await ana.page.goto('/')
+    await expect(ana.page.getByRole('button', { name: 'Crear partida' })).toBeVisible()
+    await ana.page.goto(url)
+    await expect(ana.hand).toHaveCount(2)
+    await ana.close()
+  })
+
   test('a room takes 4 players, and a fifth is told that it is full', async ({ browser }, testInfo) => {
     const ana = await Player.create(browser, testInfo, 'Ana')
     await ana.hostGame()

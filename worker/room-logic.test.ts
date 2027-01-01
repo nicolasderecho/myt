@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyAction, createGame } from '../src/shared/game'
 import { createRng } from '../src/shared/rng'
-import { handleClientMessage } from './room-logic'
+import { EMPTY_ROOM_MS, emptyRoomFate, handleClientMessage } from './room-logic'
 
 const rng = createRng(5)
 const seated = () => {
@@ -33,5 +33,20 @@ describe('handleClientMessage', () => {
     const msg = (action: object) => JSON.stringify({ type: 'action', seq: 7, action })
     expect(handleClientMessage(seated(), 'ana', msg({ type: 'draw', count: 1 }), rng)).toMatchObject({ ok: true, ack: 7 })
     expect(handleClientMessage(seated(), 'ana', msg({ type: 'flip', cardId: 'c1' }), rng)).toMatchObject({ ok: false, ack: 7 })
+  })
+})
+
+describe('emptyRoomFate: what to do with a room that nobody is in', () => {
+  const now = 1_000_000_000
+
+  it('deletes it after 6 hours', () => {
+    expect(EMPTY_ROOM_MS).toBe(6 * 60 * 60 * 1000)
+    expect(emptyRoomFate(now - EMPTY_ROOM_MS, now)).toBe('delete')
+    expect(emptyRoomFate(now - 2 * EMPTY_ROOM_MS, now)).toBe('delete')
+  })
+
+  it('before that, says when to look again', () => {
+    expect(emptyRoomFate(now, now)).toEqual({ lookAgainAt: now + EMPTY_ROOM_MS })
+    expect(emptyRoomFate(now - EMPTY_ROOM_MS + 1, now)).toEqual({ lookAgainAt: now + 1 })
   })
 })

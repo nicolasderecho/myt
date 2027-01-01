@@ -101,4 +101,3 @@ Do this after any visual change; it has caught real layout bugs.
   long press on Android. iOS Safari doesn't fire it on long press, so both
   piles also have a ⋯ button. Not tried on a real iPhone.
 - The lobby list doesn't update by itself: "Actualizar" or coming back to the tab (architecture §23).
-- Rooms opened by direct URL (not via "Crear partida") don't appear in the lobby.

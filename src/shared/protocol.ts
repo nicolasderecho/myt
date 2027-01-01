@@ -133,6 +133,8 @@ export type ClientMessage = z.infer<typeof clientMessageSchema>
 
 /** WebSocket close code for "no seat for you". 4000-4999 are free for applications. */
 export const ROOM_FULL_CODE = 4001
+/** The same for "this room doesn't exist": it was deleted after being empty for hours, or it never did. */
+export const ROOM_GONE_CODE = 4004
 
 /** Server → client. The server only ever sends a player *their own* view. */
 export type ServerMessage =

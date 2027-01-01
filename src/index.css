@@ -520,8 +520,8 @@ kbd { padding: 1px 6px; border: 1px solid #5a5f78; border-radius: 4px; backgroun
 /* ---------- Misc ---------- */
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; /* or it makes the page scroll */ overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .loading { display: grid; place-items: center; height: 100dvh; color: var(--muted); }
-.room-full { display: grid; place-content: center; justify-items: center; gap: 16px; height: 100dvh; padding: 16px; text-align: center; }
-.room-full p { margin: 0; color: var(--muted); }
+.room-refused { display: grid; place-content: center; justify-items: center; gap: 16px; height: 100dvh; padding: 16px; text-align: center; }
+.room-refused p { margin: 0; color: var(--muted); }
 .banner { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--panel-2); border-radius: 999px; z-index: 2000; font-size: 0.9em; }
 .banner.error { background: var(--danger); }
 
