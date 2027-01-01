@@ -184,6 +184,12 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
 }
 .pile-cards { position: relative; width: 100%; }
 .pile-top { position: absolute; inset: 0; }
+/* Cards that lean out to both sides and come back, one after the other: 0.6s in all. They turn on their bottom edge, and
+   stay within the 24px at each side of the deck, or .piles would show a scroll bar. */
+.shuffle { position: absolute; inset: 0; pointer-events: none; }
+.shuffle img { position: absolute; inset: 0; width: 100%; aspect-ratio: var(--card-ratio); border-radius: 6px; transform-origin: bottom; animation: shuffle 0.25s calc(var(--i) * 70ms) ease-in-out both; }
+@keyframes shuffle { 50% { transform: translateX(calc(var(--side) * 5%)) rotate(calc(var(--side) * 7deg)); } }
+@media (prefers-reduced-motion: reduce) { .shuffle { display: none; } }
 .pile-label { font-size: 0.75em; color: var(--muted); }
 .pile-label.short { display: none; } /* only on phones, see below */
 .pile-empty { width: 100%; aspect-ratio: var(--card-ratio); border: 2px dashed #3a3e52; border-radius: 6px; }

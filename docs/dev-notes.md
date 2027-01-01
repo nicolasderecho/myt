@@ -67,6 +67,8 @@ the old version (architecture §29).
   with real touch events through CDP (Playwright has no touch-drag API).
 - Don't `pkill -f vite` inside a compound shell command. It can match and
   kill the shell running the command; run it on its own.
+- jsdom has no CSS animations, so React listens there to `webkitAnimationEnd`: `fireEvent.animationEnd` does nothing
+  (see `shuffle.test.tsx`).
 - jsdom has no `<dialog>` `showModal()`/`close()`; `src/test/setup.ts` stubs them.
   Escape, backdrop and focus behavior need Playwright.
 - The deck is random in E2E. Call `takeFromDeck('Bomba')` before anything else draws:

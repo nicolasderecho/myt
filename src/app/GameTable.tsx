@@ -33,6 +33,7 @@ import { PlayerCorners } from './PlayerCorners'
 import { RingsDialog } from './Rings'
 import { SearchDialog } from './SearchDialog'
 import { ShareDialog } from './ShareDialog'
+import { ShuffleAnimation } from './ShuffleAnimation'
 import { ShowHandDialog } from './ShowHandDialog'
 import { ShownCardsDialog } from './ShownCardsDialog'
 import { SwapTokensDialog } from './SwapTokensDialog'
@@ -719,7 +720,9 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
               onMore={view.deckCount > 0 ? (e) => openMenuBelow(e, 'deck') : undefined}
               disabled={view.deckCount === 0}
               title="Robar una carta (clic derecho: más opciones)"
-            />
+            >
+              {view.deckCount > 1 && <ShuffleAnimation shuffles={view.shuffles} />}
+            </Pile>
             <Pile
               name="Descarte"
               data-pile="discard"

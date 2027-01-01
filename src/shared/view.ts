@@ -61,6 +61,8 @@ export interface PlayerView {
   game?: GameId
   /** Changes when a new game starts. Absent before the first one. */
   gameNumber?: number
+  /** Changes when cards are shuffled. Absent before the first time. */
+  shuffles?: number
   /** Whose turn it is. Absent if no game is being played. */
   turn?: Turn
   /** What was last used, consumed or discarded. */
@@ -96,6 +98,7 @@ export function viewFor(s: GameState, me: PlayerId): PlayerView {
     version: s.version,
     game: s.game ?? 'base',
     ...(s.gameNumber && { gameNumber: s.gameNumber }),
+    ...(s.shuffles && { shuffles: s.shuffles }),
     ...(s.turn && { turn: s.turn }),
     ...(s.lastMove && { lastMove: s.lastMove }),
     ...(undo && { canUndo: undo.action }), // nothing else of it: it has the order of the deck

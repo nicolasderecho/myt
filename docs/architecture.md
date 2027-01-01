@@ -627,6 +627,14 @@ Most mistakes can be corrected by hand, as at a real table. `undo` is for the fe
   Where the four don't fit, they are narrower or two by two. `e2e/table.spec.ts` checks many sizes.
 - **Not yet**: the beer, the rings, "Reiniciar" and "Iniciar partida". They ask first (§41), and they change the players, who come and go meanwhile.
 
+### 48. The deck moves when it is shuffled
+Shuffling changed nothing on the screen, so nobody knew if it had worked. Now some cards lean out to both sides and come back (`ShuffleAnimation.tsx`).
+- **`GameState.shuffles`, a count.** The flights (§17) compare two views, but here both are equal: the order is secret. A number that goes up
+  says that it happened and nothing else. Everybody sees it, as at a real table.
+- **Every shuffle counts**: "Barajar", "Barajar y mandar al mazo", "Iniciar partida" and "Reiniciar". Undoing one doesn't.
+- **CSS, not the Web Animations API** as the flights: the cards don't go anywhere, so there is nothing to measure.
+- **0.6 s, and never in the way**: it is drawn over the deck without receiving clicks. With `prefers-reduced-motion` nothing moves.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

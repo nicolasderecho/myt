@@ -111,6 +111,8 @@ export interface GameState {
   lastMove?: LastMove
   /** How to undo the last action that can't be undone by hand. Secret. Read it with undoOf(), which says if it still can. */
   undo?: Undo
+  /** How many times cards were shuffled, for clients to show it: nothing else in a view tells. */
+  shuffles?: number
   /** How many games were started in this room, so clients can tell that this is another one. */
   gameNumber?: number
   /** Everyone with a seat, connected or not. */
@@ -240,7 +242,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     }
 
     case 'shuffle':
-      return { ok: true, state: { ...s, deck: shuffle(s.deck, rng) } }
+      return { ok: true, state: { ...s, deck: shuffle(s.deck, rng), shuffles: oneMoreShuffle(s) } }
 
     case 'draw': {
       if (s.deck.length < action.count) return fail('Not enough cards in the deck')
@@ -484,7 +486,8 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       if (s.discard.length === 0) return fail('The discard pile is empty')
       // Shuffled here, not in a second step: everybody knows the order of the discard pile.
       // Only these cards, so the ones left in the deck stay on top as they were.
-      return { ok: true, state: { ...s, deck: [...shuffle(s.discard, rng), ...s.deck], discard: [] } }
+      const deck = [...shuffle(s.discard, rng), ...s.deck]
+      return { ok: true, state: { ...s, deck, discard: [], shuffles: oneMoreShuffle(s) } }
     }
 
     case 'undo': {
@@ -500,11 +503,14 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
   }
 }
 
+const oneMoreShuffle = (s: GameState) => (s.shuffles ?? 0) + 1
+
 /** Every card back into a shuffled deck, and no orbs, gems or rings. What comes next is another game, even if it is started by hand. */
 function gather(s: GameState, rng: Rng): GameState {
   return {
     ...s,
     deck: shuffle(Object.keys(s.cards), rng),
+    shuffles: oneMoreShuffle(s),
     discard: [],
     table: [],
     hands: Object.fromEntries(Object.keys(s.hands).map((id) => [id, []])),

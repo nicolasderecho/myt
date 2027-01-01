@@ -1,6 +1,6 @@
 /** The deck or the discard pile: click, right-click, or drag its top card away. */
 import { useDraggable } from '@dnd-kit/react'
-import type { ComponentProps, MouseEvent } from 'react'
+import type { ComponentProps, MouseEvent, ReactNode } from 'react'
 import { Card } from './Card'
 import { pointerSensors, type DragSource } from './dnd'
 import type { CardFace } from './useCardZoom'
@@ -14,9 +14,11 @@ interface Props extends ComponentProps<'button'> {
   source: DragSource | null
   /** Shows a ⋯ button. iPhones have no right click, nor a long press that acts as one. */
   onMore?: (e: MouseEvent<HTMLElement>) => void
+  /** Drawn over the cards. */
+  children?: ReactNode
 }
 
-export function Pile({ name, count, top, next, source, onMore, ...button }: Props) {
+export function Pile({ name, count, top, next, source, onMore, children, ...button }: Props) {
   const { ref, handleRef } = useDraggable<DragSource>({
     id: `pile:${name}`,
     data: source ?? undefined,
@@ -35,6 +37,7 @@ export function Pile({ name, count, top, next, source, onMore, ...button }: Prop
               <PileFace face={top} />
             </div>
           )}
+          {children}
         </div>
         <span className="pile-label">{label}</span>
         {/* On phones, instead of the other one and over the card (index.css), so it takes no room below. */}

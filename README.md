@@ -50,6 +50,7 @@ card images of a game take about 1-2 MB.
 - **Animations**: a card drawn or taken flies from where it was to your hand, or to the
   player's name if someone else took it, so everybody sees where it came from. Cards played or discarded
   fly the other way, to the table or the discard pile (except the ones you drag yourself).
+  When the deck is shuffled, everybody sees its cards move.
 - **Pile menu**: right-click a pile (or use its ⋯ button). The deck: draw, look at the first cards,
   search or shuffle. The discard pile: search, or shuffle it into the deck.
 - **When the deck runs out**: "Barajar y mandar al mazo" in the discard pile's menu shuffles the
