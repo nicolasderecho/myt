@@ -68,6 +68,48 @@ describe('drinking the beer', () => {
     it.each(['start', 'reset'] as const)('a %s forgets it', (type) => {
       act('bob', { type })
       expect(viewFor(s, 'bob')).not.toHaveProperty('winner')
+      expect(viewFor(s, 'ana').canUndo).toBeUndefined()
+    })
+  })
+
+  describe('undoing it, because somebody answered to the last gem', () => {
+    beforeEach(() => {
+      act('ana', { type: 'start', first: 'bob', clockwise: false })
+      breakBarriers('ana')
+      gems('ana', 3)
+      act('ana', { type: 'drinkBeer' })
+    })
+
+    it('the game goes on as it was: the same turn, and the gems were never spent', () => {
+      const { deck, hands } = s
+      act('ana', { type: 'undo' })
+      expect(s).toMatchObject({ deck, hands, turn: { player: 'bob', clockwise: false } })
+      const view = viewFor(s, 'bob')
+      expect(view).not.toHaveProperty('winner')
+      expect(view.players[0].tokens).toEqual({ orb: 0, gem: 3 })
+      expect(view.lastMove).toMatchObject({ player: 'ana', how: 'undone', action: 'drinkBeer' })
+      act('ana', { type: 'drinkBeer' }) // it can be won again
+      expect(s.winner?.id).toBe('ana')
+    })
+
+    it('only the winner can', () => {
+      expect(viewFor(s, 'bob').canUndo).toBeUndefined()
+      expect(attempt('bob', { type: 'undo' }).ok).toBe(false)
+    })
+
+    it('also after the cards moved, unlike the others: the deck has nothing to do with it', () => {
+      act('bob', { type: 'draw', count: 1 })
+      expect(viewFor(s, 'ana').canUndo).toBe('drinkBeer')
+      const { deck, hands } = s
+      act('ana', { type: 'undo' })
+      expect(s).toMatchObject({ deck, hands })
+    })
+
+    it('without a turn if whoever had it is not at the table any more', () => {
+      act('bob', { type: 'giveUpSeat' })
+      act('ana', { type: 'undo' })
+      expect(s.turn).toBeUndefined()
+      expect(attempt('ana', { type: 'setTurn', player: 'ana', clockwise: true }).ok).toBe(true)
     })
   })
 })

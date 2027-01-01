@@ -1,23 +1,33 @@
 /**
  * Undoing the last action, for the few that can't be undone by hand. See docs/architecture.md, §47.
  *
- * All of them change the deck, and that gives one simple rule: an undo is possible while the deck is
+ * All but one change the deck, and that gives one simple rule: an undo is possible while the deck is
  * exactly as the action left it. Then the cards that it put there are still there, so taking them
  * back can't lose or repeat any, whatever happened in the rest of the table meanwhile.
  *
  * The rule is checked when it is needed, instead of forgetting the undo when the deck changes:
  * there are many ways to change it, and a new one can't be forgotten.
+ *
+ * The other one is the beer, which moves no cards: it can be undone until another game starts.
  */
 import type { CardId, GameState, PlayerId, TableCard } from './game'
 import type { ClientAction } from './protocol'
+import type { Turn } from './turns'
 
-export const UNDOABLE = ['recycleDiscard', 'shuffle', 'addBarrier', 'returnToDeck'] as const
+export const UNDOABLE = ['recycleDiscard', 'shuffle', 'addBarrier', 'returnToDeck', 'drinkBeer'] as const
 export type Undoable = (typeof UNDOABLE)[number]
 
 /** Secret: it has the order of the deck. A player is only told that they can undo, by viewFor(). */
-export interface Undo {
-  action: Undoable
-  player: PlayerId
+export type Undo = { player: PlayerId } & (DeckUndo | BeerUndo)
+
+interface BeerUndo {
+  action: 'drinkBeer'
+  /** Winning ends it. */
+  turn?: Turn
+}
+
+interface DeckUndo {
+  action: Exclude<Undoable, 'drinkBeer'>
   deckBefore: CardId[]
   deckAfter: CardId[]
   /** recycleDiscard: the pile as it was. */
@@ -42,12 +52,14 @@ export function undoFor(before: GameState, after: GameState, player: PlayerId, a
       // From the top, drawing it again is enough.
       if (action.position === 'top') return null
       return { ...common, action: action.type, from: placeOf(before, player, action.cardId) }
+    case 'drinkBeer':
+      return { action: action.type, player, turn: before.turn }
     default:
       return null
   }
 }
 
-function placeOf(s: GameState, player: PlayerId, cardId: CardId): Undo['from'] {
+function placeOf(s: GameState, player: PlayerId, cardId: CardId): DeckUndo['from'] {
   const inHand = s.hands[player].indexOf(cardId)
   if (inHand >= 0) return { zone: 'hand', cardId, index: inHand }
   const onTable = s.table.findIndex((c) => c.id === cardId)
@@ -59,7 +71,9 @@ function placeOf(s: GameState, player: PlayerId, cardId: CardId): Undo['from'] {
 /** What this player can undo now, if anything. */
 export function undoOf(s: GameState, player: PlayerId): Undo | null {
   const { undo } = s
-  if (undo?.player !== player || !sameCards(s.deck, undo.deckAfter)) return null
+  if (undo?.player !== player) return null
+  if (undo.action === 'drinkBeer') return undo // a new game forgets it, see gather()
+  if (!sameCards(s.deck, undo.deckAfter)) return null
   // The only one that puts a card outside the deck, so it has to be still there too.
   if (undo.action === 'addBarrier') {
     const added = undo.deckBefore.at(-1)!
@@ -70,6 +84,11 @@ export function undoOf(s: GameState, player: PlayerId): Undo | null {
 
 /** Only for what undoOf() returned for this same state. */
 export function applyUndo(s: GameState, undo: Undo): GameState {
+  if (undo.action === 'drinkBeer') {
+    // Whoever had the turn may have left since. Then nobody has it, until someone uses "Asignar turno".
+    const turn = s.players.some((p) => p.id === undo.turn?.player) ? undo.turn : undefined
+    return { ...s, winner: undefined, turn, undo: undefined }
+  }
   const state = { ...s, deck: undo.deckBefore, undo: undefined }
   switch (undo.action) {
     case 'shuffle':

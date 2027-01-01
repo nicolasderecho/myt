@@ -49,6 +49,16 @@ test('Ana breaks her barriers with 3 gems each, drinks the beer, and they play a
   const news = bob.page.getByRole('dialog', { name: '¡Perdiste!' })
   await expect(news).toContainText(ana.name)
   await news.getByRole('button', { name: 'Cerrar' }).click()
+
+  // Bob answers to the last gem, so it didn't count. Later she wins anyway, and he is told again.
+  await ana.page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+  await ana.page.getByRole('button', { name: 'Deshacer «Tomar cerveza»' }).click()
+  await expect(bob.page.getByRole('status', { name: 'Movimientos' })).toContainText('deshizo «Tomar cerveza»')
+  await expect(bob.page.getByText('¡Ganó la cerveza!')).toHaveCount(0)
+  await ana.tokenAction('Tomar cerveza')
+  await ana.confirm('Tomar cerveza')
+  await news.getByRole('button', { name: 'Cerrar' }).click()
+
   await bob.start()
   for (const player of [ana, bob]) {
     await expect(player.page.getByRole('dialog')).toHaveCount(0)

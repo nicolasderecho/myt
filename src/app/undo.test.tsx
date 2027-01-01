@@ -19,6 +19,7 @@ describe('"Deshacer"', () => {
     ['shuffle', 'Barajar'],
     ['addBarrier', 'Agregar barrera'],
     ['returnToDeck', 'Abajo del mazo'],
+    ['drinkBeer', 'Tomar cerveza'],
   ])('%s: says what it undoes', async (canUndo, label) => {
     const send = vi.fn()
     render(table({ canUndo }, send))

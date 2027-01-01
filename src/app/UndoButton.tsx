@@ -7,6 +7,7 @@ export const UNDOABLE_LABELS: Record<Undoable, string> = {
   shuffle: 'Barajar',
   addBarrier: 'Agregar barrera',
   returnToDeck: 'Abajo del mazo',
+  drinkBeer: 'Tomar cerveza',
 }
 
 /** Always there, so that its neighbors never move. Without an `action` there is nothing to undo. */

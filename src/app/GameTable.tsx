@@ -93,6 +93,8 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   if (ringsOf && !ringsOwner) setRingsOf(null)
   /** The game whose end I have already seen. The first one has no number if it was started by hand. */
   const [seenEndOf, setSeenEndOf] = useState<number | null>(null)
+  // It was undone, or another game started. Forget it, or nobody would be told if that same game is won again.
+  if (!view.winner && seenEndOf !== null) setSeenEndOf(null)
   const [playersShown, togglePlayers] = usePlayersRow()
   const [background, setBackground] = useBackground()
   const [menu, setMenu] = useState<Menu>(null)

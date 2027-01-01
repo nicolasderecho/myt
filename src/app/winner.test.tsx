@@ -86,6 +86,18 @@ describe('when somebody wins', () => {
     expect(dialog()).toBeNull()
   })
 
+  it('goes away if the winner undoes it, and comes back if somebody wins that same game later', async () => {
+    const { user, update } = setup(won('bob', 'Bob'))
+    update(base)
+    expect(dialog()).toBeNull()
+
+    update(won('bob', 'Bob'))
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }))
+    update(base)
+    update(won('ana', 'Ana'))
+    expect(dialog()).toHaveAccessibleName('¡Ganaste la cerveza!')
+  })
+
   it('"Iniciar partida" does not warn, since the game is over', async () => {
     const { user } = setup(won('bob', 'Bob'))
     await user.click(screen.getByRole('button', { name: 'Cerrar' }))

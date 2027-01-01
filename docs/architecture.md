@@ -516,6 +516,7 @@ message for the winner or the losers.
 - **The message is picked at random in each browser**, not by the server: nobody needs to see the same one.
 - **Whoever joined after the start sees no dialog**, only the winner's corner: they didn't lose.
 - **Closing the dialog is remembered by `gameNumber`**, only on that screen, so it opens again if someone wins the next game.
+- **The winner can undo it** (§47), if someone did answer to the last gem. That forgets that the dialog was closed, because the same game can be won again.
 
 ### 40. Turns
 `GameState.turn` says who has the turn and in which direction it goes. `src/shared/turns.ts` works out who is next.
@@ -613,11 +614,13 @@ consumed, not one that was discarded). A second button that did exactly the same
 
 ### 47. "Deshacer"
 Most mistakes can be corrected by hand, as at a real table. `undo` is for the few that can't, or only by looking at secret cards:
-"Barajar y mandar al mazo", "Barajar", "Agregar barrera" and "Abajo del mazo" (`UNDOABLE` in `src/shared/undo.ts`).
+"Barajar y mandar al mazo", "Barajar", "Agregar barrera", "Abajo del mazo" and "Tomar cerveza" (`UNDOABLE` in `src/shared/undo.ts`).
 - **It saves what the action changed, not a log of the game.** Replaying a log would need the same shuffles and the same code,
   and a deploy in the middle of a game changes the code. A copy of the whole game would also undo what the others did since.
-- **Possible while the deck is exactly as the action left it.** All four change the deck, so the cards they put there are still there, and taking
+- **Possible while the deck is exactly as the action left it.** All but the beer change it, so the cards they put there are still there, and taking
   them back can't lose or repeat any. What happens in the rest of the table is kept. Once somebody draws, it is too late.
+- **The beer moves no cards**, so it can be undone until another game starts. The gems weren't spent, and the turn goes back to who had it,
+  unless they left the table. The winner has to close the dialog first: a button to cancel a victory doesn't belong in its celebration.
 - **Checked when needed** (`undoOf()`), not forgotten when the deck changes: cards also go back to the deck when somebody vanishes (§22),
   and every new way would have to remember it.
 - **Only the last one, and only for who did it.** Everybody is told (`lastMove`, §46), because it could be used to cheat.
@@ -625,7 +628,7 @@ Most mistakes can be corrected by hand, as at a real table. `undo` is for the fe
 - **No extra cost**: it is saved in the same row as the game, so there are no more writes than before.
 - **The button is always there, disabled if there is nothing to undo**, so ☰ and the others never move under a finger. ☰ is still the last one.
   Where the four don't fit, they are narrower or two by two. `e2e/table.spec.ts` checks many sizes.
-- **Not yet**: the beer, the rings, "Reiniciar" and "Iniciar partida". They ask first (§41), and they change the players, who come and go meanwhile.
+- **Not yet**: the rings, "Reiniciar" and "Iniciar partida". They ask first (§41), and they change the players, who come and go meanwhile.
 
 ### 48. The deck moves when it is shuffled
 Shuffling changed nothing on the screen, so nobody knew if it had worked. Now some cards lean out to both sides and come back (`ShuffleAnimation.tsx`).

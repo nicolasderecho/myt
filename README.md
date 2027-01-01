@@ -55,8 +55,9 @@ card images of a game take about 1-2 MB.
   search or shuffle. The discard pile: search, or shuffle it into the deck.
 - **When the deck runs out**: "Barajar y mandar al mazo" in the discard pile's menu shuffles the
   discarded cards and puts them below any cards left in the deck.
-- **Undo**: after "Barajar y mandar al mazo", "Barajar", "Agregar barrera" or "Abajo del mazo", the arrow next to the orb and the gem
+- **Undo**: after "Barajar y mandar al mazo", "Barajar", "Agregar barrera", "Abajo del mazo" or "Tomar cerveza", the arrow next to the orb and the gem
   undoes that action and tells everybody. It is only for who did it, and until the deck changes again (somebody draws a card, for example).
+  The beer can be undone until another game starts, in case somebody had an answer to the last gem.
 - **Start by hand**: shuffle and draw your cards, then "Agregar barrera" in the deck's menu sets its top card aside as one
   of your barriers, unseen. It also undoes a broken barrier: first send the card to the top of the deck.
 - **Look at the first cards**: "Ver las primeras…" in the deck's menu shows you only the top N.
