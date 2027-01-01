@@ -10,6 +10,7 @@
  */
 import ReconnectingWebSocket from 'partysocket/ws'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { isTooFast, MAX_CHAT_MESSAGES, MESSAGES_PER_FLOOD, type ChatMessage } from '../shared/chat'
 import type { Outage } from '../shared/outage'
 import { DAILY_LIMIT_CODE, ROOM_FULL_CODE, ROOM_GONE_CODE, type ClientAction, type ClientMessage, type ServerMessage } from '../shared/protocol'
 import { findOutage, ServerProblem } from './api'
@@ -21,6 +22,9 @@ export type ConnectionStatus = 'connecting' | 'open' | 'closed' | 'full' | 'gone
 /** The server doesn't let me in, and trying again wouldn't help. */
 const REFUSALS: Partial<Record<number, ConnectionStatus>> = { [ROOM_FULL_CODE]: 'full', [ROOM_GONE_CODE]: 'gone' }
 
+/** What happened with a chat message I tried to send. */
+export type ChatResult = 'sent' | 'offline' | 'tooFast'
+
 /** After so many failed connections in a row, ask why. */
 const FAILURES_TO_ASK = 3
 /** An action without an answer for this long is lost: connect again, and show what the server has. */
@@ -28,6 +32,8 @@ const ANSWER_MS = 10_000
 
 export function useRoom(roomId: string, me: Identity) {
   const [room, dispatch] = useReducer(roomReducer, initialRoomState)
+  const [chat, setChat] = useState<readonly ChatMessage[]>([])
+  const chatTimes = useRef<number[]>([])
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const [problem, setProblem] = useState<ServerProblem | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -83,10 +89,19 @@ export function useRoom(roomId: string, me: Identity) {
     ws.addEventListener('message', (event) => {
       const message = JSON.parse(event.data as string) as ServerMessage
       failures = 0
-      if (message.type === 'outage') return stop(message.outage)
-      if (message.type !== 'left' && (message.ack ?? 0) >= lastSeq.current) clearTimeout(answerTimer.current)
-      if (message.type === 'left') setStatus('left')
-      else dispatch(message)
+      switch (message.type) {
+        case 'outage':
+          return stop(message.outage)
+        case 'left':
+          return setStatus('left')
+        case 'chatHistory':
+          return setChat(message.messages)
+        case 'chatMessage':
+          return setChat((chat) => [...chat, message.message].slice(-MAX_CHAT_MESSAGES))
+        default:
+          if ((message.ack ?? 0) >= lastSeq.current) clearTimeout(answerTimer.current)
+          dispatch(message)
+      }
     })
 
     return () => {
@@ -109,6 +124,18 @@ export function useRoom(roomId: string, me: Identity) {
     }, ANSWER_MS)
   }, [])
 
+  /** Nothing is shown until the server sends it back, as to the others: a chat can wait. */
+  const sendChat = useCallback((text: string): ChatResult => {
+    const ws = socket.current
+    if (ws?.readyState !== WebSocket.OPEN) return 'offline'
+    const now = Date.now()
+    if (isTooFast(chatTimes.current, now, MESSAGES_PER_FLOOD)) return 'tooFast'
+    chatTimes.current = [...chatTimes.current, now].slice(-MESSAGES_PER_FLOOD)
+    const msg: ClientMessage = { type: 'chat', text }
+    ws.send(JSON.stringify(msg))
+    return 'sent'
+  }, [])
+
   const retry = useCallback(() => {
     setProblem(null)
     setStatus('connecting')
@@ -116,5 +143,5 @@ export function useRoom(roomId: string, me: Identity) {
   }, [])
 
   const view = useMemo(() => currentView(room), [room])
-  return { view, status, error: room.error, problem, send, retry }
+  return { view, status, error: room.error, problem, chat, send, sendChat, retry }
 }

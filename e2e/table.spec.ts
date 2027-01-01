@@ -94,9 +94,10 @@ test('on a phone, the row above the table is only as high as a card', async ({ i
 // Phones, and windows at both sides of each limit in index.css.
 for (const [width, height, layout] of [
   [320, 568, 'row'], [360, 640, 'row'], [412, 839, 'row'],
-  [641, 600, 'grid'], [800, 600, 'grid'], [900, 830, 'grid'], [1440, 785, 'grid'], [1440, 800, 'grid'],
-  [900, 845, 'column'], [1440, 845, 'column'], [1920, 950, 'column'],
+  [641, 600, 'grid'], [800, 600, 'grid'], [900, 830, 'grid'], [1440, 785, 'grid'], [1440, 855, 'grid'],
+  [900, 865, 'column'], [1440, 865, 'column'], [1920, 950, 'column'],
   [1000, 600, 'row'], [1024, 768, 'row'], [1280, 720, 'row'], [1366, 650, 'row'],
+  [1366, 705, 'row'], [1366, 715, 'row'], [1920, 715, 'row'], [1920, 775, 'row'],
 ] as const) {
   test(`at ${width}x${height}, orb, gem, undo and ☰ are in a ${layout}, in that order and in view`, async ({ isMobile }) => {
     test.skip(isMobile, 'the size is what matters, and it is set by hand')
@@ -116,6 +117,15 @@ for (const [width, height, layout] of [
       }
     }
     expect(await ana.page.evaluate('document.documentElement.scrollWidth')).toBe(width)
+
+    // The chat is below them all.
+    const chat = ana.page.getByRole('button', { name: 'Chat' })
+    await expect(chat).toBeInViewport({ ratio: 1 })
+    const chatBox = (await chat.boundingBox())!
+    expect(chatBox.height).toBeGreaterThanOrEqual(26)
+    expect(chatBox.y).toBeGreaterThanOrEqual(Math.max(...boxes.map((b) => b.y + b.height)))
+    // Nothing of the column is cut off.
+    expect(await ana.page.evaluate("(p => p.scrollHeight - p.clientHeight)(document.querySelector('.piles'))")).toBeLessThanOrEqual(0)
   })
 }
 

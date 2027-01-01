@@ -6,6 +6,7 @@
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
 import { useRef, useState, type MouseEvent } from 'react'
 import { CARD_LABELS, howToUse, isObject, lifeGemsOf } from '../shared/cards'
+import type { ChatMessage } from '../shared/chat'
 import type { CardId, PlayerId } from '../shared/game'
 import type { ClientAction } from '../shared/protocol'
 import { ROTATION_STEP, toNextRightAngle } from '../shared/rotation'
@@ -16,6 +17,7 @@ import { RING_LABELS, type RingKind } from '../shared/rings'
 import { mySeat, type PlayerView, type TableCardView } from '../shared/view'
 import { AllRingsDialog } from './AllRingsDialog'
 import { activitiesOf } from './activity'
+import { Chat } from './Chat'
 import { ConfirmDialog, type Question } from './ConfirmDialog'
 import { CounterStepper } from './Counter'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
@@ -48,6 +50,7 @@ import { useCardKeys } from './useCardKeys'
 import { useCardZoom } from './useCardZoom'
 import { useCloseRequest } from './useCloseRequest'
 import { usePlayersRow } from './usePlayersRow'
+import type { ChatResult } from './useRoom'
 import { useTouchZoom } from './useTouchZoom'
 import { TouchZoomPreview, ZoomPreview } from './ZoomPreview'
 
@@ -69,9 +72,11 @@ interface Props {
   /** Give up my seat and go to the lobby. */
   onLeave: () => void
   onRename: (name: string) => void
+  /** Apart from the view, because it isn't part of the game. Without it, no button. */
+  chat?: { messages: readonly ChatMessage[]; send: (text: string) => ChatResult }
 }
 
-export function GameTable({ view, send, onLeave, onRename }: Props) {
+export function GameTable({ view, send, onLeave, onRename, chat }: Props) {
   const [selected, setSelected] = useState<Selection>(null)
   const [searchingDiscard, setSearchingDiscard] = useState(false)
   const [choosingPeek, setChoosingPeek] = useState(false)
@@ -84,6 +89,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
   const [choosingOptions, setChoosingOptions] = useState(false)
   const [sharing, setSharing] = useState(false)
   const [helping, setHelping] = useState(false)
+  const [chatting, setChatting] = useState(false)
   const [swapping, setSwapping] = useState(false)
   const [showingRings, setShowingRings] = useState(false)
   /** Whose rings I am reading. */
@@ -283,6 +289,7 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
       !!question ||
       sharing ||
       choosingOptions ||
+      chatting ||
       !!winner,
     keys: {
       f: (id) => (view.hand.some((c) => c.id === id) ? flipInHand(id) : flipOnTable(id)),
@@ -750,6 +757,16 @@ export function GameTable({ view, send, onLeave, onRename }: Props) {
               >
                 ☰
               </button>
+              {chat && (
+                <Chat
+                  messages={chat.messages}
+                  me={view.me}
+                  open={chatting}
+                  onOpen={() => setChatting(true)}
+                  onClose={() => setChatting(false)}
+                  onSend={chat.send}
+                />
+              )}
             </div>
           </aside>
         </div>

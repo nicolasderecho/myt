@@ -19,7 +19,7 @@ export interface RoomState {
 }
 
 export type RoomEvent =
-  | Exclude<ServerMessage, { type: 'left' | 'outage' }> // those change the page, not the game
+  | Extract<ServerMessage, { type: 'state' | 'error' }> // the others don't change the game
   | { type: 'sent'; seq: number; action: ClientAction }
   | { type: 'connected' }
   | { type: 'interrupted' }

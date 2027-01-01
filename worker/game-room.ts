@@ -15,6 +15,7 @@
  * constructor, and why per-socket data lives in "attachments".
  */
 import { DurableObject, exports } from 'cloudflare:workers'
+import type { ChatMessage } from '../src/shared/chat'
 import type { GameId } from '../src/shared/cards'
 import { applyAction, assignSeats, createGame, dropMissing, type Action, type GameState, type PlayerId } from '../src/shared/game'
 import { outageOf } from '../src/shared/outage'
@@ -36,12 +37,14 @@ interface Answering {
 
 const STATE_KEY = 'state'
 const ROOM_ID_KEY = 'roomId'
+const CHAT_KEY = 'chat'
 /** How often a room with players checks that they are still there. Each check is a billed request. */
 const CHECK_PLAYERS_MS = 5 * 60_000
 
 export class GameRoom extends DurableObject<Env> {
   private game: GameState | undefined
   private roomId: string | undefined
+  private chat: ChatMessage[] = []
   private rng = randomRng()
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -52,6 +55,7 @@ export class GameRoom extends DurableObject<Env> {
       const saved = await ctx.storage.get<GameState>(STATE_KEY)
       this.game = saved && assignSeats(saved)
       this.roomId = await ctx.storage.get<string>(ROOM_ID_KEY)
+      this.chat = (await ctx.storage.get<ChatMessage[]>(CHAT_KEY)) ?? []
       await this.dropMissingPlayers()
     })
   }
@@ -85,6 +89,7 @@ export class GameRoom extends DurableObject<Env> {
     if (this.sockets().length > 0) return this.check()
     // First in memory, so nobody can enter meanwhile.
     this.game = this.roomId = undefined
+    this.chat = []
     await this.ctx.storage.deleteAll() // the alarm too. An object with nothing stored stops existing.
     return { deleted: true, players: 0 }
   }
@@ -107,6 +112,8 @@ export class GameRoom extends DurableObject<Env> {
     const [client, server] = Object.values(new WebSocketPair())
     this.ctx.acceptWebSocket(server)
     server.serializeAttachment({ playerId } satisfies Attachment)
+    // Before the game: the page appears with the first `state`, and what it already has is not news.
+    send(server, { type: 'chatHistory', messages: this.chat })
     await this.commit(playerId, join)
     if ((await this.ctx.storage.getAlarm()) === null) await this.scheduleCheck()
     return new Response(null, { status: 101, webSocket: client })
@@ -115,18 +122,25 @@ export class GameRoom extends DurableObject<Env> {
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer) {
     const { playerId } = ws.deserializeAttachment() as Attachment
     if (typeof message !== 'string' || !this.game) return
-    const result = handleClientMessage(this.game, playerId, message, this.rng)
+    const result = handleClientMessage(this.game, this.chat, playerId, message, this.rng, Date.now())
     if (!result.ok) {
-      send(ws, { type: 'error', message: result.error, ack: result.ack })
+      send(ws, { type: 'error', message: result.error, ack: 'ack' in result ? result.ack : undefined })
       return
     }
     try {
-      await this.accept(ws, playerId, result.state, result.ack)
+      if ('chat' in result) await this.saveChat(result.chat)
+      else await this.accept(ws, playerId, result.state, result.ack)
     } catch (error) {
       // Nobody else could play either, so everybody is told. Their pages undo what wasn't saved.
       console.error('Could not save an action', error)
       for (const s of this.sockets()) send(s, { type: 'outage', outage: outageOf(error) })
     }
+  }
+
+  private async saveChat(chat: ChatMessage[]) {
+    await this.ctx.storage.put(CHAT_KEY, chat)
+    this.chat = chat
+    for (const s of this.sockets()) send(s, { type: 'chatMessage', message: chat[chat.length - 1] })
   }
 
   private async accept(ws: WebSocket, playerId: PlayerId, state: GameState, ack?: number) {

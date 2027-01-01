@@ -671,6 +671,20 @@ Cloudflare's free plan stops what needs the server until 00:00 UTC. The page its
 - **It doesn't reconnect by itself after that.** There is a "Reintentar" button, or every forgotten tab would use up the next day's limit.
 - **There is no warning before the limit**: the app can't see how much was used.
 
+### 51. The chat
+`src/shared/chat.ts` has the rules, and `src/app/Chat.tsx` the button, the dialog and the notices.
+- **It isn't part of `GameState`**: undoing or restarting a game must not touch it, and the game is sent whole after every move. It has its own
+  message (`chat`), its own storage key, and it is deleted with the room.
+- **The server signs it**: the page sends only the text, and the server adds who, when and their color. The name is saved as it was then.
+- **Cost**: one written row per message, like a move. It is saved each time because Cloudflare unloads idle rooms from memory. So there are
+  limits: 200 characters, the last 50 messages, and 5 every 10 s. The server allows 10, since messages can arrive closer together than they were sent.
+- **`chatHistory` is sent before the first `state`**, which is when the table appears: what was already there doesn't count as unread.
+- **No optimistic update**: a message appears when the server sends it back. If it can't be sent, the text stays in the box.
+- **The dialog is in the upper half of the screen**, so the keyboard of a phone doesn't cover it, without measuring the keyboard.
+- **The button is below the other four**, in the height that the piles already used on phones. In wide and low windows the names of the
+  piles go on top of the cards to leave room for it.
+- **Next**: a log of the moves, in a second tab ("Registro"). Its entries have to go through `viewFor()`, or they would reveal hidden cards.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

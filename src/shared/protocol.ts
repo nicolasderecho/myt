@@ -8,6 +8,7 @@
  */
 import { z } from 'zod'
 import { GAMES } from './cards'
+import { MAX_CHAT_LENGTH, type ChatMessage } from './chat'
 import type { Outage } from './outage'
 import { RING_KINDS } from './rings'
 import { ROTATION_STEP } from './rotation'
@@ -124,12 +125,20 @@ export const clientActionSchema = z.discriminatedUnion('type', [
 /** Actions a player may request. (join/leave are server-only; see game.ts.) */
 export type ClientAction = z.infer<typeof clientActionSchema>
 
-export const clientMessageSchema = z.object({
+const actionMessageSchema = z.object({
   type: z.literal('action'),
   /** Numbers my actions, so the server can say which one it is answering. */
   seq: z.number().int().positive().optional(),
   action: clientActionSchema,
 })
+
+/** Not an action: it doesn't change the game. */
+const chatMessageSchema = z.object({
+  type: z.literal('chat'),
+  text: z.string().trim().min(1).max(MAX_CHAT_LENGTH),
+})
+
+export const clientMessageSchema = z.discriminatedUnion('type', [actionMessageSchema, chatMessageSchema])
 export type ClientMessage = z.infer<typeof clientMessageSchema>
 
 /** WebSocket close code for "no seat for you". 4000-4999 are free for applications. */
@@ -146,6 +155,9 @@ export type ServerMessage =
   | { type: 'error'; message: string; ack?: number }
   /** Confirms `giveUpSeat`, to all the tabs of that player. */
   | { type: 'left' }
+  /** All the chat, when I connect, before the first `state`. Then, each new message. */
+  | { type: 'chatHistory'; messages: ChatMessage[] }
+  | { type: 'chatMessage'; message: ChatMessage }
   /** An action couldn't be saved, so nobody can go on playing. */
   | { type: 'outage'; outage: Outage }
 

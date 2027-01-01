@@ -14,7 +14,7 @@ export function RoomPage({ roomId, me, onRename, onLeave }: {
   onRename: (name: string) => void
   onLeave: () => void
 }) {
-  const { view, status, error, problem, send, retry } = useRoom(roomId, me)
+  const { view, status, error, problem, chat, send, sendChat, retry } = useRoom(roomId, me)
 
   // The server confirmed that I gave up my seat, here or in another tab.
   useEffect(() => {
@@ -59,7 +59,7 @@ export function RoomPage({ roomId, me, onRename, onLeave }: {
         </div>
       )}
       <GameContext value={view.game ?? 'base'}>
-        <GameTable view={view} send={send} onLeave={leave} onRename={rename} />
+        <GameTable view={view} send={send} onLeave={leave} onRename={rename} chat={{ messages: chat, send: sendChat }} />
       </GameContext>
     </>
   )

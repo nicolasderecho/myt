@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { MAX_CHAT_LENGTH } from './chat'
 import { MAX_COUNT, MAX_ROOM_NAME_LENGTH, newRoomSchema, parseClientMessage } from './protocol'
 
 describe('newRoomSchema', () => {
@@ -49,6 +50,13 @@ describe('parseClientMessage — validates untrusted input from the network', ()
   it('accepts undo', () => {
     const raw = JSON.stringify({ type: 'action', action: { type: 'undo' } })
     expect(parseClientMessage(raw)).toMatchObject({ ok: true })
+  })
+
+  it('accepts a chat message, without the spaces around it', () => {
+    const chat = (text: unknown) => parseClientMessage(JSON.stringify({ type: 'chat', text }))
+    expect(chat(' hola ')).toEqual({ ok: true, message: { type: 'chat', text: 'hola' } })
+    expect(chat('a'.repeat(MAX_CHAT_LENGTH)).ok).toBe(true)
+    for (const bad of ['', '   ', 'a'.repeat(MAX_CHAT_LENGTH + 1), 5]) expect(chat(bad).ok).toBe(false)
   })
 
   it('rejects malformed JSON', () => {
