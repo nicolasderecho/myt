@@ -7,6 +7,8 @@ export interface Question {
   text: string
   /** The text of the button. It says what it does, instead of "Aceptar". */
   confirm: string
+  /** The other button. "Cancelar" if absent. */
+  cancel?: string
   /** Something is lost: a red button. */
   danger?: boolean
   image?: string
@@ -39,7 +41,7 @@ export function ConfirmDialog({ question, onClose }: { question: Question; onClo
         <p id={textId}>{question.text}</p>
         <footer className="dialog-footer">
           {/* The first button takes the focus, so an Enter by accident does nothing. */}
-          <button onClick={() => ref.current?.close()}>Cancelar</button>
+          <button onClick={() => ref.current?.close()}>{question.cancel ?? 'Cancelar'}</button>
           <button
             className={question.danger ? 'danger-fill' : 'primary'}
             onClick={() => {

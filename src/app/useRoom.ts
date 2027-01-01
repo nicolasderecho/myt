@@ -10,7 +10,9 @@
  */
 import ReconnectingWebSocket from 'partysocket/ws'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { ROOM_FULL_CODE, ROOM_GONE_CODE, type ClientAction, type ClientMessage, type ServerMessage } from '../shared/protocol'
+import type { Outage } from '../shared/outage'
+import { DAILY_LIMIT_CODE, ROOM_FULL_CODE, ROOM_GONE_CODE, type ClientAction, type ClientMessage, type ServerMessage } from '../shared/protocol'
+import { findOutage, ServerProblem } from './api'
 import type { Identity } from './identity'
 import { currentView, initialRoomState, roomReducer } from './roomState'
 
@@ -19,10 +21,18 @@ export type ConnectionStatus = 'connecting' | 'open' | 'closed' | 'full' | 'gone
 /** The server doesn't let me in, and trying again wouldn't help. */
 const REFUSALS: Partial<Record<number, ConnectionStatus>> = { [ROOM_FULL_CODE]: 'full', [ROOM_GONE_CODE]: 'gone' }
 
+/** After so many failed connections in a row, ask why. */
+const FAILURES_TO_ASK = 3
+/** An action without an answer for this long is lost: connect again, and show what the server has. */
+const ANSWER_MS = 10_000
+
 export function useRoom(roomId: string, me: Identity) {
   const [room, dispatch] = useReducer(roomReducer, initialRoomState)
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
+  const [problem, setProblem] = useState<ServerProblem | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const lastSeq = useRef(0)
+  const answerTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const socket = useRef<ReconnectingWebSocket | null>(null)
 
   // Read each time it connects. The server takes my name from the URL, so an old one would undo a
@@ -41,34 +51,70 @@ export function useRoom(roomId: string, me: Identity) {
     const ws = new ReconnectingWebSocket(
       url,
       [],
-      { shouldReconnectOnClose: (e) => !REFUSALS[e.code] },
+      { shouldReconnectOnClose: (e) => !REFUSALS[e.code] && e.code !== DAILY_LIMIT_CODE },
     )
     socket.current = ws
+    let failures = 0
+
+    /** No more tries until the player asks: every open tab would use up the limit of the next day. */
+    const stop = (outage: Outage) => {
+      if (socket.current !== ws) return // already stopped, or another connection replaced it
+      socket.current = null
+      clearTimeout(answerTimer.current)
+      ws.close()
+      dispatch({ type: 'interrupted' })
+      setStatus('closed')
+      setProblem(new ServerProblem(outage))
+    }
 
     ws.addEventListener('open', () => {
       setStatus('open')
+      clearTimeout(answerTimer.current)
       dispatch({ type: 'connected' })
     })
-    ws.addEventListener('close', (e) => setStatus(REFUSALS[e.code] ?? 'closed'))
+    ws.addEventListener('close', async (e) => {
+      if (socket.current !== ws) return
+      if (e.code === DAILY_LIMIT_CODE) return stop('dailyLimit')
+      setStatus(REFUSALS[e.code] ?? 'closed')
+      if (REFUSALS[e.code] || ++failures % FAILURES_TO_ASK !== 0) return
+      const outage = await findOutage()
+      if (outage && failures > 0) stop(outage)
+    })
     ws.addEventListener('message', (event) => {
       const message = JSON.parse(event.data as string) as ServerMessage
+      failures = 0
+      if (message.type === 'outage') return stop(message.outage)
+      if (message.type !== 'left' && (message.ack ?? 0) >= lastSeq.current) clearTimeout(answerTimer.current)
       if (message.type === 'left') setStatus('left')
       else dispatch(message)
     })
 
     return () => {
-      ws.close()
+      clearTimeout(answerTimer.current)
       socket.current = null
+      ws.close()
     }
-  }, [roomId, me.id])
+  }, [roomId, me.id, attempt])
 
   const send = useCallback((action: ClientAction) => {
+    const ws = socket.current
+    if (!ws) return // stopped by a problem of the server
     const seq = ++lastSeq.current
     dispatch({ type: 'sent', seq, action })
     const msg: ClientMessage = { type: 'action', seq, action }
-    socket.current?.send(JSON.stringify(msg))
+    ws.send(JSON.stringify(msg))
+    clearTimeout(answerTimer.current)
+    answerTimer.current = setTimeout(() => {
+      if (ws.readyState === ws.OPEN) ws.reconnect()
+    }, ANSWER_MS)
+  }, [])
+
+  const retry = useCallback(() => {
+    setProblem(null)
+    setStatus('connecting')
+    setAttempt((n) => n + 1) // runs the effect again
   }, [])
 
   const view = useMemo(() => currentView(room), [room])
-  return { view, status, error: room.error, send }
+  return { view, status, error: room.error, problem, send, retry }
 }

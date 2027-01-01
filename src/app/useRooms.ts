@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RoomSummary } from '../shared/lobby'
-import type { LobbyApi } from './api'
+import { ServerProblem, type LobbyApi } from './api'
 
 /** Wait after a successful load. A courtesy, not protection: reloading the page skips it. */
 const WAIT_MS = 10_000
@@ -14,6 +14,7 @@ const WAIT_MS = 10_000
 export function useRooms(api: LobbyApi, firstLoadDelayMs: number) {
   const [rooms, setRooms] = useState<RoomSummary[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [problem, setProblem] = useState<ServerProblem | null>(null)
   const [loading, setLoading] = useState(true) // the first load is on its way
   const [secondsLeft, setSecondsLeft] = useState(0)
   // When the next load is allowed. A ref, so that two calls in a row see it at once.
@@ -26,10 +27,12 @@ export function useRooms(api: LobbyApi, firstLoadDelayMs: number) {
     try {
       setRooms(await api.listRooms())
       setFailed(false)
+      setProblem(null)
       allowedAt.current = Date.now() + WAIT_MS
       setSecondsLeft(WAIT_MS / 1000)
-    } catch {
+    } catch (error) {
       setFailed(true)
+      setProblem(error instanceof ServerProblem ? error : null)
       allowedAt.current = 0 // retry at once
     }
     setLoading(false)
@@ -58,5 +61,5 @@ export function useRooms(api: LobbyApi, firstLoadDelayMs: number) {
     return () => clearInterval(timer)
   }, [waiting])
 
-  return { rooms, failed, loading, secondsLeft, refresh }
+  return { rooms, failed, problem, loading, secondsLeft, refresh }
 }

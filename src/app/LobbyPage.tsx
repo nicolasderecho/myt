@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import type { NewRoom } from '../shared/protocol'
 import { MAX_PLAYERS } from '../shared/seats'
-import type { LobbyApi } from './api'
+import { ServerProblem, type LobbyApi } from './api'
 import type { Identity } from './identity'
 import { NameDialog } from './NameDialog'
 import { NewRoomDialog } from './NewRoomDialog'
+import { OutageNotice } from './OutageNotice'
 import { useRooms } from './useRooms'
 
 interface Props {
@@ -17,9 +19,20 @@ interface Props {
 
 /** Landing page: host a new game or join an open one. */
 export function LobbyPage({ me, api, onJoin, onRename, loadDelayMs = 0 }: Props) {
-  const { rooms, failed, loading, secondsLeft, refresh } = useRooms(api, loadDelayMs)
+  const { rooms, failed, problem, loading, secondsLeft, refresh } = useRooms(api, loadDelayMs)
   const [creating, setCreating] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  const [createProblem, setCreateProblem] = useState<ServerProblem | null>(null)
+  const currentProblem = createProblem ?? problem
+
+  async function create(room: NewRoom) {
+    try {
+      onJoin(await api.createRoom(room))
+    } catch (error) {
+      if (error instanceof ServerProblem) setCreateProblem(error)
+      throw error // the dialog stays open, with what was written
+    }
+  }
 
   return (
     <main className="lobby">
@@ -45,8 +58,18 @@ export function LobbyPage({ me, api, onJoin, onRename, loadDelayMs = 0 }: Props)
       {creating && (
         <NewRoomDialog
           hostName={me.name}
-          onCreate={async (room) => onJoin(await api.createRoom(room))}
+          onCreate={create}
           onClose={() => setCreating(false)}
+        />
+      )}
+
+      {currentProblem && (
+        <OutageNotice
+          problem={currentProblem}
+          onRetry={() => {
+            setCreateProblem(null)
+            refresh()
+          }}
         />
       )}
 

@@ -19,9 +19,10 @@ export interface RoomState {
 }
 
 export type RoomEvent =
-  | Exclude<ServerMessage, { type: 'left' }> // that one changes the page, not the game
+  | Exclude<ServerMessage, { type: 'left' | 'outage' }> // those change the page, not the game
   | { type: 'sent'; seq: number; action: ClientAction }
   | { type: 'connected' }
+  | { type: 'interrupted' }
 
 export const initialRoomState: RoomState = { server: null, pending: [], error: null }
 
@@ -34,6 +35,7 @@ export function roomReducer(s: RoomState, event: RoomEvent): RoomState {
     case 'error':
       return { ...s, error: event.message, pending: unanswered(s, event.ack) }
     case 'connected':
+    case 'interrupted':
       // Whatever was in flight may be lost and never answered. Trust the server.
       return { ...s, pending: [] }
   }

@@ -17,10 +17,12 @@
 import { DurableObject, exports } from 'cloudflare:workers'
 import type { GameId } from '../src/shared/cards'
 import { applyAction, assignSeats, createGame, dropMissing, type Action, type GameState, type PlayerId } from '../src/shared/game'
+import { outageOf } from '../src/shared/outage'
 import { ROOM_FULL_CODE, ROOM_GONE_CODE, playerNameSchema, type ServerMessage } from '../src/shared/protocol'
 import { randomRng } from '../src/shared/rng'
 import { viewFor } from '../src/shared/view'
 import { LOBBY_NAME } from './lobby'
+import { refuse } from './refuse'
 import { handleClientMessage } from './room-logic'
 
 interface Attachment {
@@ -118,8 +120,18 @@ export class GameRoom extends DurableObject<Env> {
       send(ws, { type: 'error', message: result.error, ack: result.ack })
       return
     }
-    if (result.state.players.some((p) => p.id === playerId)) {
-      await this.save(result.state, { ws, ack: result.ack })
+    try {
+      await this.accept(ws, playerId, result.state, result.ack)
+    } catch (error) {
+      // Nobody else could play either, so everybody is told. Their pages undo what wasn't saved.
+      console.error('Could not save an action', error)
+      for (const s of this.sockets()) send(s, { type: 'outage', outage: outageOf(error) })
+    }
+  }
+
+  private async accept(ws: WebSocket, playerId: PlayerId, state: GameState, ack?: number) {
+    if (state.players.some((p) => p.id === playerId)) {
+      await this.save(state, { ws, ack })
       return
     }
     // They gave up their seat. Tell all their tabs, or another one would reconnect and sit down again.
@@ -127,8 +139,8 @@ export class GameRoom extends DurableObject<Env> {
     for (const s of this.sockets()) {
       if (attachment(s).playerId === playerId) send(s, { type: 'left' })
     }
-    await this.save(result.state)
-    await this.reportToLobby(result.state)
+    await this.save(state)
+    await this.reportToLobby(state)
   }
 
   async webSocketClose(ws: WebSocket, code: number, reason: string) {
@@ -183,8 +195,9 @@ export class GameRoom extends DurableObject<Env> {
 
   /** `answering`: the socket whose action caused this, and its sequence number. */
   private async save(state: GameState, answering?: Answering) {
-    this.game = state
+    // First saved: if it fails (the daily limit), the game in memory must stay as it was.
     await this.ctx.storage.put(STATE_KEY, state)
+    this.game = state
     this.broadcast(answering)
   }
 
@@ -209,17 +222,6 @@ export class GameRoom extends DurableObject<Env> {
     // RPC call to another Durable Object (typed via the Lobby class).
     await exports.Lobby.getByName(LOBBY_NAME).setPlayers(this.roomId, players)
   }
-}
-
-/**
- * Accept, then close: a browser can read a close code, but not why a connection was refused.
- * Not ctx.acceptWebSocket, so it never counts as one of the room's sockets.
- */
-function refuse(code: number, reason: string): Response {
-  const [client, server] = Object.values(new WebSocketPair())
-  server.accept()
-  server.close(code, reason)
-  return new Response(null, { status: 101, webSocket: client })
 }
 
 function attachment(ws: WebSocket): Attachment {

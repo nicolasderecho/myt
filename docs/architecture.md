@@ -656,6 +656,21 @@ The lobby only lists rooms with players, so an empty one looked gone, but its ga
   empty table, maybe of another game. Now the server closes the connection with `ROOM_GONE_CODE`, as with a full room, and the page says "Esta mesa ya no existe".
   Nothing is written before that check, or looking for an old room would store it again.
 
+### 50. When the daily limit is reached
+Cloudflare's free plan stops what needs the server until 00:00 UTC. The page itself always loads, so it can explain it (`OutageNotice`).
+- **What the page is told**: `429` over HTTP, `DAILY_LIMIT_CODE` when it connects, and an `outage` message to everybody when an action can't be
+  saved. Cloudflare answers 429 by itself when the requests run out, without running our Worker.
+- **"Unavailable" when it isn't sure** (`outageOf()` in `src/shared/outage.ts`). The limit has no error code, only a text that Cloudflare
+  doesn't document, and it couldn't be tried for real. If the players get the vague message on a day that the limit was reached, look for the real
+  text in the log and add it there.
+- **The server saves first and then changes its memory** (`GameRoom.save()`), so after a failure the game is the last one saved. Going on
+  without saving would lose those moves later, when the object restarts.
+- **The page finds out by itself too** (`useRoom.ts`), because we don't know what Cloudflare does with the connections already open: after 3 failed
+  connections it asks over HTTP, since a WebSocket doesn't say why it failed; and an action without an answer for 10 s makes it connect again.
+  If not even HTTP answers it may be the player's connection, so it goes on with "Reconectando…".
+- **It doesn't reconnect by itself after that.** There is a "Reintentar" button, or every forgotten tab would use up the next day's limit.
+- **There is no warning before the limit**: the app can't see how much was used.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |

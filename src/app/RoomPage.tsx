@@ -3,6 +3,7 @@ import { MAX_PLAYERS } from '../shared/seats'
 import { GameContext } from './GameContext'
 import { GameTable } from './GameTable'
 import type { Identity } from './identity'
+import { OutageNotice } from './OutageNotice'
 import { useRoom } from './useRoom'
 
 /** Container: wires the network hook to the presentational GameTable. */
@@ -13,7 +14,7 @@ export function RoomPage({ roomId, me, onRename, onLeave }: {
   onRename: (name: string) => void
   onLeave: () => void
 }) {
-  const { view, status, error, send } = useRoom(roomId, me)
+  const { view, status, error, problem, send, retry } = useRoom(roomId, me)
 
   // The server confirmed that I gave up my seat, here or in another tab.
   useEffect(() => {
@@ -35,13 +36,23 @@ export function RoomPage({ roomId, me, onRename, onLeave }: {
     return <Refused title="Esta mesa ya no existe" text="Las mesas se borran cuando pasan varias horas vacías." onLeave={onLeave} />
   }
 
+  const notice = problem && <OutageNotice problem={problem} onRetry={retry} />
+  if (!view && notice) {
+    return (
+      <>
+        <Refused title="No se pudo entrar a la mesa" text="La partida sigue guardada." onLeave={onLeave} />
+        {notice}
+      </>
+    )
+  }
   if (!view) {
     return <main className="loading">{status === 'closed' ? 'Reconectando…' : 'Conectando…'}</main>
   }
 
   return (
     <>
-      {status !== 'open' && <div className="banner">Reconectando…</div>}
+      {notice}
+      {status !== 'open' && !notice && <div className="banner">Reconectando…</div>}
       {error && (
         <div className="banner error" role="alert">
           {error}

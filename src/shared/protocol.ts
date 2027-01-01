@@ -8,6 +8,7 @@
  */
 import { z } from 'zod'
 import { GAMES } from './cards'
+import type { Outage } from './outage'
 import { RING_KINDS } from './rings'
 import { ROTATION_STEP } from './rotation'
 import { TOKENS } from './tokens'
@@ -135,6 +136,8 @@ export type ClientMessage = z.infer<typeof clientMessageSchema>
 export const ROOM_FULL_CODE = 4001
 /** The same for "this room doesn't exist": it was deleted after being empty for hours, or it never did. */
 export const ROOM_GONE_CODE = 4004
+/** The server can't open the room until the daily limit starts again. */
+export const DAILY_LIMIT_CODE = 4029
 
 /** Server → client. The server only ever sends a player *their own* view. */
 export type ServerMessage =
@@ -143,6 +146,8 @@ export type ServerMessage =
   | { type: 'error'; message: string; ack?: number }
   /** Confirms `giveUpSeat`, to all the tabs of that player. */
   | { type: 'left' }
+  /** An action couldn't be saved, so nobody can go on playing. */
+  | { type: 'outage'; outage: Outage }
 
 export type ParseResult = { ok: true; message: ClientMessage } | { ok: false; error: string }
 

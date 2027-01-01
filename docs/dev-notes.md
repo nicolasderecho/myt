@@ -37,6 +37,7 @@ the old version (architecture §29).
 - The first one we would reach is 100,000 written rows a day: every action writes one. 20 WebSocket messages count as
   one request (of 100,000), but the metrics show them all.
 - Not from the terminal: `cf billing usage query` answers 403 with the login of `cf auth login` (January 2027).
+- What the players see when one is reached: architecture §50.
 
 ## Durable Objects gotchas
 - Crons don't run by themselves in `npm run dev`. To run ours: `curl localhost:5173/cdn-cgi/local/scheduled`.
