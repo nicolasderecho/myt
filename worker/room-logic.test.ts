@@ -29,7 +29,7 @@ describe('handleClientMessage', () => {
     const msg = JSON.stringify({ type: 'action', action: { type: 'flip', cardId: 'c1' } })
     expect(handle(msg)).toEqual({
       ok: false,
-      error: 'That card is not on the table',
+      error: 'Esa carta ya no está en la mesa',
     })
   })
 

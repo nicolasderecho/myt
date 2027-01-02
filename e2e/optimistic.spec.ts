@@ -97,6 +97,18 @@ test('if the server says no, the card goes back and I am told', async () => {
   await expect(bob.hand).toHaveCount(1)
 })
 
+test('clicking the deck too fast, past its last card, shows a notice that can be closed', async () => {
+  // All in one go, before the page knows that the deck is empty.
+  await ana.deck.evaluate((deck) => {
+    for (let i = 0; i < 42; i++) deck.click()
+  })
+  const notice = ana.page.getByRole('alert')
+  await expect(notice).toContainText('No quedan cartas en el mazo')
+  await expect(ana.hand).toHaveCount(40)
+  await notice.getByRole('button', { name: 'Cerrar' }).click()
+  await expect(notice).toHaveCount(0)
+})
+
 test('a key pressed before the server answers does not draw another card', async () => {
   await ana.drag(ana.deck, await ana.tablePoint(0.3, 0.3))
   await ana.page.keyboard.press('Enter')

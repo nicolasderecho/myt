@@ -49,6 +49,12 @@ describe('optimistic updates', () => {
     expect(cardX(start, sent1, { type: 'connected' })).toBe(0)
   })
 
+  it('forgets the error when its notice is closed, and nothing else', () => {
+    const closed = run(start, sent1, sent2, { type: 'error', message: 'no', ack: 1 }, { type: 'errorClosed' })
+    expect(closed.error).toBeNull()
+    expect(currentView(closed)?.table[0].x).toBe(0.2)
+  })
+
   it('clears the last error when I do something else', () => {
     expect(run(start, sent1, { type: 'error', message: 'no', ack: 1 }, sent2).error).toBeNull()
   })

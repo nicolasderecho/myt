@@ -23,6 +23,7 @@ export type RoomEvent =
   | { type: 'sent'; seq: number; action: ClientAction }
   | { type: 'connected' }
   | { type: 'interrupted' }
+  | { type: 'errorClosed' }
 
 export const initialRoomState: RoomState = { server: null, pending: [], error: null }
 
@@ -34,6 +35,8 @@ export function roomReducer(s: RoomState, event: RoomEvent): RoomState {
       return { ...s, server: event.view, pending: unanswered(s, event.ack) }
     case 'error':
       return { ...s, error: event.message, pending: unanswered(s, event.ack) }
+    case 'errorClosed':
+      return { ...s, error: null }
     case 'connected':
     case 'interrupted':
       // Whatever was in flight may be lost and never answered. Trust the server.

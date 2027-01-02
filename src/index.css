@@ -544,7 +544,8 @@ kbd { padding: 1px 6px; border: 1px solid #5a5f78; border-radius: 4px; backgroun
 .banner.outage { display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 16px); border-radius: var(--radius); }
 .banner.outage button { flex-shrink: 0; }
 .lobby .banner.outage { top: auto; bottom: 8px; } /* at the top it covers the title */
-.banner.error { background: var(--danger); }
+.banner.error { display: flex; align-items: center; gap: 4px; width: max-content; max-width: calc(100vw - 16px); padding: 0 0 0 16px; background: var(--danger); border-radius: var(--radius); }
+.banner.error .dialog-close { background: none; border: none; }
 
 /* ---------- Chat ---------- */
 /* In the upper half of the screen, so that the keyboard of a phone doesn't cover it. */

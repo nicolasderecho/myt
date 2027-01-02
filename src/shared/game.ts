@@ -152,7 +152,9 @@ export function createGame(rng: Rng, game: GameId = 'base'): GameState {
   }
 }
 
+/** In Spanish, because players see it: they can click faster than the answers arrive, or somebody else can be first. */
 const fail = (error: string): ActionResult => ({ ok: false, error })
+const tooFewCards = (s: GameState) => (s.deck.length === 0 ? 'No quedan cartas en el mazo' : 'No quedan tantas cartas en el mazo')
 
 export function applyAction(
   state: GameState,
@@ -162,9 +164,9 @@ export function applyAction(
 ): ActionResult {
   if (action.type === 'join') {
     const joined = join(state, actor, action.name)
-    return joined ? bump(joined) : fail('The room is full')
+    return joined ? bump(joined) : fail('La sala está llena')
   }
-  if (!state.players.some((p) => p.id === actor)) return fail('You are not in this game')
+  if (!state.players.some((p) => p.id === actor)) return fail('No estás en esta partida')
 
   const result = reduce(state, actor, action, rng)
   if (!result.ok) return result
@@ -185,7 +187,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       return { ok: true, state: giveUpSeat(s, actor) }
 
     case 'removePlayer': {
-      // In Spanish because players do see these: someone else can be faster while I confirm.
+      // Someone else can be faster while I confirm.
       const target = s.players.find((p) => p.id === action.playerId)
       if (!target) return fail('Ese jugador ya no está')
       if (target.connected) return fail('Ese jugador ya volvió')
@@ -199,8 +201,8 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       return { ok: true, state: updatePlayer(s, actor, { searchingDeck: action.open }) }
 
     case 'peekDeck': {
-      if (s.peeks?.[actor]) return fail('You are already looking at cards')
-      if (s.deck.length < action.count) return fail('Not enough cards in the deck')
+      if (s.peeks?.[actor]) return fail('Ya estás mirando cartas')
+      if (s.deck.length < action.count) return fail(tooFewCards(s))
       const seen = s.deck.slice(-action.count).reverse()
       return {
         ok: true,
@@ -210,21 +212,21 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
 
     case 'returnPeeked': {
       const seen = s.peeks?.[actor]
-      if (!seen) return fail('You are not looking at any cards')
+      if (!seen) return fail('No estás mirando cartas')
       const returned = [...action.top, ...action.bottom]
       if (returned.length !== seen.length || !seen.every((id) => returned.includes(id))) {
-        return fail('Those are not the cards you are looking at')
+        return fail('Esas no son las cartas que estás mirando')
       }
       return { ok: true, state: putBack(s, actor, action.top, action.bottom) }
     }
 
     case 'showHand': {
       const { to, cardIds } = action
-      if (to === actor) return fail('You already see your hand')
+      if (to === actor) return fail('Ya ves tu mano')
       if (new Set(cardIds).size < cardIds.length || !cardIds.every((id) => s.hands[actor].includes(id))) {
-        return fail('Those cards are not in your hand')
+        return fail('Esas cartas ya no están en tu mano')
       }
-      // In Spanish: they can leave while I choose the cards.
+      // They can leave while I choose the cards.
       if (!s.players.some((p) => p.id === to && p.connected)) return fail('Ese jugador ya no está')
       return { ok: true, state: { ...s, shows: { ...s.shows, [actor]: { to, cardIds } } } }
     }
@@ -239,7 +241,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       const { cardId } = action
       const [owner] =
         Object.entries(s.shows ?? {}).find(([, show]) => show.to === actor && show.cardIds.includes(cardId)) ?? []
-      // In Spanish: the owner can play it, or stop showing it, while I choose.
+      // The owner can play it, or stop showing it, while I choose.
       if (!owner) return fail('Esa carta ya no se muestra')
       const hands = {
         ...s.hands,
@@ -254,7 +256,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       return { ok: true, state: { ...s, deck: shuffle(s.deck, rng), shuffles: oneMoreShuffle(s) } }
 
     case 'draw': {
-      if (s.deck.length < action.count) return fail('Not enough cards in the deck')
+      if (s.deck.length < action.count) return fail(tooFewCards(s))
       const drawn = s.deck.slice(-action.count).reverse()
       return {
         ok: true,
@@ -268,7 +270,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
 
     case 'deal': {
       const dealt = deal(s, action.count)
-      return dealt ? { ok: true, state: dealt } : fail('Not enough cards to deal')
+      return dealt ? { ok: true, state: dealt } : fail('No hay cartas para repartir tantas')
     }
 
     // All in one action: nobody can draw in between, and nobody sees a half-started game.
@@ -296,14 +298,14 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
 
     case 'pass': {
       if (s.turn?.player !== action.player) return fail('Ese turno ya terminó')
-      if (!canPass(s.players, s.turn, actor)) return fail('It is not your turn')
+      if (!canPass(s.players, s.turn, actor)) return fail('No es tu turno')
       return { ok: true, state: { ...s, turn: passTurn(s.players, s.turn) } }
     }
 
     case 'play': {
       const { cardId, x, y, faceUp } = action
       const taken = takeCard(s, actor, cardId, ['hand', 'discard'])
-      if (!taken) return fail('You cannot play that card')
+      if (!taken) return fail('Ya no podés jugar esa carta')
       return {
         ok: true,
         state: { ...taken, table: [...taken.table, { id: cardId, x, y, faceUp, rotation: 0 }] },
@@ -312,13 +314,13 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
 
     case 'playFromDeck': {
       const top = s.deck.at(-1)
-      if (!top) return fail('The deck is empty')
+      if (!top) return fail('No quedan cartas en el mazo')
       const card = { id: top, x: action.x, y: action.y, faceUp: false, rotation: 0 }
       return { ok: true, state: { ...s, deck: s.deck.slice(0, -1), table: [...s.table, card] } }
     }
 
     case 'moveInHand': {
-      if (!s.hands[actor].includes(action.cardId)) return fail('That card is not in your hand')
+      if (!s.hands[actor].includes(action.cardId)) return fail('Esa carta ya no está en tu mano')
       const hand = without(s.hands[actor], action.cardId)
       hand.splice(action.index, 0, action.cardId) // past the end = last
       return { ok: true, state: { ...s, hands: { ...s.hands, [actor]: hand } } }
@@ -326,7 +328,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
 
     case 'move': {
       const card = s.table.find((c) => c.id === action.cardId)
-      if (!card) return fail('That card is not on the table')
+      if (!card) return fail('Esa carta ya no está en la mesa')
       const moved = { ...card, x: action.x, y: action.y }
       // Bring to front: remove and re-append.
       return { ok: true, state: { ...s, table: [...s.table.filter((c) => c !== card), moved] } }
@@ -343,9 +345,9 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       const { cardId, by } = action
       const card = s.table.find((c) => c.id === cardId)
       // One error for all, so it can't be used to find out what a face-down card is.
-      if (!card?.faceUp || !isObject(s.cards[cardId])) return fail('That is not an object on the table')
+      if (!card?.faceUp || !isObject(s.cards[cardId])) return fail('Eso no es un objeto en la mesa')
       const lifeGems = lifeGemsOf(s.cards[cardId], card) + by
-      if (lifeGems < 0) return fail('It has no red gems left')
+      if (lifeGems < 0) return fail('No le quedan gemas rojas')
       return updateTableCard(s, cardId, (c) => ({ ...c, lifeGems }))
     }
 
@@ -353,15 +355,15 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       const { cardId, by } = action
       const card = s.table.find((c) => c.id === cardId)
       // One error for all, as with the red gems.
-      if (!card?.faceUp || !CARD_COUNTERS[s.cards[cardId]]) return fail('That card on the table has no counter')
+      if (!card?.faceUp || !CARD_COUNTERS[s.cards[cardId]]) return fail('Esa carta no tiene contador')
       const counter = (card.counter ?? 0) + by
-      if (counter < 0) return fail('The counter is already at zero')
+      if (counter < 0) return fail('El contador ya está en cero')
       return updateTableCard(s, cardId, (c) => ({ ...c, counter }))
     }
 
     case 'discard': {
       const taken = takeCard(s, actor, action.cardId, ['hand', 'table', 'deck'])
-      if (!taken) return fail('You cannot discard that card')
+      if (!taken) return fail('Ya no podés descartar esa carta')
       return { ok: true, state: putOnDiscard(taken, actor, action.cardId, 'discarded') }
     }
 
@@ -369,19 +371,19 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     case 'use': {
       const { cardId } = action
       const taken = takeCard(s, actor, cardId, ['hand', 'table'])
-      // In Spanish: somebody else can take it, or turn it over, first.
+      // Somebody else can take it, or turn it over, first.
       if (!taken) return fail('Esa carta ya no está')
       const onTable = s.table.find((c) => c.id === cardId)
       if (onTable && !onTable.faceUp) return fail('Esa carta está boca abajo')
       const instant = isInstant(s, actor, cardId)
       const how = howToUse(s.cards[cardId], onTable ? 'table' : 'hand', instant)
-      if (!how) return fail('That card cannot be used from there')
+      if (!how) return fail('Esa carta no se puede usar desde ahí')
       return { ok: true, state: putOnDiscard(taken, actor, cardId, how, instant) }
     }
 
     case 'takeToHand': {
       const taken = takeCard(s, actor, action.cardId, ['table', 'discard', 'deck'])
-      if (!taken) return fail('You cannot take that card')
+      if (!taken) return fail('Ya no podés tomar esa carta')
       return {
         ok: true,
         state: { ...taken, hands: { ...taken.hands, [actor]: [...taken.hands[actor], action.cardId] } },
@@ -390,7 +392,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
 
     case 'returnToDeck': {
       const taken = takeCard(s, actor, action.cardId, ['hand', 'table', 'discard', 'deck'])
-      if (!taken) return fail('You cannot return that card')
+      if (!taken) return fail('Ya no podés devolver esa carta')
       const deck =
         action.position === 'top' ? [...taken.deck, action.cardId] : [action.cardId, ...taken.deck]
       return { ok: true, state: { ...taken, deck } }
@@ -400,23 +402,23 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       return { ok: true, state: addTokens(s, actor, { [action.token]: 1 }) }
 
     case 'discardToken': {
-      if (myTokens(s, actor)[action.token] < 1) return fail('You have none to discard')
+      if (myTokens(s, actor)[action.token] < 1) return fail('No te queda ninguno para descartar')
       return { ok: true, state: addTokens(s, actor, { [action.token]: -1 }) }
     }
 
     // Never by itself: first the others may want to answer to the third orb.
     case 'formGem': {
-      if (myTokens(s, actor).orb < ORBS_PER_GEM) return fail('Not enough orbs')
+      if (myTokens(s, actor).orb < ORBS_PER_GEM) return fail('No te alcanzan los orbes')
       return { ok: true, state: addTokens(s, actor, { orb: -ORBS_PER_GEM, gem: 1 }) }
     }
 
     // The only action that changes the orbs and gems of somebody else. By hand, both would have to
     // remember how many there were and add or discard them one by one.
     case 'swapTokens': {
-      if (s.game !== 'expansion') return fail('There is no Balanza in this game')
-      if (action.with === actor) return fail('You cannot swap with yourself')
+      if (s.game !== 'expansion') return fail('En esta partida no hay Balanza')
+      if (action.with === actor) return fail('No podés intercambiar con vos')
       const other = s.players.find((p) => p.id === action.with)
-      // In Spanish: they can leave while I choose.
+      // They can leave while I choose.
       if (!other) return fail('Ese jugador ya no está')
       const mine = myTokens(s, actor)
       return {
@@ -429,15 +431,15 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     // The first in line, so after undoing a broken barrier the next one to break is the same card.
     case 'addBarrier': {
       const top = s.deck.at(-1)
-      if (!top) return fail('The deck is empty')
+      if (!top) return fail('No quedan cartas en el mazo')
       const mine = [top, ...(s.barriers?.[actor] ?? [])]
       return { ok: true, state: { ...s, deck: s.deck.slice(0, -1), barriers: { ...s.barriers, [actor]: mine } } }
     }
 
     case 'breakBarrier': {
       const [cardId, ...left] = s.barriers?.[actor] ?? []
-      if (!cardId) return fail('You have no barriers left')
-      if (myTokens(s, actor).gem < GEMS_PER_BARRIER) return fail('Not enough gems')
+      if (!cardId) return fail('No te quedan barreras')
+      if (myTokens(s, actor).gem < GEMS_PER_BARRIER) return fail('No te alcanzan las gemas')
       const paid = addTokens(s, actor, { gem: -GEMS_PER_BARRIER })
       return {
         ok: true,
@@ -451,16 +453,16 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
 
     // The table stays as it is, and the cards can still be moved: only `winner` says that it's over.
     case 'drinkBeer': {
-      if (s.winner) return fail(`${s.winner.name} ya ganó la cerveza`) // in Spanish: two can try at once
-      if (s.barriers?.[actor]?.length !== 0) return fail('You have barriers left')
-      if (myTokens(s, actor).gem < GEMS_PER_BEER) return fail('Not enough gems')
+      if (s.winner) return fail(`${s.winner.name} ya ganó la cerveza`) // two can try at once
+      if (s.barriers?.[actor]?.length !== 0) return fail('Todavía te quedan barreras')
+      if (myTokens(s, actor).gem < GEMS_PER_BEER) return fail('No te alcanzan las gemas')
       const { id, name } = s.players.find((p) => p.id === actor)!
       return { ok: true, state: { ...s, winner: { id, name }, turn: undefined } }
     }
 
     // The app doesn't know what a power does: this only tells everybody that it is spent.
     case 'markRing': {
-      if (!hasPower(action.ring)) return fail('That ring has no power to use')
+      if (!hasPower(action.ring)) return fail('Ese anillo no tiene un poder para usar')
       // Taken back: its cards too, to choose them again.
       const state = action.ring === 'energia' && !action.used ? { ...s, instants: { ...s.instants, [actor]: [] } } : s
       return replaceRing(state, actor, action.ring, (ring) => [{ ...ring, used: action.used || undefined }])
@@ -468,11 +470,11 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
 
     case 'useEnergy': {
       const { cardIds } = action
-      if (ringsOf(s, actor).find((r) => r.kind === 'energia')?.used) return fail('That power was already used')
-      if (new Set(cardIds).size < cardIds.length || cardIds.length > ENERGY_CARDS) return fail('Too many cards')
-      // In Spanish: somebody can take one while I choose.
+      if (ringsOf(s, actor).find((r) => r.kind === 'energia')?.used) return fail('Ese poder ya se usó')
+      if (new Set(cardIds).size < cardIds.length || cardIds.length > ENERGY_CARDS) return fail('Son demasiadas cartas')
+      // Somebody can take one while I choose.
       if (!cardIds.every((id) => s.hands[actor].includes(id))) return fail('Esas cartas ya no están en tu mano')
-      if (!cardIds.every((id) => canBeInstant(s.cards[id]))) return fail('That card cannot be an instant')
+      if (!cardIds.every((id) => canBeInstant(s.cards[id]))) return fail('Esa carta no puede ser instantánea')
       const instants = { ...s.instants, [actor]: cardIds }
       return replaceRing({ ...s, instants }, actor, 'energia', (ring) => [{ ...ring, used: true }])
     }
@@ -480,11 +482,11 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     // By hand, like the counters of the cards: turns can be skipped or corrected.
     case 'changeRingCounter': {
       const mine = ringsOf(s, actor).find((r) => r.kind === action.ring)
-      if (!mine) return fail('You do not have that ring')
+      if (!mine) return fail('Ya no tenés ese anillo')
       const max = counterMax(mine)
-      if (!max) return fail('That ring has no counter')
+      if (!max) return fail('Ese anillo no tiene contador')
       const counter = nextCounter(mine, action.by, max)
-      if (counter === null) return fail('The counter is already at zero')
+      if (counter === null) return fail('El contador ya está en cero')
       return replaceRing(s, actor, action.ring, (ring) => [{ ...ring, counter }])
     }
 
@@ -492,7 +494,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     case 'copyRing': {
       const { ring: copies } = action
       const others = s.players.filter((p) => p.id !== actor).flatMap((p) => p.rings ?? [])
-      if (copies && !others.some((r) => r.kind === copies)) return fail('Nadie más tiene ese anillo') // in Spanish: its owner can discard it first
+      if (copies && !others.some((r) => r.kind === copies)) return fail('Nadie más tiene ese anillo') // its owner can discard it first
       // A new ring, so what it counted is lost, as in the rules.
       return replaceRing(s, actor, 'trucos', (ring) => [
         ring.copies === copies ? ring : { kind: 'trucos', ...(copies && { copies }) },
@@ -510,16 +512,16 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       return replaceRing(s, actor, action.ring, () => [])
 
     case 'takeRing': {
-      if (s.game !== 'expansion') return fail('There are no rings in this game')
+      if (s.game !== 'expansion') return fail('En esta partida no hay anillos')
       const mine = ringsOf(s, actor)
-      if (mine.length >= RINGS_PER_PLAYER) return fail('You already have all your rings')
+      if (mine.length >= RINGS_PER_PLAYER) return fail('Ya tenés todos tus anillos')
       const ring = randomRing(ringsInPlay(s), rng)
-      if (!ring) return fail('There are no rings left')
+      if (!ring) return fail('No quedan anillos')
       return { ok: true, state: updatePlayer(s, actor, { rings: [...mine, ring] }) }
     }
 
     case 'recycleDiscard': {
-      if (s.discard.length === 0) return fail('The discard pile is empty')
+      if (s.discard.length === 0) return fail('No hay cartas en el descarte')
       // Shuffled here, not in a second step: everybody knows the order of the discard pile.
       // Only these cards, so the ones left in the deck stay on top as they were.
       const deck = [...shuffle(s.discard, rng), ...s.deck]
@@ -528,7 +530,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
 
     case 'undo': {
       const undo = undoOf(s, actor)
-      // In Spanish: somebody can draw a card just before.
+      // Somebody can draw a card just before.
       if (!undo) return fail('Ya no se puede deshacer')
       const lastMove = { ...signature(s, actor), how: 'undone', action: undo.action } as const
       return { ok: true, state: { ...applyUndo(s, undo), lastMove } }
@@ -652,9 +654,9 @@ const ringsInPlay = (s: GameState): Ring[] => s.players.flatMap((p) => p.rings ?
 function replaceRing(s: GameState, id: PlayerId, kind: RingKind, replacement: (ring: Ring) => Ring[] | null): ActionResult {
   const mine = ringsOf(s, id)
   const ring = mine.find((r) => r.kind === kind)
-  if (!ring) return fail('You do not have that ring')
+  if (!ring) return fail('Ya no tenés ese anillo')
   const rings = replacement(ring)
-  if (!rings) return fail('There are no rings left')
+  if (!rings) return fail('No quedan anillos')
   return { ok: true, state: updatePlayer(s, id, { rings: mine.flatMap((r) => (r.kind === kind ? rings : [r])) }) }
 }
 
@@ -670,7 +672,7 @@ function updateTableCard(
   cardId: CardId,
   update: (c: TableCard) => TableCard,
 ): ActionResult {
-  if (!s.table.some((c) => c.id === cardId)) return fail('That card is not on the table')
+  if (!s.table.some((c) => c.id === cardId)) return fail('Esa carta ya no está en la mesa')
   return { ok: true, state: { ...s, table: s.table.map((c) => (c.id === cardId ? update(c) : c)) } }
 }
 

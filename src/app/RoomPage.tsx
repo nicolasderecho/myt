@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { MAX_PLAYERS } from '../shared/seats'
+import { ErrorNotice } from './ErrorNotice'
 import { GameContext } from './GameContext'
 import { GameTable } from './GameTable'
 import type { Identity } from './identity'
@@ -14,7 +15,7 @@ export function RoomPage({ roomId, me, onRename, onLeave }: {
   onRename: (name: string) => void
   onLeave: () => void
 }) {
-  const { view, status, error, problem, chat, log, send, sendChat, retry } = useRoom(roomId, me)
+  const { view, status, error, closeError, problem, chat, log, send, sendChat, retry } = useRoom(roomId, me)
 
   // The server confirmed that I gave up my seat, here or in another tab.
   useEffect(() => {
@@ -53,11 +54,7 @@ export function RoomPage({ roomId, me, onRename, onLeave }: {
     <>
       {notice}
       {status !== 'open' && !notice && <div className="banner">Reconectando…</div>}
-      {error && (
-        <div className="banner error" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <ErrorNotice message={error} onClose={closeError} />}
       <GameContext value={view.game ?? 'base'}>
         <GameTable view={view} send={send} onLeave={leave} onRename={rename} chat={{ messages: chat, log, send: sendChat }} />
       </GameContext>

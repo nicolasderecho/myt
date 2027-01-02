@@ -108,7 +108,7 @@ describe('applyAction', () => {
 
       it('refuses a fifth player', () => {
         fillRoom()
-        expect(join('eva')).toEqual({ ok: false, error: 'The room is full' })
+        expect(join('eva')).toEqual({ ok: false, error: 'La sala está llena' })
       })
 
       it('keeps the seat of someone who reconnects, even if the room is full', () => {
@@ -247,7 +247,7 @@ describe('applyAction', () => {
 
     it('rejects actions from players who are not seated', () => {
       const r = applyAction(s, 'ghost', { type: 'draw', count: 1 }, rng)
-      expect(r).toEqual({ ok: false, error: expect.stringMatching(/not in this game/i) })
+      expect(r).toEqual({ ok: false, error: 'No estás en esta partida' })
     })
   })
 
@@ -284,7 +284,7 @@ describe('applyAction', () => {
 
     it('fails without changing anything when the deck does not have enough cards', () => {
       const r = applyAction(s, 'ana', { type: 'draw', count: 41 }, rng)
-      expect(r).toEqual({ ok: false, error: 'Not enough cards in the deck' })
+      expect(r).toEqual({ ok: false, error: 'No quedan tantas cartas en el mazo' })
     })
   })
 
@@ -298,7 +298,7 @@ describe('applyAction', () => {
 
     it('fails when there are not enough cards for everyone', () => {
       const r = applyAction(s, 'ana', { type: 'deal', count: 21 }, rng)
-      expect(r).toEqual({ ok: false, error: 'Not enough cards to deal' })
+      expect(r).toEqual({ ok: false, error: 'No hay cartas para repartir tantas' })
     })
 
     it('deals round-robin to every connected player', () => {

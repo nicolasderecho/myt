@@ -141,6 +141,8 @@ export function useRoom(roomId: string, me: Identity) {
     return 'sent'
   }, [])
 
+  const closeError = useCallback(() => dispatch({ type: 'errorClosed' }), [])
+
   const retry = useCallback(() => {
     setProblem(null)
     setStatus('connecting')
@@ -148,5 +150,5 @@ export function useRoom(roomId: string, me: Identity) {
   }, [])
 
   const view = useMemo(() => currentView(room), [room])
-  return { view, status, error: room.error, problem, chat, log, send, sendChat, retry }
+  return { view, status, error: room.error, closeError, problem, chat, log, send, sendChat, retry }
 }

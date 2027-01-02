@@ -727,6 +727,11 @@ It becomes a ring of another player, without its Ring Power. Before, that was sa
   each turn, but players only say it when it changes, and the app doesn't enforce when.
 - **Its counter goes with the copy** (`counterMax()`): only while it copies Posibilidades, and from zero each time.
 
+### 55. When the server refuses an action
+The buttons that can't be used are disabled, but clicks can be faster than the answers (drawing past the last card), or somebody else can be first.
+- **A notice that goes away by itself** after 4 seconds (`ErrorNotice`), or with its ✕. It used to stay until the next action, over other buttons.
+- **All the texts of `fail()` are in Spanish.** Before, only those that we thought players could see, and that guess was wrong.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |
