@@ -85,7 +85,7 @@ card images of a game take about 1-2 MB.
   Under yours, "Usar poder" marks its Ring Power as spent (the icon turns grey for everybody), and you can swap it for another random one or discard it.
   The ring of Posibilidades has a counter (and Trucos, which can copy it): + once per turn, and it lights up on the third, when there is a free card to draw.
   With fewer than 2, a dashed circle in your corner gives you one, also before the game starts.
-- **Turns**: a lightning bolt and a yellow border show whose turn it is. "Paso", next to your hand, ends yours. If the
+- **Turns**: a wizard and a yellow border show whose turn it is. "Paso", next to your hand, ends yours. If the
   player is away, anyone can press it. "Asignar turno" in ☰ gives it to anybody and sets the direction, without touching the
   cards: for a game started by hand, or to correct a mistake. It is only a sign: everything can still be done out of turn.
 - **Red gems**: an object shows the ones it has printed (its life). Select it to add or remove one with + and −.

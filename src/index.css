@@ -229,8 +229,9 @@ button.player-name { margin: -8px -4px; padding: 8px 4px; border-color: transpar
 .corner.bottom { align-items: flex-end; }
 .corner-label { display: flex; flex-wrap: wrap; column-gap: 6px; min-width: 0; padding: 4px 8px; border-radius: 12px; background: rgb(18 19 28 / 0.75); font-size: 0.85em; }
 .corner-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.turn-icon { flex-shrink: 0; width: 1.2em; height: 1.2em; }
-.player .turn-icon { margin-right: 4px; vertical-align: -0.2em; }
+/* Taller than the text, or the wizard can't be recognized. The margin keeps the height of its row. */
+.turn-icon { flex-shrink: 0; width: auto; height: 26px; margin-block: -6px; }
+.player .turn-icon { margin-right: 4px; vertical-align: middle; }
 .corner-name .seat-dot { width: 1.2em; height: 1.2em; border: 1px solid rgb(0 0 0 / 0.4); }
 .area-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .corner-activity { color: var(--accent); }

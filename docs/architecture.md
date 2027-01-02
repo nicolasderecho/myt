@@ -533,7 +533,8 @@ message for the winner or the losers.
 - **"Asignar turno"** (`setTurn`) changes only the turn: for a game started by hand, a "Paso" by mistake or the wrong
   direction. Anyone can use it. It shares `TurnDialog` with "Iniciar partida", but opens with the current turn, so
   accepting changes nothing by surprise. Not after somebody wins, since a finished game has no turns.
-- **A lightning bolt, not an hourglass**, which is the counter of Bomba (§37). It is just `public/tokens/turn.svg`. The
+- **A wizard, not an hourglass**, which is the counter of Bomba (§37). `public/tokens/wizard.webp` is the head of `tabletop/wiz2.jpg` (not in
+  git), cut out, a bit brighter, and with a yellow outline: the dark hat couldn't be seen on the dark label. It was a lightning bolt before. The
   glow of the area is what is seen from afar, and the icon doesn't depend on telling colors apart.
 
 ### 41. Asking before doing something serious
@@ -711,7 +712,7 @@ Its power: "Up to 3 cards in your hand become [instant]". They cost no action po
 - **The yellow cards and the Bomba can't be chosen** (`canBeInstant()`): the first already are instants, and the Bomba explodes after
   2 turns on the table, as with Flash (FAQ). The dialog lists them greyed out, so nobody wonders where they are, and the server refuses them.
 - **The notice and the log say "como instantánea"**, or the others would wonder why it cost nothing.
-- **The symbol is the one printed on the cards.** Not a lightning bolt, which is whose turn it is, and not a yellow border, which is a selected card.
+- **The symbol is the one printed on the cards.** Not a yellow border, which is a selected card.
 
 ### 54. Anillo de los Trucos: which ring it copies
 It becomes a ring of another player, without its Ring Power. Before, that was said aloud or in the chat.

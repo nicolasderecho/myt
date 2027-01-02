@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- A lightning bolt: whose turn it is, and so who has the action point. -->
-  <path d="M38 3 11 36H29L24 61 53 25H34Z" fill="#f2c230" stroke="#fff1b8" stroke-width="3" stroke-linejoin="round"/>
-</svg>
