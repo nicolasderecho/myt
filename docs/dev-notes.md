@@ -24,6 +24,10 @@ Things learned the hard way. Read the relevant section when you hit the topic.
 - **Zod 4**: `z.prettifyError(err)` for readable messages.
 - `partysocket`: the reconnecting socket is the default export of `partysocket/ws`.
 
+## Updating dependencies
+Dependabot (`.github/dependabot.yml`) opens PRs once a month: one for all the minor and patch versions, one for each major, and one for
+`@dnd-kit/*`. CI tests them. For dnd-kit, also drag some cards by hand before merging. Nothing is merged by itself.
+
 ## Trying it on a real phone before deploying
 Run `npm run dev -- --host` (stop the normal dev server first) and open the "Network" address on a phone on the same
 Wi-Fi. That is plain http, where browsers hide some APIs, such as `crypto.randomUUID`: don't use it in `src/`.

@@ -1,0 +1,58 @@
+# All the checks of AGENTS.md, on every push to any branch. See docs/testing.md.
+name: CI
+
+# Not also `pull_request`: the branches of a PR, Dependabot's included, are in this repo, so everything would run twice.
+on: push
+
+# A new push makes the run of the previous one useless. On main each commit keeps its result.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Unit tests, types and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      # Even if the one before failed, to see everything that is wrong at once.
+      - run: npm run typecheck
+        if: ${{ !cancelled() }}
+      - run: npm run lint
+        if: ${{ !cancelled() }}
+
+  e2e:
+    name: Browser tests (${{ matrix.part }} of 4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      # These machines have few cores, so the tests are shared out among 4.
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --shard=${{ matrix.part }}/4
+      # To see what happened: npx playwright show-trace <trace.zip>
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: traces-${{ matrix.part }}
+          path: test-results/
+          retention-days: 7

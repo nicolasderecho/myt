@@ -33,6 +33,12 @@ npx playwright show-trace test-results/<test>/trace.zip           # inspect a fa
 
 First time only: `npx playwright install chromium`.
 
+## On GitHub (CI)
+`.github/workflows/ci.yml` runs everything on each push to any branch: unit tests, types and lint in one job, and the browser tests shared
+out among 4 machines. To know before it reaches `main`, push a branch and merge it when it is green. It doesn't deploy, and `npm run deploy`
+doesn't look at it. There a browser test is tried up to 3 times: one that needed it is listed as "flaky", and is worth fixing. If one fails,
+its trace is in the "Artifacts" of the run.
+
 ## Where should my new test go?
 
 1. **Changing game behavior** (a new action, a rule, what a player can see)?
