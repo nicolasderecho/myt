@@ -216,6 +216,15 @@ test('Energía: cards of my hand become instants, and others only know how many'
 
   await ring.getByRole('button', { name: 'Usar poder' }).click()
   const dialog = ana.page.getByRole('dialog', { name: 'Anillo de Energía' })
+  await dialog.getByRole('button', { name: 'Escudo' }).click()
+  await dialog.getByRole('button', { name: 'Usar poder (1 de 3)' }).click()
+  await expect(bob.handSizeOf(ana)).toHaveAccessibleName(/: 2 \(1 instantánea\)$/)
+
+  // The wrong card: undo it and choose again.
+  await ana.page.getByRole('button', { name: 'Deshacer «Anillo de Energía»' }).click()
+  await expect(bob.handSizeOf(ana)).toHaveAccessibleName(/: 2$/)
+  await ana.page.getByRole('button', { name: /^Mis anillos/ }).click()
+  await ring.getByRole('button', { name: 'Usar poder' }).click()
   await dialog.getByRole('button', { name: 'Gema' }).click()
   await dialog.getByRole('button', { name: 'Usar poder (1 de 3)' }).click()
   await expect(bob.handSizeOf(ana)).toHaveAccessibleName(/: 2 \(1 instantánea\)$/)

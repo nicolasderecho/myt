@@ -123,3 +123,42 @@ describe('a marked card', () => {
     expect(countOf('ana')).toBeUndefined()
   })
 })
+
+describe('undoing it', () => {
+  const canUndo = (who = 'ana') => viewFor(s, who).canUndo
+
+  it('gives the power back, to choose again, and everybody is told', () => {
+    act('ana', power(gem, attack))
+    expect([canUndo('ana'), canUndo('bob')]).toEqual(['useEnergy', undefined])
+    act('ana', { type: 'undo' })
+    expect(marked()).toEqual([])
+    expect(s.players[0].rings).toEqual([{ kind: 'energia' }])
+    expect(canUndo()).toBeUndefined()
+    expect(s.lastMove).toMatchObject({ how: 'undone', action: 'useEnergy' })
+    expect(s.log?.at(-1)?.text).toBe('deshizo «Anillo de Energía»')
+    act('ana', power(shield))
+    expect(marked()).toEqual([shield])
+  })
+
+  it('keeps what happened in between', () => {
+    act('ana', power(gem))
+    act('ana', { type: 'draw', count: 1 })
+    act('ana', { type: 'discard', cardId: shield })
+    const { hands, deck, discard } = s
+    act('ana', { type: 'undo' })
+    expect(s).toMatchObject({ hands, deck, discard })
+  })
+
+  it.each<[string, () => Action]>([
+    ['one of the cards was used', () => ({ type: 'use', cardId: gem })],
+    ['one of the cards left the hand', () => ({ type: 'play', cardId: attack, x: 0.5, y: 0.5, faceUp: false })],
+    ['it was already taken back in the dialog of the rings', () => ({ type: 'markRing', ring: 'energia', used: false })],
+    ['the ring was discarded', () => ({ type: 'discardRing', ring: 'energia' })],
+    ['another game starts', () => ({ type: 'reset' })],
+  ])('is too late if %s', (_, action) => {
+    act('ana', power(gem, attack))
+    act('ana', action())
+    expect(canUndo()).toBeUndefined()
+    expect(attempt('ana', { type: 'undo' }).ok).toBe(false)
+  })
+})

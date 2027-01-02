@@ -1,33 +1,36 @@
 /**
  * Undoing the last action, for the few that can't be undone by hand. See docs/architecture.md, §47.
  *
- * All but one change the deck, and that gives one simple rule: an undo is possible while the deck is
+ * Most change the deck, and that gives one simple rule: an undo is possible while the deck is
  * exactly as the action left it. Then the cards that it put there are still there, so taking them
  * back can't lose or repeat any, whatever happened in the rest of the table meanwhile.
  *
  * The rule is checked when it is needed, instead of forgetting the undo when the deck changes:
  * there are many ways to change it, and a new one can't be forgotten.
  *
- * The other one is the beer, which moves no cards: it can be undone until another game starts.
+ * Two move no cards. The beer can be undone until another game starts. The power of the Anillo de Energía,
+ * while none of its cards was used: otherwise a power half spent would come back whole.
  */
 import type { CardId, GameState, PlayerId, TableCard } from './game'
 import type { ClientAction } from './protocol'
+import { RING_LABELS } from './rings'
 import type { Turn } from './turns'
 
-export const UNDOABLE = ['recycleDiscard', 'shuffle', 'addBarrier', 'returnToDeck', 'drinkBeer'] as const
+export const UNDOABLE = ['recycleDiscard', 'shuffle', 'addBarrier', 'returnToDeck', 'drinkBeer', 'useEnergy'] as const
 export type Undoable = (typeof UNDOABLE)[number]
 
-/** As in the menus where they were chosen. */
+/** As in the menus where they were chosen. The button of a ring only says "Usar poder", so its name is clearer. */
 export const UNDOABLE_LABELS: Record<Undoable, string> = {
   recycleDiscard: 'Barajar y mandar al mazo',
   shuffle: 'Barajar',
   addBarrier: 'Agregar barrera',
   returnToDeck: 'Abajo del mazo',
   drinkBeer: 'Tomar cerveza',
+  useEnergy: RING_LABELS.energia,
 }
 
 /** Secret: it has the order of the deck. A player is only told that they can undo, by viewFor(). */
-export type Undo = { player: PlayerId } & (DeckUndo | BeerUndo)
+export type Undo = { player: PlayerId } & (DeckUndo | BeerUndo | EnergyUndo)
 
 interface BeerUndo {
   action: 'drinkBeer'
@@ -35,8 +38,13 @@ interface BeerUndo {
   turn?: Turn
 }
 
+interface EnergyUndo {
+  action: 'useEnergy'
+  cardIds: CardId[]
+}
+
 interface DeckUndo {
-  action: Exclude<Undoable, 'drinkBeer'>
+  action: Exclude<Undoable, 'drinkBeer' | 'useEnergy'>
   deckBefore: CardId[]
   deckAfter: CardId[]
   /** recycleDiscard: the pile as it was. */
@@ -63,6 +71,8 @@ export function undoFor(before: GameState, after: GameState, player: PlayerId, a
       return { ...common, action: action.type, from: placeOf(before, player, action.cardId) }
     case 'drinkBeer':
       return { action: action.type, player, turn: before.turn }
+    case 'useEnergy':
+      return { action: action.type, player, cardIds: action.cardIds }
     default:
       return null
   }
@@ -82,6 +92,12 @@ export function undoOf(s: GameState, player: PlayerId): Undo | null {
   const { undo } = s
   if (undo?.player !== player) return null
   if (undo.action === 'drinkBeer') return undo // a new game forgets it, see gather()
+  if (undo.action === 'useEnergy') {
+    // It can also be taken back in the dialog of the rings, or the ring can be gone.
+    const isSpent = s.players.find((p) => p.id === player)?.rings?.some((r) => r.kind === 'energia' && r.used)
+    // A card stops being an instant when it leaves the hand, so all of them are still there.
+    return isSpent && sameCards(s.instants?.[player] ?? [], undo.cardIds) ? undo : null
+  }
   if (!sameCards(s.deck, undo.deckAfter)) return null
   // The only one that puts a card outside the deck, so it has to be still there too.
   if (undo.action === 'addBarrier') {
@@ -97,6 +113,13 @@ export function applyUndo(s: GameState, undo: Undo): GameState {
     // Whoever had the turn may have left since. Then nobody has it, until someone uses "Asignar turno".
     const turn = s.players.some((p) => p.id === undo.turn?.player) ? undo.turn : undefined
     return { ...s, winner: undefined, turn, undo: undefined }
+  }
+  if (undo.action === 'useEnergy') {
+    const { [undo.player]: _, ...instants } = s.instants ?? {}
+    const players = s.players.map((p) =>
+      p.id === undo.player ? { ...p, rings: p.rings?.map((r) => (r.kind === 'energia' ? { ...r, used: undefined } : r)) } : p,
+    )
+    return { ...s, instants, players, undo: undefined }
   }
   const state = { ...s, deck: undo.deckBefore, undo: undefined }
   switch (undo.action) {

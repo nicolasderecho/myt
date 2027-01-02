@@ -63,9 +63,10 @@ card images of a game take about 1-2 MB.
 - **Chat**: the button below the others, with how many messages you haven't read. A new message also shows for a moment over the table.
   The last 50 are kept, until the room is deleted. Its other tab, "Registro", has the last 50 moves: who did what, and when, without revealing
   hidden cards.
-- **Undo**: after "Barajar y mandar al mazo", "Barajar", "Agregar barrera", "Abajo del mazo" or "Tomar cerveza", the arrow next to the orb and the gem
+- **Undo**: after "Barajar y mandar al mazo", "Barajar", "Agregar barrera", "Abajo del mazo", "Tomar cerveza" or the power of the Anillo de Energía, the arrow next to the orb and the gem
   undoes that action and tells everybody. It is only for who did it, and until the deck changes again (somebody draws a card, for example).
   The beer can be undone until another game starts, in case somebody had an answer to the last gem.
+  The Anillo de Energía, while all the cards you chose are still in your hand, in case they were the wrong ones.
 - **Start by hand**: shuffle and draw your cards, then "Agregar barrera" in the deck's menu sets its top card aside as one
   of your barriers, unseen. It also undoes a broken barrier: first send the card to the top of the deck.
 - **Look at the first cards**: "Ver las primeras…" in the deck's menu shows you only the top N.

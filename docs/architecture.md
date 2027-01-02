@@ -619,13 +619,16 @@ consumed, not one that was discarded). A second button that did exactly the same
 
 ### 47. "Deshacer"
 Most mistakes can be corrected by hand, as at a real table. `undo` is for the few that can't, or only by looking at secret cards:
-"Barajar y mandar al mazo", "Barajar", "Agregar barrera", "Abajo del mazo" and "Tomar cerveza" (`UNDOABLE` in `src/shared/undo.ts`).
+"Barajar y mandar al mazo", "Barajar", "Agregar barrera", "Abajo del mazo", "Tomar cerveza" and the power of the Anillo de Energía (`UNDOABLE` in `src/shared/undo.ts`).
 - **It saves what the action changed, not a log of the game.** Replaying a log would need the same shuffles and the same code,
   and a deploy in the middle of a game changes the code. A copy of the whole game would also undo what the others did since.
-- **Possible while the deck is exactly as the action left it.** All but the beer change it, so the cards they put there are still there, and taking
+- **Possible while the deck is exactly as the action left it.** All but the last two change it, so the cards they put there are still there, and taking
   them back can't lose or repeat any. What happens in the rest of the table is kept. Once somebody draws, it is too late.
 - **The beer moves no cards**, so it can be undone until another game starts. The gems weren't spent, and the turn goes back to who had it,
   unless they left the table. The winner has to close the dialog first: a button to cancel a victory doesn't belong in its celebration.
+- **The Anillo de Energía moves no cards either.** "Marcar como no usado" already takes it back by hand, but it doesn't say that it frees the
+  cards, and after choosing the wrong ones players look for "Deshacer". Only while every chosen card is still marked: otherwise a
+  power half spent would come back whole. Swapping orbs and gems isn't here, because swapping again is easy to find (§34).
 - **Checked when needed** (`undoOf()`), not forgotten when the deck changes: cards also go back to the deck when somebody vanishes (§22),
   and every new way would have to remember it.
 - **Only the last one, and only for who did it.** Everybody is told (`lastMove`, §46), because it could be used to cheat.
@@ -633,7 +636,7 @@ Most mistakes can be corrected by hand, as at a real table. `undo` is for the fe
 - **No extra cost**: it is saved in the same row as the game, so there are no more writes than before.
 - **The button is always there, disabled if there is nothing to undo**, so ☰ and the others never move under a finger. ☰ is still the last one.
   Where the four don't fit, they are narrower or two by two. `e2e/table.spec.ts` checks many sizes.
-- **Not yet**: the rings, "Reiniciar" and "Iniciar partida". They ask first (§41), and they change the players, who come and go meanwhile.
+- **Not yet**: swapping or discarding a ring, "Reiniciar" and "Iniciar partida". They ask first (§41), and they change the players, who come and go meanwhile.
 
 ### 48. The deck moves when it is shuffled
 Shuffling changed nothing on the screen, so nobody knew if it had worked. Now some cards lean out to both sides and come back (`ShuffleAnimation.tsx`).
@@ -706,7 +709,7 @@ The second tab of the chat dialog: "21:05 Ana robó 3 cartas". `logged()` in `sr
 Its power: "Up to 3 cards in your hand become [instant]". They cost no action points, and an object doesn't have to be put on the table first.
 - **The cards stay in the hand, with a mark.** Without it, players left them face down on the table to remember them, and the hand count was wrong.
 - **`GameState.instants`, secret**, with the same shape as `peeks`. The others get only `instantCount`; a hand shown to somebody goes without the marks.
-- **One action, `useEnergy`**, marks the cards and the ring. With two, the ring could be spent without cards. "Marcar como no usado" takes both back.
+- **One action, `useEnergy`**, marks the cards and the ring. With two, the ring could be spent without cards. "Marcar como no usado" takes both back, and so does "Deshacer" (§47).
 - **`forgetInstants()` runs after every action**, like `endStaleShows()`: a card that leaves the hand is a normal one, for whoever takes it and if it comes back.
 - **`howToUse()` gets `instant`**, so a marked object has "Consumir" in the hand. Spells already had "Usar".
 - **The yellow cards and the Bomba can't be chosen** (`canBeInstant()`): the first already are instants, and the Bomba explodes after
