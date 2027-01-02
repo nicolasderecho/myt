@@ -78,7 +78,7 @@ test('using, swapping, discarding and taking a ring', async ({ browser }, testIn
   await expect(place).toHaveCount(0)
   await expect(seenByBob).toHaveAccessibleName(/ y /)
 
-  // The rings are random: swap the first one until it has a power.
+  // The rings are random: swap the first one until it has a power. Not Energía, which needs cards in the hand.
   await mine.click()
   const first = ana.page.getByRole('dialog', { name: 'Mis anillos' }).getByRole('listitem').first()
   const use = first.getByRole('button', { name: 'Usar poder' })
@@ -89,7 +89,7 @@ test('using, swapping, discarding and taking a ring', async ({ browser }, testIn
     await expect(first.getByRole('img')).not.toHaveAccessibleName(before)
   }
   await swap()
-  for (let i = 0; i < 30 && !(await use.isVisible()); i++) await swap()
+  for (let i = 0; i < 30 && !((await use.isVisible()) && (await use.isEnabled())); i++) await swap()
   await use.click()
   await expect(seenByBob).toHaveAccessibleName(/poder usado/)
   await swap()
