@@ -4,11 +4,11 @@ import { expect, it, vi } from 'vitest'
 import type { PlayerView } from '../shared/view'
 import { GameTable } from './GameTable'
 
-const player = { id: 'ana', name: 'Ana', seat: 0, connected: true, handCount: 4 }
+const player = { id: 'ana', name: 'Ana', seat: 0, connected: true, handCount: 5 }
 const base: PlayerView = {
   me: 'ana', version: 1, game: 'expansion', deckCount: 40, discard: [], table: [],
   players: [{ ...player, rings: [{ kind: 'energia' }] }],
-  hand: [{ id: 'a', kind: 'gema' }, { id: 'b', kind: 'atacar' }, { id: 'c', kind: 'bomba' }, { id: 'd', kind: 'escudo' }],
+  hand: [{ id: 'a', kind: 'gema' }, { id: 'b', kind: 'atacar' }, { id: 'c', kind: 'bomba' }, { id: 'd', kind: 'escudo' }, { id: 'e', kind: 'fuego' }],
 }
 function setup(over: Partial<PlayerView> = {}) {
   const send = vi.fn()
@@ -35,8 +35,22 @@ it('its power asks for up to 3 cards of my hand', async () => {
   expect(cards.map((c) => c.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'true', 'false'])
   await user.click(cards[1])
   await user.click(confirm())
-  expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'useEnergy', cardIds: ['a', 'c'] })
+  expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'useEnergy', cardIds: ['a', 'd'] })
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('does not offer the Bomba, and says why', async () => {
+  const { user, update } = setup()
+  await user.click(await openRings(user))
+  expect(picker().queryByRole('button', { name: 'Bomba' })).not.toBeInTheDocument()
+  expect(picker().getByText(/La Bomba no se puede elegir/)).toBeInTheDocument()
+  update({ hand: [{ id: 'a', kind: 'gema' }] })
+  expect(picker().queryByText(/La Bomba/)).not.toBeInTheDocument()
+})
+
+it('cannot be used if the only card is a Bomba', async () => {
+  const { user } = setup({ hand: [{ id: 'c', kind: 'bomba' }] })
+  expect(await openRings(user)).toBeDisabled()
 })
 
 it('cannot be used without cards, and the question goes away with the ring', async () => {
@@ -60,6 +74,6 @@ it('a marked object can be consumed from my hand; the others cannot', async () =
 
 it('everybody sees how many a player has', () => {
   setup({ players: [player, { ...player, id: 'bob', name: 'Bob', seat: 1, instantCount: 2 }] })
-  expect(screen.getByRole('img', { name: 'Cartas en la mano de Bob: 4 (2 instantáneas)' })).toBeInTheDocument()
-  expect(screen.getByRole('img', { name: 'Mis cartas en la mano: 4' })).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'Cartas en la mano de Bob: 5 (2 instantáneas)' })).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'Mis cartas en la mano: 5' })).toBeInTheDocument()
 })

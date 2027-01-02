@@ -56,7 +56,7 @@ card images of a game take about 1-2 MB.
   search or shuffle. The discard pile: search, or shuffle it into the deck.
 - **When the deck runs out**: "Barajar y mandar al mazo" in the discard pile's menu shuffles the
   discarded cards and puts them below any cards left in the deck.
-- **Anillo de Energía** (expansion): "Usar poder" asks for up to 3 cards of your hand. They get the symbol of the instants, and the objects among them can be
+- **Anillo de Energía** (expansion): "Usar poder" asks for up to 3 cards of your hand (any but the Bomba). They get the symbol of the instants, and the objects among them can be
   consumed straight from your hand. The others see how many you have, not which ones.
 - **Chat**: the button below the others, with how many messages you haven't read. A new message also shows for a moment over the table.
   The last 50 are kept, until the room is deleted. Its other tab, "Registro", has the last 50 moves: who did what, and when, without revealing

@@ -5,7 +5,7 @@
  */
 import { DragDropProvider, type DragEndEvent } from '@dnd-kit/react'
 import { useRef, useState, type MouseEvent } from 'react'
-import { CARD_LABELS, howToUse, isObject, lifeGemsOf } from '../shared/cards'
+import { CARD_LABELS, canBeInstant, howToUse, isObject, lifeGemsOf } from '../shared/cards'
 import type { ChatMessage } from '../shared/chat'
 import type { CardId, PlayerId } from '../shared/game'
 import type { LogEntry } from '../shared/log'
@@ -541,12 +541,12 @@ export function GameTable({ view, send, onLeave, onRename, chat }: Props) {
             onClose={() => setRingsOf(null)}
             onUse={(ring, used) => send({ type: 'markRing', ring, used })}
             onUseEnergy={
-              view.hand.length === 0
-                ? undefined
-                : () => {
+              view.hand.some((c) => canBeInstant(c.kind))
+                ? () => {
                     setRingsOf(null)
                     setChoosingEnergy(true)
                   }
+                : undefined
             }
             onCount={(ring, by) => send({ type: 'changeRingCounter', ring, by })}
             onSwap={(ring) => setAsking({ about: 'swapRing', ring })}

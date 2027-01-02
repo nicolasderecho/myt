@@ -1,5 +1,6 @@
 /** The power of the Anillo de Energía: which cards of my hand become instants. See docs/architecture.md, §53. */
 import { useId, useState, type ReactNode } from 'react'
+import { canBeInstant } from '../shared/cards'
 import type { CardId } from '../shared/game'
 import { ENERGY_CARDS, RING_LABELS } from '../shared/rings'
 import type { VisibleCard } from '../shared/view'
@@ -21,6 +22,7 @@ export function EnergyDialog({ cards, onConfirm, onClose, children }: Props) {
   const [chosen, setChosen] = useState<readonly CardId[]>([])
   // Somebody can take one from me meanwhile.
   const cardIds = chosen.filter((id) => cards.some((c) => c.id === id))
+  const options = cards.filter((c) => canBeInstant(c.kind))
   const isFull = cardIds.length === ENERGY_CARDS
 
   function toggle(id: CardId) {
@@ -43,8 +45,9 @@ export function EnergyDialog({ cards, onConfirm, onClose, children }: Props) {
         <div className="search-cards">
           <p>
             Elegí hasta {ENERGY_CARDS} cartas: vas a poder usarlas desde la mano como instantáneas. Los demás solo ven cuántas son.
+            {options.length < cards.length && ' La Bomba no se puede elegir.'}
           </p>
-          <CardRow cards={cards} isSelected={(id) => cardIds.includes(id)} onSelect={toggle} />
+          <CardRow cards={options} isSelected={(id) => cardIds.includes(id)} onSelect={toggle} />
         </div>
         <footer className="dialog-footer">
           <button onClick={() => ref.current?.close()}>Cancelar</button>

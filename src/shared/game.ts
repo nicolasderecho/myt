@@ -13,7 +13,7 @@
  * consistency: every card is in exactly one place, and you can only touch
  * cards you are allowed to touch (e.g. not another player's hand).
  */
-import { CARD_COUNTERS, buildDeckKinds, howToUse, isObject, lifeGemsOf, type CardKind, type GameId } from './cards'
+import { CARD_COUNTERS, buildDeckKinds, canBeInstant, howToUse, isObject, lifeGemsOf, type CardKind, type GameId } from './cards'
 import type { LogEntry } from './log'
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
@@ -472,6 +472,7 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       if (new Set(cardIds).size < cardIds.length || cardIds.length > ENERGY_CARDS) return fail('Too many cards')
       // In Spanish: somebody can take one while I choose.
       if (!cardIds.every((id) => s.hands[actor].includes(id))) return fail('Esas cartas ya no están en tu mano')
+      if (!cardIds.every((id) => canBeInstant(s.cards[id]))) return fail('That card cannot be an instant')
       const instants = { ...s.instants, [actor]: cardIds }
       return replaceRing({ ...s, instants }, actor, 'energia', (ring) => [{ ...ring, used: true }])
     }

@@ -77,7 +77,7 @@ export const EmptyRing = ({ onClick }: { onClick: () => void }) => (
 interface DialogProps extends Props {
   onClose: () => void
   onUse: (ring: RingKind, used: boolean) => void
-  /** The power of Energía, which first asks for some cards. Absent if my hand is empty. */
+  /** The power of Energía, which first asks for some cards. Absent if my hand has none to choose. */
   onUseEnergy?: () => void
   onCount: (ring: RingKind, by: 1 | -1) => void
   onSwap: (ring: RingKind) => void
@@ -147,7 +147,7 @@ const PowerButton = ({ used, onClick }: { used?: boolean; onClick?: () => void }
   <button
     className={used ? undefined : 'primary'}
     disabled={!onClick}
-    title={onClick ? undefined : 'No tenés cartas en la mano'}
+    title={onClick ? undefined : 'No tenés cartas para elegir en la mano'}
     onClick={onClick}
   >
     {used ? 'Marcar como no usado' : 'Usar poder'}

@@ -143,6 +143,9 @@ export function howToUse(kind: CardKind, zone: 'hand' | 'table', instant = false
   return zone === 'table' || instant ? 'consumed' : null
 }
 
+/** With the Anillo de Energía. All but the Bomba, which explodes only after 2 turns on the table. */
+export const canBeInstant = (kind: CardKind) => kind !== 'bomba'
+
 /** `lifeGems` is absent on a card until someone changes it, so then it's what is printed. */
 export const lifeGemsOf = (kind: CardKind, card: { lifeGems?: number }): number =>
   card.lifeGems ?? PRINTED_LIFE_GEMS[kind] ?? 0
