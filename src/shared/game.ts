@@ -18,7 +18,7 @@ import type { LogEntry } from './log'
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
-import { ENERGY_CARDS, RINGS_PER_PLAYER, RING_COUNTERS, dealRings, hasPower, nextCounter, randomRing, type Ring, type RingKind } from './rings'
+import { ENERGY_CARDS, RINGS_PER_PLAYER, counterMax, dealRings, hasPower, nextCounter, randomRing, type Ring, type RingKind } from './rings'
 import { GEMS_PER_BARRIER, GEMS_PER_BEER, ORBS_PER_GEM, hasTokens, tokensOf, type Token, type Tokens } from './tokens'
 import { canPass, passTurn, turnWithout, type Turn } from './turns'
 import { applyUndo, undoFor, undoOf, type Undo, type Undoable } from './undo'
@@ -479,12 +479,24 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
 
     // By hand, like the counters of the cards: turns can be skipped or corrected.
     case 'changeRingCounter': {
-      const max = RING_COUNTERS[action.ring]
-      if (!max) return fail('That ring has no counter')
       const mine = ringsOf(s, actor).find((r) => r.kind === action.ring)
-      const counter = nextCounter(mine ?? { kind: action.ring }, action.by, max)
+      if (!mine) return fail('You do not have that ring')
+      const max = counterMax(mine)
+      if (!max) return fail('That ring has no counter')
+      const counter = nextCounter(mine, action.by, max)
       if (counter === null) return fail('The counter is already at zero')
       return replaceRing(s, actor, action.ring, (ring) => [{ ...ring, counter }])
+    }
+
+    // The copy stays if its owner changes that ring later. When to choose again is up to the players.
+    case 'copyRing': {
+      const { ring: copies } = action
+      const others = s.players.filter((p) => p.id !== actor).flatMap((p) => p.rings ?? [])
+      if (copies && !others.some((r) => r.kind === copies)) return fail('Nadie más tiene ese anillo') // in Spanish: its owner can discard it first
+      // A new ring, so what it counted is lost, as in the rules.
+      return replaceRing(s, actor, 'trucos', (ring) => [
+        ring.copies === copies ? ring : { kind: 'trucos', ...(copies && { copies }) },
+      ])
     }
 
     case 'swapRing':

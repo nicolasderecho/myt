@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { RING_KINDS, RING_LABELS, ringImage, type RingKind } from '../shared/rings'
+import { RING_KINDS, RING_LABELS, ringImage, shortRingName, type RingKind } from '../shared/rings'
 import type { PlayerId } from '../shared/game'
 import type { PlayerSummary } from '../shared/view'
 import { CloseButton } from './CloseButton'
@@ -11,9 +11,6 @@ interface Props {
   me: PlayerId
   onClose: () => void
 }
-
-/** "Fuego": in a list of rings, "Anillo de" on each one only takes room. */
-const shortName = (kind: RingKind) => RING_LABELS[kind].replace(/^Anillo de (l[ao]s )?/, '')
 
 /** All the rings, also those that nobody has. Only to read: what I can do with mine is in RingsDialog. */
 export function AllRingsDialog({ players, me, onClose }: Props) {
@@ -73,7 +70,7 @@ export function AllRingsDialog({ players, me, onClose }: Props) {
                     }}
                   >
                     <img className={ring.used && 'used'} src={ringImage(kind, 'icon')} alt="" draggable={false} />
-                    <span>{shortName(kind)}</span>
+                    <span>{shortRingName(kind)}</span>
                     <span className="ring-owner" data-seat={owner?.seat}>
                       {owner && <span className="seat-dot" />}
                       {owner && <span className="area-name">{isMine(kind) ? 'Yo' : owner.name}</span>}

@@ -39,12 +39,13 @@ export const ENERGY_CARDS = 3
 /** The rings that make their owner count turns, and up to which: then something happens and it starts again. */
 export const RING_COUNTERS: Partial<Record<RingKind, number>> = {
   posibilidades: 3, // "Every 3 of your turns you can draw a card for free"
-  trucos: 3, // it can copy that one
 }
 
-/** Also at zero, as a reminder, but not on Trucos: most of the time it copies a ring that counts nothing. */
-export const showsCounter = ({ kind, counter = 0 }: Ring) =>
-  kind in RING_COUNTERS && (counter > 0 || kind !== 'trucos')
+/** Up to which number a ring counts, if it does. Trucos counts while it copies one that does. */
+export const counterMax = ({ kind, copies }: Ring) => RING_COUNTERS[copies ?? kind]
+
+/** "Fuego": in a list of rings, "Anillo de" on each one only takes room. */
+export const shortRingName = (kind: RingKind) => RING_LABELS[kind].replace(/^Anillo de (l[ao]s )?/, '')
 
 /** From the last one, + goes to 1: that is already the next turn. Null below zero. */
 export function nextCounter({ counter = 0 }: Ring, by: 1 | -1, max: number): number | null {
@@ -56,6 +57,8 @@ export interface Ring {
   kind: RingKind
   /** Its Ring Power was used. Absent if it wasn't. */
   used?: true
+  /** Only on Trucos: the ring of another player that it has become, without its Ring Power. */
+  copies?: RingKind
   /** What RING_COUNTERS says this ring counts. Absent is zero. */
   counter?: number
 }

@@ -190,6 +190,10 @@ function describe(before: GameState, after: GameState, actor: PlayerId, action: 
       const counter = ringsOf(after, actor).find((r) => r.kind === action.ring)?.counter ?? 0
       return { key: `ring:${action.ring}`, count: 1, text: () => `puso el contador del ${RING_LABELS[action.ring]} en ${counter}` }
     }
+    case 'copyRing':
+      return action.ring
+        ? `copió el ${RING_LABELS[action.ring]} con el ${RING_LABELS.trucos}`
+        : `dejó de copiar con el ${RING_LABELS.trucos}`
     case 'swapRing':
       return `cambió el ${RING_LABELS[action.ring]} por el ${newRing(before, after, actor)}`
     case 'discardRing':

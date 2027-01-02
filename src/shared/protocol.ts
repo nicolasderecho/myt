@@ -109,6 +109,8 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   // The power of Energía, which needs to know the cards. It marks the ring too.
   z.object({ type: z.literal('useEnergy'), cardIds: z.array(cardId).min(1).max(ENERGY_CARDS) }),
   z.object({ type: z.literal('changeRingCounter'), ring, by: z.union([z.literal(1), z.literal(-1)]) }),
+  // Null: none.
+  z.object({ type: z.literal('copyRing'), ring: ring.nullable() }),
   z.object({ type: z.literal('swapRing'), ring }),
   z.object({ type: z.literal('discardRing'), ring }),
   // No kind: it is random, and the server chooses.

@@ -249,6 +249,8 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 /* Its counter is complete: there is something to do this turn. */
 .ring-icon.ready { box-shadow: 0 0 6px 3px var(--accent); }
 .ring-count { position: absolute; right: -4px; bottom: -4px; min-width: 15px; border-radius: 999px; background: rgb(18 19 28 / 0.95); color: var(--text); font-size: 11px; font-weight: 700; line-height: 15px; text-align: center; }
+/* Trucos, on the ring that it copies. */
+.corner-rings .ring-copier { position: absolute; top: -5px; left: -5px; width: 17px; height: 17px; border-width: 1px; background: #12131c; }
 .ready .ring-count { background: var(--accent); color: #000; }
 .corner-rings .used { filter: grayscale(1); opacity: 0.6; }
 .corner-rings .empty { border-style: dashed; background: rgb(18 19 28 / 0.75); }
@@ -385,10 +387,15 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
    (subgrid): one is as high as the tallest of the two, so the buttons are aligned, and one that is empty in both,
    or on a phone, takes no room. */
 .rings-large { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 340px)); justify-content: center; column-gap: 12px; padding: 0 12px; overflow-y: auto; }
-.rings-large li { position: relative; display: grid; grid-template-rows: subgrid; grid-row: span 4; padding-bottom: 12px; }
+.rings-large li { position: relative; display: grid; grid-template-rows: subgrid; grid-row: span 5; padding-bottom: 12px; }
 .rings-large li > img { display: block; width: 100%; border-radius: 12px; }
 .ring-notes { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .ring-notes > span { padding: 4px 12px; border-radius: 999px; background: rgb(18 19 28 / 0.9); font-size: 0.9em; font-weight: 600; }
+.rings-large[hidden] { display: none; }
+.rings-dialog h2 { flex: 1; }
+.rings-dialog header { gap: 12px; }
+.ring-copied { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ring-copied img { width: 28px; height: 28px; border: 1.5px solid #d4a92a; border-radius: 50%; }
 .ring-row { display: flex; gap: 8px; }
 .ring-row:not(:empty) { padding-top: 8px; }
 .ring-row button { min-height: 44px; }

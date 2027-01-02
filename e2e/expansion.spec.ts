@@ -228,3 +228,33 @@ test('Energía: cards of my hand become instants, and others only know how many'
   await ana.close()
   await bob.close()
 })
+
+test('Trucos: everybody sees which ring it copies', async ({ browser }, testInfo) => {
+  test.slow() // it may take many swaps to get that ring
+  const ana = await Player.create(browser, testInfo, 'Ana')
+  await ana.hostGame({ game: 'Expansión' })
+  const bob = await Player.create(browser, testInfo, 'Bob')
+  await bob.joinGame(ana)
+  await ana.page.getByRole('button', { name: 'Tomar un anillo al azar' }).click()
+  await ana.page.getByRole('button', { name: /^Mis anillos/ }).click()
+  const ring = ana.page.getByRole('dialog', { name: 'Mis anillos' }).getByRole('listitem')
+  const name = () => ring.getByRole('img').first().getAttribute('alt')
+  for (let i = 0; i < 200 && (await name()) !== 'Anillo de los Trucos'; i++) {
+    const before = (await name())!
+    await ring.getByRole('button', { name: 'Cambiar por otro' }).click()
+    await ana.confirm('Cambiar')
+    await expect(ring.getByRole('img').first()).not.toHaveAccessibleName(before)
+  }
+  await expect(ring.getByRole('button', { name: 'Copiar un anillo' })).toBeDisabled() // Bob has none
+  await bob.page.getByRole('button', { name: 'Tomar un anillo al azar' }).click()
+
+  await ring.getByRole('button', { name: 'Copiar un anillo' }).click()
+  await ana.page.getByRole('button', { name: new RegExp(`, de ${bob.name}$`) }).click()
+  const seenByBob = bob.page.getByRole('button', { name: `Anillos de ${ana.name}` })
+  await expect(seenByBob).toHaveAccessibleName(/Anillo de los Trucos \(copia el Anillo de /)
+  await seenByBob.click()
+  await bob.page.getByRole('button', { name: /^Copia el Anillo/ }).click()
+  await expect(bob.page.getByRole('dialog', { name: /^Anillo de / }).getByRole('img')).toHaveJSProperty('naturalWidth', 700)
+  await ana.close()
+  await bob.close()
+})

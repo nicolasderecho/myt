@@ -593,8 +593,8 @@ Each player gets 2 of the 10 rings at random when a game starts: public powers, 
   still counts as taken while the new one is chosen, so it is always different. There is no discard pile of rings: with 4 players only 2 are left.
 - **Posibilidades has a counter** (`RING_COUNTERS`), with the same − and + as the cards (§37), for its free card every 3 turns. It
   goes 1, 2, 3, 1: one + per turn, and nothing to reset. At 3 the icon lights up. It isn't moved by "Paso", since turns can be
-  skipped or corrected, and a count that is wrong by itself is worse than one that is forgotten. Trucos has it too, because it can
-  copy that ring, but shows it only above zero.
+  skipped or corrected, and a count that is wrong by itself is worse than one that is forgotten. Trucos has it while it
+  copies that ring (§54).
 - **"Ver anillos" in ☰ shows all 10** (`AllRingsDialog`), with who has each one, to look up those that nobody has. Only to read. It isn't a
   button next to the orb and the gem: those give one, so that one would seem to give a ring. Escape or "back" goes from a ring to the list.
 - **In the dialog both rings share their rows** (CSS `subgrid`), so the same buttons are aligned although only some rings have a counter
@@ -712,6 +712,16 @@ Its power: "Up to 3 cards in your hand become [instant]". They cost no action po
   2 turns on the table, as with Flash (FAQ). The dialog lists them greyed out, so nobody wonders where they are, and the server refuses them.
 - **The notice and the log say "como instantánea"**, or the others would wonder why it cost nothing.
 - **The symbol is the one printed on the cards.** Not a lightning bolt, which is whose turn it is, and not a yellow border, which is a selected card.
+
+### 54. Anillo de los Trucos: which ring it copies
+It becomes a ring of another player, without its Ring Power. Before, that was said aloud or in the chat.
+- **`Ring.copies`**, public, like the rest of the ring. `copyRing {ring}` changes it, and null is none.
+- **The corner shows the copied ring**, with a small Trucos on its edge: its effect is what matters during the game, and a phone has
+  no room for a third icon.
+- **Choosing and reading are pages of the same dialog**, as in "Ver anillos", not a dialog over another.
+- **The copy stays until it is changed**, also if its owner no longer has that ring. The rule says to choose at the beginning of
+  each turn, but players only say it when it changes, and the app doesn't enforce when.
+- **Its counter goes with the copy** (`counterMax()`): only while it copies Posibilidades, and from zero each time.
 
 ## Testing strategy
 

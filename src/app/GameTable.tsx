@@ -539,6 +539,8 @@ export function GameTable({ view, send, onLeave, onRename, chat }: Props) {
             rings={ringsOwner.rings}
             owner={ringsOwner.id === view.me ? null : ringsOwner.name}
             onClose={() => setRingsOf(null)}
+            others={view.players.filter((p) => p.id !== view.me)}
+            onCopy={(ring) => send({ type: 'copyRing', ring })}
             onUse={(ring, used) => send({ type: 'markRing', ring, used })}
             onUseEnergy={
               view.hand.some((c) => canBeInstant(c.kind))

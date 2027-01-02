@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { GameId } from './cards'
 import { applyAction, createGame, type Action, type GameState } from './game'
 import { RINGS_PER_PLAYER, RING_KINDS, RING_LABELS, ringImage, type RingKind } from './rings'
+import { logged } from './log'
 import { createRng } from './rng'
 import { viewFor } from './view'
 
@@ -169,15 +170,71 @@ describe('what I can do with my rings', () => {
       expect(rings('ana')![0]).toEqual({ kind: 'posibilidades', counter: 2 })
     })
 
-    it('Trucos has one too, for when it copies that ring', () => {
-      give('ana', 'trucos')
-      act('ana', { type: 'changeRingCounter', ring: 'trucos', by: 1 })
-      expect(rings('ana')).toEqual([{ kind: 'trucos', counter: 1 }])
-    })
-
     it('no other ring has one, and only its owner changes it', () => {
       refused('ana', { type: 'changeRingCounter', ring: 'fuego', by: 1 })
       refused('bob', { type: 'changeRingCounter', ring: 'posibilidades', by: 1 })
+    })
+  })
+
+  describe('Trucos copies a ring of another player', () => {
+    const copy = (ring: RingKind | null): Action => ({ type: 'copyRing', ring })
+    const count = (by: 1 | -1): Action => ({ type: 'changeRingCounter', ring: 'trucos', by })
+    beforeEach(() => {
+      give('ana', 'trucos', 'fuego')
+      give('bob', 'energia', 'posibilidades')
+    })
+
+    it('until it copies another one, or none', () => {
+      act('ana', copy('energia'))
+      expect(rings('ana')).toEqual([{ kind: 'trucos', copies: 'energia' }, { kind: 'fuego' }])
+      expect(viewFor(s, 'bob').players.find((p) => p.id === 'ana')?.rings?.[0].copies).toBe('energia')
+      act('ana', copy('posibilidades'))
+      expect(rings('ana')![0].copies).toBe('posibilidades')
+      act('ana', copy(null))
+      expect(rings('ana')![0]).toEqual({ kind: 'trucos' })
+    })
+
+    it('but not one of mine, one that nobody has, or without having Trucos', () => {
+      refused('ana', copy('fuego'))
+      refused('ana', copy('trucos'))
+      refused('ana', copy('sombras'))
+      refused('bob', copy('fuego'))
+    })
+
+    it('without its Ring Power', () => {
+      act('ana', copy('energia'))
+      refused('ana', { type: 'markRing', ring: 'trucos', used: true })
+    })
+
+    it('with its own counter if it is Posibilidades, lost when it copies another one', () => {
+      refused('ana', count(1))
+      act('ana', copy('posibilidades'))
+      act('ana', count(1))
+      act('ana', count(1))
+      act('ana', copy('posibilidades')) // the same one: nothing changes
+      expect(rings('ana')![0].counter).toBe(2)
+      expect(rings('bob')![1].counter).toBeUndefined()
+      act('ana', copy('energia'))
+      refused('ana', count(1))
+      act('ana', copy('posibilidades'))
+      act('ana', count(1))
+      expect(rings('ana')![0].counter).toBe(1)
+    })
+
+    it('and keeps the copy if its owner changes that ring', () => {
+      act('ana', copy('energia'))
+      act('bob', { type: 'discardRing', ring: 'energia' })
+      expect(rings('ana')![0].copies).toBe('energia')
+    })
+
+    it.each([
+      ['energia' as const, 'copió el Anillo de Energía con el Anillo de los Trucos'],
+      [null, 'dejó de copiar con el Anillo de los Trucos'],
+    ])('and it is written in the log: %s', (ring, text) => {
+      act('ana', copy('posibilidades'))
+      const before = s
+      act('ana', copy(ring))
+      expect(logged(before, s, 'ana', copy(ring), 0).log?.at(-1)?.text).toBe(text)
     })
   })
 

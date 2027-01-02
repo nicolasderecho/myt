@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import type { Ring } from '../shared/rings'
 import type { PlayerView } from '../shared/view'
 import { GameTable } from './GameTable'
 
@@ -139,15 +140,68 @@ it('I only read the counter of others', async () => {
   expect(dialog.queryByRole('button', { name: 'Sumar al contador' })).toBeNull()
 })
 
-it('Trucos can always count, but only shows it once it does: it may be copying another ring', async () => {
-  const { user, update } = setup([{ ...ana, rings: [{ kind: 'trucos' }, { kind: 'fuego' }] }, bob])
-  const button = () => screen.getByRole('button', { name: /^Mis anillos/ })
-  expect(button()).toHaveAccessibleName('Mis anillos: Anillo de los Trucos y Anillo de Fuego')
-  expect(within(button()).queryByText('0')).toBeNull()
-  const [trucos] = await mine(user)
-  expect(trucos.getByRole('button', { name: 'Sumar al contador' })).toBeInTheDocument()
-  update([{ ...ana, rings: [{ kind: 'trucos', counter: 1 }, { kind: 'fuego' }] }, bob])
-  expect(button()).toHaveAccessibleName('Mis anillos: Anillo de los Trucos (contador: 1 de 3) y Anillo de Fuego')
+const tricks = (ring: Partial<Ring> = {}) => ({ rings: [{ kind: 'trucos' as const, ...ring }, { kind: 'fuego' as const }] })
+const bobs = { ...bob, rings: [{ kind: 'posibilidades' as const }, { kind: 'energia' as const }] }
+
+describe('Trucos', () => {
+  it('copies one of the rings of the others', async () => {
+    const { send, user } = setup([{ ...ana, ...tricks() }, bobs])
+    const [trucos, fuego] = await mine(user)
+    expect(fuego.queryByRole('button', { name: 'Copiar un anillo' })).toBeNull()
+    expect(trucos.queryByRole('button', { name: 'Sumar al contador' })).toBeNull()
+    await user.click(trucos.getByRole('button', { name: 'Copiar un anillo' }))
+    const dialog = within(screen.getByRole('dialog', { name: '¿Qué anillo copiar?' }))
+    expect(dialog.getAllByRole('listitem').map((li) => within(li).getByRole('button').getAttribute('aria-label'))).toEqual([
+      'Anillo de Posibilidades, de Bob',
+      'Anillo de Energía, de Bob',
+    ])
+    await user.click(dialog.getByRole('button', { name: /^Anillo de Energía/ }))
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'copyRing', ring: 'energia' })
+    expect(screen.getByRole('dialog', { name: 'Mis anillos' })).toBeInTheDocument()
+  })
+
+  it('can go back without choosing, and stop copying', async () => {
+    const { send, user } = setup([{ ...ana, ...tricks({ copies: 'energia' }) }, bobs])
+    const [trucos] = await mine(user)
+    await user.click(trucos.getByRole('button', { name: 'Copiar otro anillo' }))
+    await user.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(send).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Copiar otro anillo' }))
+    await user.click(screen.getByRole('button', { name: 'Ninguno' }))
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'copyRing', ring: null })
+  })
+
+  it('cannot copy if nobody else has rings', async () => {
+    const { user } = setup([{ ...ana, ...tricks() }, bob])
+    const [trucos] = await mine(user)
+    expect(trucos.getByRole('button', { name: 'Copiar un anillo' })).toBeDisabled()
+  })
+
+  it('everybody sees what it copies, and can read it', async () => {
+    const { user } = setup([ana, { ...bob, ...tricks({ copies: 'energia' }) }])
+    const button = screen.getByRole('button', {
+      name: 'Anillos de Bob: Anillo de los Trucos (copia el Anillo de Energía) y Anillo de Fuego',
+    })
+    expect([...button.querySelectorAll('img')].map((img) => img.getAttribute('src'))).toEqual(
+      ['energia', 'trucos', 'fuego'].map((kind) => `/rings/icons/${kind}.webp`),
+    )
+    await user.click(button)
+    await user.click(screen.getByRole('button', { name: 'Copia el Anillo de Energía' }))
+    const dialog = within(screen.getByRole('dialog', { name: 'Anillo de Energía' }))
+    expect(dialog.getByRole('img', { name: 'Anillo de Energía' })).toHaveAttribute('src', '/rings/energia.webp')
+    await user.click(dialog.getByRole('button', { name: 'Volver' }))
+    expect(screen.getByRole('dialog', { name: 'Anillos de Bob' })).toBeInTheDocument()
+  })
+
+  it('counts only while it copies Posibilidades', async () => {
+    const { send, user } = setup([{ ...ana, ...tricks({ copies: 'posibilidades' }) }, bobs])
+    expect(screen.getByRole('button', { name: /^Mis anillos/ })).toHaveAccessibleName(
+      'Mis anillos: Anillo de los Trucos (copia el Anillo de Posibilidades, contador: 0 de 3) y Anillo de Fuego',
+    )
+    const [trucos] = await mine(user)
+    await user.click(trucos.getByRole('button', { name: 'Sumar al contador' }))
+    expect(send).toHaveBeenCalledExactlyOnceWith({ type: 'changeRingCounter', ring: 'trucos', by: 1 })
+  })
 })
 
 it('F does not turn the card under the pointer while I read the rings', async () => {

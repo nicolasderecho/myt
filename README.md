@@ -58,6 +58,8 @@ card images of a game take about 1-2 MB.
   discarded cards and puts them below any cards left in the deck.
 - **Anillo de Energía** (expansion): "Usar poder" asks for up to 3 cards of your hand (red or blue, but not the Bomba). They get the symbol of the instants, and the objects among them can be
   consumed straight from your hand. The others see how many you have, not which ones.
+- **Anillo de los Trucos** (expansion): "Copiar un anillo" lists the rings of the others. Your corner shows the copied one, with a small Trucos on
+  its edge, and anybody can open it to read it.
 - **Chat**: the button below the others, with how many messages you haven't read. A new message also shows for a moment over the table.
   The last 50 are kept, until the room is deleted. Its other tab, "Registro", has the last 50 moves: who did what, and when, without revealing
   hidden cards.
