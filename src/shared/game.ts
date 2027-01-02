@@ -74,7 +74,7 @@ export type LastMove = {
   | { how: DiscardedHow; kind: CardKind; instant?: true }
   | { how: 'undone'; action: Undoable }
 )
-type DiscardedHow = 'used' | 'consumed' | 'discarded'
+type DiscardedHow = 'used' | 'consumed' | 'exploded' | 'discarded'
 
 export interface GameState {
   /** Chosen when the room is created. Optional: rooms saved before there was a choice are of the base game. */

@@ -610,6 +610,8 @@ consumed, not one that was discarded). A second button that did exactly the same
 - **`lastMove` in the state, not a history**. Clients show it when its version changes (`MoveNotices`), so who has just arrived isn't told old news.
   A log of the game would start here: a list in place of the last one. It also tells what was undone (§47).
 - **It leaks nothing**: the discard pile is public. A card played or drawn isn't told, because it may be secret.
+- **Bomba has "Explotar" instead**, only on the table. It can't be consumed: it explodes after 2 turns. The app doesn't check
+  the counter, and destroying the other objects and taking the orb are done by hand, like every effect.
 - **Flash with an object** needs no special case: use Flash, play the object, consume it.
 
 ### 47. "Deshacer"

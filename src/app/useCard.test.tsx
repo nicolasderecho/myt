@@ -1,7 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { CardKind } from '../shared/cards'
+import { CARD_LABELS, type CardKind } from '../shared/cards'
 import type { LastMove } from '../shared/game'
 import type { PlayerView, TableCardView } from '../shared/view'
 import { GameTable } from './GameTable'
@@ -28,6 +28,7 @@ describe('the button', () => {
 
   it.each<[string, Partial<PlayerView>, string, string]>([
     ['an object of the table', { table: onTable('fuego') }, 'Fuego', 'Consumir'],
+    ['a Bomba of the table', { table: onTable('bomba') }, 'Bomba', 'Explotar'],
     ['a spell of the table', { table: onTable('atacar') }, 'Atacar', 'Usar'],
     ['a spell of my hand', { hand: [{ id: 'x', kind: 'atacar' }] }, 'Atacar', 'Usar'],
   ])('%s', async (_, view, card, label) => {
@@ -41,22 +42,23 @@ describe('the button', () => {
   it.each<[string, Partial<PlayerView>, string]>([
     ['an object of my hand', { hand: [{ id: 'x', kind: 'fuego' }] }, 'Fuego'],
     ['a face-down card', { table: onTable() }, 'Carta boca abajo'],
-    ['Bomba', { table: onTable('bomba') }, 'Bomba'],
+    ['Bomba in my hand', { hand: [{ id: 'x', kind: 'bomba' }] }, 'Bomba'],
+    ['Piedra de la Torre', { table: onTable('piedra_torre') }, CARD_LABELS.piedra_torre],
   ])('is not there for %s', async (_, view, card) => {
     const { bar } = await select(view, card)
-    expect(bar.queryByRole('button', { name: /Usar|Consumir/ })).toBeNull()
+    expect(bar.queryByRole('button', { name: /Usar|Consumir|Explotar/ })).toBeNull()
   })
 })
 
-it('"Descartar" is also in ⋯, for phones, but only if the bar has "Usar" or "Consumir"', async () => {
+it('"Descartar" is also in ⋯, for phones, but only if the bar has "Usar", "Consumir" or "Explotar"', async () => {
   const send = vi.fn()
-  render(table({ table: [...onTable('fuego'), { id: 'y', x: 0.2, y: 0.5, rotation: 0, faceUp: true, kind: 'bomba' }] }, send))
+  render(table({ table: [...onTable('fuego'), { id: 'y', x: 0.2, y: 0.5, rotation: 0, faceUp: true, kind: 'piedra_torre' }] }, send))
   const user = userEvent.setup()
   const openMenu = async (card: string) => {
     await user.click(screen.getByRole('button', { name: card }))
     await user.click(screen.getByRole('button', { name: 'Más acciones' }))
   }
-  await openMenu('Bomba')
+  await openMenu(CARD_LABELS.piedra_torre)
   expect(screen.queryByRole('menuitem', { name: 'Descartar' })).toBeNull()
   await user.keyboard('{Escape}')
   await openMenu('Fuego')
@@ -83,6 +85,8 @@ describe('the notice', () => {
   it.each([
     [move(2, 'consumed'), 'Bob consumió Anulador'],
     [move(2, 'used', 'Bob', 'atacar'), 'Bob usó Atacar'],
+    [move(2, 'exploded', 'Bob', 'bomba'), 'Bob hizo explotar Bomba'],
+    [move(2, 'exploded', 'Ana', 'bomba'), 'Hiciste explotar Bomba'],
     [move(2, 'discarded'), 'Bob descartó Anulador'],
     [move(2, 'consumed', 'Ana'), 'Consumiste Anulador'],
     [move(2, 'used', 'Ana', 'atacar'), 'Usaste Atacar'],

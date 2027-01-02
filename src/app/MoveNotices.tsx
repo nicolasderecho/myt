@@ -7,8 +7,8 @@ import { UNDOABLE_LABELS } from '../shared/undo'
 /** As long as the animation in index.css. */
 const SHOWN_FOR = 4000
 
-const MINE = { used: 'Usaste', consumed: 'Consumiste', discarded: 'Descartaste', undone: 'Deshiciste' }
-const THEIRS = { used: 'usó', consumed: 'consumió', discarded: 'descartó', undone: 'deshizo' }
+const MINE = { used: 'Usaste', consumed: 'Consumiste', exploded: 'Hiciste explotar', discarded: 'Descartaste', undone: 'Deshiciste' }
+const THEIRS = { used: 'usó', consumed: 'consumió', exploded: 'hizo explotar', discarded: 'descartó', undone: 'deshizo' }
 
 export function MoveNotices({ lastMove, me }: { lastMove?: LastMove; me: PlayerId }) {
   // It starts with the one that was there when I came, which is old news.

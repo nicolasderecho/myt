@@ -847,6 +847,8 @@ const turnsOf = (rotation: number) => [
   { label: 'Girar a la derecha', icon: '↻', by: ROTATION_STEP, hint: 'Girar a la derecha (R)' },
 ]
 
+const USE_LABELS = { used: 'Usar', consumed: 'Consumir', exploded: 'Explotar' }
+
 function ActionBar(props: {
   selection: NonNullable<Selection>
   label: string
@@ -869,7 +871,7 @@ function ActionBar(props: {
 }) {
   const { selection, act, playAt, onRotate } = props
   const cardId = selection.id
-  // With "Usar" or "Consumir", which are more common, there is no room for both on a phone: it goes to ⋯ (see cardItems).
+  // With "Usar", "Consumir" or "Explotar", which are more common, there is no room for both on a phone: it goes to ⋯ (see cardItems).
   const discard = (
     <button className={props.how ? 'wide-only' : undefined} onClick={() => act({ type: 'discard', cardId })}>
       Descartar
@@ -884,7 +886,7 @@ function ActionBar(props: {
       </button>
       <strong>{props.label}</strong>
       {props.how && (
-        <button onClick={() => act({ type: 'use', cardId })}>{props.how === 'consumed' ? 'Consumir' : 'Usar'}</button>
+        <button onClick={() => act({ type: 'use', cardId })}>{USE_LABELS[props.how]}</button>
       )}
       {selection.zone === 'hand' && (
         <>

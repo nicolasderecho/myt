@@ -33,6 +33,7 @@ card images of a game take about 1-2 MB.
   put it on the top or bottom of the deck.
 - **Usar / Consumir**: for when the effect of a card is applied. It goes to the discard pile, as with "Descartar", but everybody reads
   what happened: "Martina consumió Anulador". Objects can be consumed only from the table, face up. The others are used, from the hand or the table.
+  The Bomba has "Explotar" instead, on the table.
 - **Drag and drop**: drag from the deck (lands face down), the discard pile (face up)
   or your hand (on the side it shows) onto the table; drag within your hand to reorder it. On touch,
   press a hand card briefly before dragging (a swipe scrolls the hand).

@@ -136,9 +136,12 @@ function describe(before: GameState, after: GameState, actor: PlayerId, action: 
         : `puso boca abajo ${label(action.cardId)}`
     case 'discard':
       return `descartó ${label(action.cardId)}`
-    case 'use':
+    case 'use': {
       // All of it is in the public notice.
-      return `${after.lastMove?.how === 'consumed' ? 'consumió' : 'usó'} ${label(action.cardId)}${isInstant(before, actor, action.cardId) ? ' como instantánea' : ''}`
+      const how = after.lastMove?.how
+      const verb = how === 'consumed' ? 'consumió' : how === 'exploded' ? 'hizo explotar' : 'usó'
+      return `${verb} ${label(action.cardId)}${isInstant(before, actor, action.cardId) ? ' como instantánea' : ''}`
+    }
     case 'takeToHand': {
       const { cardId } = action
       const onTable = before.table.find((c) => c.id === cardId)

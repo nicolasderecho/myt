@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { howToUse, type CardKind } from './cards'
 import { applyAction, createGame, type Action, type GameState } from './game'
+import { logged } from './log'
 import { createRng } from './rng'
 import { viewFor } from './view'
 
@@ -33,7 +34,8 @@ describe('howToUse', () => {
     ['atacar', 'hand', 'used'],
     ['flash', 'hand', 'used'],
     ['flash', 'table', 'used'], // some play it there first, for everybody to read it
-    ['bomba', 'table', null], // it explodes by itself
+    ['bomba', 'table', 'exploded'], // it can't be consumed
+    ['bomba', 'hand', null],
     ['piedra_torre', 'table', null],
   ])('%s, in the %s: %s', (kind, zone, how) => expect(howToUse(kind, zone)).toBe(how))
 })
@@ -55,10 +57,20 @@ describe('use', () => {
     expect(s.lastMove).toMatchObject({ player: 'ana', kind: 'atacar', how: 'used' })
   })
 
+  it('discards a Bomba of the table, and says that it exploded', () => {
+    const cardId = give('bomba', 'table')
+    const before = s
+    act('ana', { type: 'use', cardId })
+    expect(s.discard).toEqual([cardId])
+    expect(s.lastMove).toMatchObject({ player: 'ana', kind: 'bomba', how: 'exploded' })
+    expect(logged(before, s, 'ana', { type: 'use', cardId }, 0).log?.at(-1)?.text).toBe('hizo explotar Bomba')
+  })
+
   it.each<[string, () => string]>([
     ['an object of my hand', () => give('fuego', 'hand')],
     ['a face-down card', () => give('fuego', 'table', false)],
-    ['a card that has nothing to consume', () => give('bomba', 'table')],
+    ['a card that has nothing to consume', () => give('piedra_torre', 'table')],
+    ['a Bomba of my hand', () => give('bomba', 'hand')],
     ['a card of the deck', () => s.deck[0]],
   ])('is refused for %s', (_, card) => {
     expect(tryTo('ana', { type: 'use', cardId: card() }).ok).toBe(false)

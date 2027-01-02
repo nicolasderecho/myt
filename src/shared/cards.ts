@@ -129,17 +129,18 @@ export const GEMS_ON_THE_RIGHT: ReadonlySet<CardKind> = new Set<CardKind>(['pied
 
 export const isObject = (kind: CardKind) => kind in PRINTED_LIFE_GEMS
 
-/** Objects without a "Consumir" effect: Bomba explodes by itself, and Piedra de la Torre only helps while it is there. */
-const NEVER_CONSUMED: ReadonlySet<CardKind> = new Set<CardKind>(['bomba', 'piedra_torre'])
-
 /**
  * What applying the effect of a card is called, or null if it can't be done from there. As in the rules,
  * objects are consumed, and only from the table. The others are used, usually straight from the hand.
  * `instant`: this card became one (Anillo de Energía), so an object doesn't have to be put on the table first.
+ * Two objects have no "Consumir" effect: Bomba explodes after 2 turns, never from the hand, and Piedra de la Torre
+ * only helps while it is there.
  */
-export function howToUse(kind: CardKind, zone: 'hand' | 'table', instant = false): 'used' | 'consumed' | null {
+export function howToUse(kind: CardKind, zone: 'hand' | 'table', instant = false): 'used' | 'consumed' | 'exploded' | null {
   if (!isObject(kind)) return 'used'
-  return (zone === 'table' || instant) && !NEVER_CONSUMED.has(kind) ? 'consumed' : null
+  if (kind === 'piedra_torre') return null
+  if (kind === 'bomba') return zone === 'table' ? 'exploded' : null
+  return zone === 'table' || instant ? 'consumed' : null
 }
 
 /** `lifeGems` is absent on a card until someone changes it, so then it's what is printed. */
