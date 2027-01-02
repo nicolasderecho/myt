@@ -22,6 +22,7 @@ import { Chat } from './Chat'
 import { ConfirmDialog, type Question } from './ConfirmDialog'
 import { CounterStepper } from './Counter'
 import { dropAction, plugins, pointerSensors, readDrop } from './dnd'
+import { EnergyDialog } from './EnergyDialog'
 import { GameOverDialog } from './GameOverDialog'
 import { Hand } from './Hand'
 import { HelpDialog } from './HelpDialog'
@@ -82,6 +83,7 @@ export function GameTable({ view, send, onLeave, onRename, chat }: Props) {
   const [searchingDiscard, setSearchingDiscard] = useState(false)
   const [choosingPeek, setChoosingPeek] = useState(false)
   const [choosingShow, setChoosingShow] = useState(false)
+  const [choosingEnergy, setChoosingEnergy] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [starting, setStarting] = useState(false)
   const [assigningTurn, setAssigningTurn] = useState(false)
@@ -121,6 +123,8 @@ export function GameTable({ view, send, onLeave, onRename, chat }: Props) {
   if (stillInHand.length < faceDownIds.size) setFaceDownIds(new Set(stillInHand))
 
   const me = view.players.find((p) => p.id === view.me)
+  // Forget it with the ring, or the dialog would open by itself with my next one.
+  if (choosingEnergy && !me?.rings?.some((r) => r.kind === 'energia' && !r.used)) setChoosingEnergy(false)
 
   // Only for who was in that game, which is who got barriers: the others didn't lose.
   const winner = me?.barrierCount !== undefined && (view.gameNumber ?? 0) !== seenEndOf ? view.winner : undefined
@@ -143,7 +147,7 @@ export function GameTable({ view, send, onLeave, onRename, chat }: Props) {
   const sel = selectedCard ? selected : null
 
   /** Not if it is face down, also in my hand: first I have to turn it over. */
-  const how = sel && selectedCard?.kind && !faceDownIds.has(sel.id) ? howToUse(selectedCard.kind, sel.zone) : null
+  const how = sel && selectedCard?.kind && !faceDownIds.has(sel.id) ? howToUse(selectedCard.kind, sel.zone, 'instant' in selectedCard) : null
 
   // The menu of a card goes with it, if someone else takes the card away.
   if (menu?.of === 'card' && !sel) setMenu(null)
@@ -280,6 +284,7 @@ export function GameTable({ view, send, onLeave, onRename, chat }: Props) {
       searchingDiscard ||
       choosingPeek ||
       choosingShow ||
+      choosingEnergy ||
       renaming ||
       helping ||
       swapping ||
@@ -535,6 +540,14 @@ export function GameTable({ view, send, onLeave, onRename, chat }: Props) {
             owner={ringsOwner.id === view.me ? null : ringsOwner.name}
             onClose={() => setRingsOf(null)}
             onUse={(ring, used) => send({ type: 'markRing', ring, used })}
+            onUseEnergy={
+              view.hand.length === 0
+                ? undefined
+                : () => {
+                    setRingsOf(null)
+                    setChoosingEnergy(true)
+                  }
+            }
             onCount={(ring, by) => send({ type: 'changeRingCounter', ring, by })}
             onSwap={(ring) => setAsking({ about: 'swapRing', ring })}
             onDiscard={(ring) => setAsking({ about: 'discardRing', ring })}
@@ -593,6 +606,15 @@ export function GameTable({ view, send, onLeave, onRename, chat }: Props) {
           >
             {zoomPreview}
           </ShowHandDialog>
+        ) : choosingEnergy ? (
+          <EnergyDialog
+            key="energy"
+            cards={view.hand}
+            onConfirm={(cardIds) => send({ type: 'useEnergy', cardIds })}
+            onClose={() => setChoosingEnergy(false)}
+          >
+            {zoomPreview}
+          </EnergyDialog>
         ) : searchingDiscard ? (
           <SearchDialog
             key="discard"

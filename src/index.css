@@ -302,6 +302,11 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 .card-row { display: flex; gap: 6px; }
 /* manipulation: a double tap flips the card instead of zooming the page. */
 .card-button { touch-action: manipulation; background: none; border: none; padding: 0; width: var(--hand-card-w); flex-shrink: 0; transition: transform 0.15s; }
+/* The Anillo de Energía made it an instant. Only the symbol: a yellow border would look like a selected card. */
+.card-button:has(.instant-mark) { position: relative; }
+.instant-mark { position: absolute; top: -8px; right: -6px; width: 44%; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.8)); }
+.hand-icon { position: relative; display: flex; }
+.instant-count { position: absolute; top: -6px; left: -6px; min-width: 15px; border-radius: 4px; background: var(--accent); color: #000; font-size: 11px; font-weight: 700; line-height: 15px; text-align: center; }
 .card-button:hover, .card-button[aria-pressed='true'] { transform: translateY(-6px); }
 
 .action-bar {

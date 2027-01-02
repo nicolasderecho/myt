@@ -11,7 +11,7 @@ import { GAMES } from './cards'
 import { MAX_CHAT_LENGTH, type ChatMessage } from './chat'
 import type { LogEntry } from './log'
 import type { Outage } from './outage'
-import { RING_KINDS } from './rings'
+import { ENERGY_CARDS, RING_KINDS } from './rings'
 import { ROTATION_STEP } from './rotation'
 import { TOKENS } from './tokens'
 import type { PlayerView } from './view'
@@ -106,6 +106,8 @@ export const clientActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('changeCounter'), cardId, by: z.union([z.literal(1), z.literal(-1)]) }),
   // The rings of the expansion. Only mine, so no playerId. With `used: false`, to correct a mistake.
   z.object({ type: z.literal('markRing'), ring, used: z.boolean() }),
+  // The power of Energía, which needs to know the cards. It marks the ring too.
+  z.object({ type: z.literal('useEnergy'), cardIds: z.array(cardId).min(1).max(ENERGY_CARDS) }),
   z.object({ type: z.literal('changeRingCounter'), ring, by: z.union([z.literal(1), z.literal(-1)]) }),
   z.object({ type: z.literal('swapRing'), ring }),
   z.object({ type: z.literal('discardRing'), ring }),

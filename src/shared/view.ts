@@ -11,11 +11,17 @@ import type { Ring } from './rings'
 import type { Tokens } from './tokens'
 import type { Turn } from './turns'
 import { undoOf, type Undoable } from './undo'
-import { isSearchingDeck, type CardId, type GameState, type LastMove, type PlayerId } from './game'
+import { isInstant, isSearchingDeck, type CardId, type GameState, type LastMove, type PlayerId } from './game'
 
 export interface VisibleCard {
   id: CardId
   kind: CardKind
+}
+
+/** A card of my own hand. */
+export interface HandCardView extends VisibleCard {
+  /** The Anillo de Energía made it an instant. Only I know: a hand shown to others goes without it. */
+  instant?: true
 }
 
 export interface TableCardView {
@@ -40,6 +46,8 @@ export interface PlayerSummary {
   seat: number
   connected: boolean
   handCount: number
+  /** How many cards of their hand are instants thanks to the Anillo de Energía. Public, but not which ones. */
+  instantCount?: number
   /** Orbs and gems: public. Absent if they have never had any. */
   tokens?: Tokens
   /** Public too. Only in the expansion. */
@@ -72,7 +80,7 @@ export interface PlayerView {
   /** Absent until somebody wins. */
   winner?: { id: PlayerId; name: string }
   players: PlayerSummary[]
-  hand: VisibleCard[]
+  hand: HandCardView[]
   deckCount: number
   /** The deck's cards in draw order (next one first). Present only while I am searching the deck. */
   deckSearch?: VisibleCard[]
@@ -106,11 +114,12 @@ export function viewFor(s: GameState, me: PlayerId): PlayerView {
     players: s.players.map((p) => ({
       ...p,
       handCount: s.hands[p.id]?.length ?? 0,
+      ...(s.instants?.[p.id] && { instantCount: s.instants[p.id].length }),
       ...(s.peeks?.[p.id] && { peekCount: s.peeks[p.id].length }),
       ...(s.barriers?.[p.id] && { barrierCount: s.barriers[p.id].length }),
       ...(s.shows?.[p.id] && { showing: { to: s.shows[p.id].to, count: s.shows[p.id].cardIds.length } }),
     })),
-    hand: (s.hands[me] ?? []).map(reveal),
+    hand: (s.hands[me] ?? []).map((id) => ({ ...reveal(id), ...(isInstant(s, me, id) && { instant: true as const }) })),
     deckCount: s.deck.length,
     // The top of the deck is the END of the array, so reverse it to get draw order.
     ...(isSearchingDeck(s, me) && { deckSearch: s.deck.map(reveal).reverse() }),

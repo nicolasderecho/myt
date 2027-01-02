@@ -33,6 +33,8 @@ const WITH_POWER: ReadonlySet<RingKind> = new Set<RingKind>([
 export const hasPower = (kind: RingKind) => WITH_POWER.has(kind)
 
 export const RINGS_PER_PLAYER = 2
+/** The power of Energía: "Up to 3 cards in your hand become [instant]". */
+export const ENERGY_CARDS = 3
 
 /** The rings that make their owner count turns, and up to which: then something happens and it starts again. */
 export const RING_COUNTERS: Partial<Record<RingKind, number>> = {

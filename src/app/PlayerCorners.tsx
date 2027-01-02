@@ -76,9 +76,13 @@ export function PlayerCorners({ players, winner, current, me, seat, onOpenMenu, 
                 className="token-count"
                 data-hand-of={p.id}
                 role="img"
-                aria-label={`${isMe ? 'Mis cartas en la mano' : `Cartas en la mano de ${p.name}`}: ${p.handCount}`}
+                aria-label={`${isMe ? 'Mis cartas en la mano' : `Cartas en la mano de ${p.name}`}: ${p.handCount}${p.instantCount ? ` (${p.instantCount} ${p.instantCount === 1 ? 'instantánea' : 'instantáneas'})` : ''}`}
               >
-                <img src="/tokens/hand.svg" alt="" draggable={false} />
+                <span className="hand-icon">
+                  <img src="/tokens/hand.svg" alt="" draggable={false} />
+                  {/* On the icon: a phone has no room for another count. */}
+                  {p.instantCount && <span className="instant-count">{p.instantCount}</span>}
+                </span>
                 {p.handCount}
               </span>
               {p.barrierCount !== undefined && <Barriers player={p} isMe={isMe} count={p.barrierCount} />}

@@ -135,10 +135,11 @@ const NEVER_CONSUMED: ReadonlySet<CardKind> = new Set<CardKind>(['bomba', 'piedr
 /**
  * What applying the effect of a card is called, or null if it can't be done from there. As in the rules,
  * objects are consumed, and only from the table. The others are used, usually straight from the hand.
+ * `instant`: this card became one (Anillo de Energía), so an object doesn't have to be put on the table first.
  */
-export function howToUse(kind: CardKind, zone: 'hand' | 'table'): 'used' | 'consumed' | null {
+export function howToUse(kind: CardKind, zone: 'hand' | 'table', instant = false): 'used' | 'consumed' | null {
   if (!isObject(kind)) return 'used'
-  return zone === 'table' && !NEVER_CONSUMED.has(kind) ? 'consumed' : null
+  return (zone === 'table' || instant) && !NEVER_CONSUMED.has(kind) ? 'consumed' : null
 }
 
 /** `lifeGems` is absent on a card until someone changes it, so then it's what is printed. */

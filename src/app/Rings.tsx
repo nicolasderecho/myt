@@ -77,13 +77,15 @@ export const EmptyRing = ({ onClick }: { onClick: () => void }) => (
 interface DialogProps extends Props {
   onClose: () => void
   onUse: (ring: RingKind, used: boolean) => void
+  /** The power of Energía, which first asks for some cards. Absent if my hand is empty. */
+  onUseEnergy?: () => void
   onCount: (ring: RingKind, by: 1 | -1) => void
   onSwap: (ring: RingKind) => void
   onDiscard: (ring: RingKind) => void
 }
 
 /** Large enough to read what they do. Under mine, what I can do with them. */
-export function RingsDialog({ rings, owner, onClose, onUse, onCount, onSwap, onDiscard }: DialogProps) {
+export function RingsDialog({ rings, owner, onClose, onUse, onUseEnergy, onCount, onSwap, onDiscard }: DialogProps) {
   const ref = useModal()
   const titleId = useId()
   return (
@@ -121,9 +123,10 @@ export function RingsDialog({ rings, owner, onClose, onUse, onCount, onSwap, onD
                   </div>
                   <div className="ring-row">
                     {hasPower(kind) && (
-                      <button className={used ? undefined : 'primary'} onClick={() => onUse(kind, !used)}>
-                        {used ? 'Marcar como no usado' : 'Usar poder'}
-                      </button>
+                      <PowerButton
+                        used={used}
+                        onClick={kind === 'energia' && !used ? onUseEnergy : () => onUse(kind, !used)}
+                      />
                     )}
                   </div>
                   <div className="ring-row">
@@ -139,3 +142,14 @@ export function RingsDialog({ rings, owner, onClose, onUse, onCount, onSwap, onD
     </dialog>
   )
 }
+
+const PowerButton = ({ used, onClick }: { used?: boolean; onClick?: () => void }) => (
+  <button
+    className={used ? undefined : 'primary'}
+    disabled={!onClick}
+    title={onClick ? undefined : 'No tenés cartas en la mano'}
+    onClick={onClick}
+  >
+    {used ? 'Marcar como no usado' : 'Usar poder'}
+  </button>
+)

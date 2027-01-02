@@ -195,3 +195,36 @@ test('Balanza: Ana swaps all her orbs and gems with Bob', async ({ browser }, te
   await ana.close()
   await bob.close()
 })
+
+test('Energía: cards of my hand become instants, and others only know how many', async ({ browser }, testInfo) => {
+  test.slow() // it may take many swaps to get that ring
+  const ana = await Player.create(browser, testInfo, 'Ana')
+  await ana.hostGame({ game: 'Expansión' })
+  const bob = await Player.create(browser, testInfo, 'Bob')
+  await bob.joinGame(ana)
+  await ana.takeFromDeck('Gema', 'Escudo')
+  await ana.page.getByRole('button', { name: 'Tomar un anillo al azar' }).click()
+  await ana.page.getByRole('button', { name: /^Mis anillos/ }).click()
+  const ring = ana.page.getByRole('dialog', { name: 'Mis anillos' }).getByRole('listitem')
+  const name = () => ring.getByRole('img').first().getAttribute('alt')
+  for (let i = 0; i < 200 && (await name()) !== 'Anillo de Energía'; i++) {
+    const before = (await name())!
+    await ring.getByRole('button', { name: 'Cambiar por otro' }).click()
+    await ana.confirm('Cambiar')
+    await expect(ring.getByRole('img').first()).not.toHaveAccessibleName(before)
+  }
+
+  await ring.getByRole('button', { name: 'Usar poder' }).click()
+  const dialog = ana.page.getByRole('dialog', { name: 'Anillo de Energía' })
+  await dialog.getByRole('button', { name: 'Gema' }).click()
+  await dialog.getByRole('button', { name: 'Usar poder (1 de 3)' }).click()
+  await expect(bob.handSizeOf(ana)).toHaveAccessibleName(/: 2 \(1 instantánea\)$/)
+
+  await ana.hand.filter({ has: ana.page.getByRole('img', { name: '(instantánea)' }) }).click()
+  await ana.barAction('Consumir')
+  await expect(bob.page.getByRole('status', { name: 'Movimientos' })).toContainText(`${ana.name} consumió Gema como instantánea`)
+  await expect(bob.handSizeOf(ana)).toHaveAccessibleName(/: 1$/)
+  await expect(bob.discardPile).toHaveAccessibleName('Descarte (1)')
+  await ana.close()
+  await bob.close()
+})

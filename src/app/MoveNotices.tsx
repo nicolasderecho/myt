@@ -35,7 +35,7 @@ export function MoveNotices({ lastMove, me }: { lastMove?: LastMove; me: PlayerI
 }
 
 const objectOf = (move: LastMove) =>
-  move.how === 'undone' ? `«${UNDOABLE_LABELS[move.action]}»` : CARD_LABELS[move.kind]
+  move.how === 'undone' ? `«${UNDOABLE_LABELS[move.action]}»` : CARD_LABELS[move.kind] + (move.instant ? ' como instantánea' : '')
 
 function Notice({ text, onEnd }: { text: string; onEnd: () => void }) {
   useEffect(() => {

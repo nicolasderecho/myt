@@ -4,12 +4,12 @@ import { isSortable, useSortable } from '@dnd-kit/react/sortable'
 import { useId, useState } from 'react'
 import { CARD_LABELS } from '../shared/cards'
 import type { CardId } from '../shared/game'
-import type { VisibleCard } from '../shared/view'
+import type { HandCardView } from '../shared/view'
 import { CardButton } from './CardButton'
 import { handSensors, type DragSource } from './dnd'
 
 interface Props {
-  cards: VisibleCard[]
+  cards: HandCardView[]
   selectedId?: CardId
   /** Cards I turned face down. They are played that way. */
   faceDownIds: ReadonlySet<CardId>
@@ -52,7 +52,7 @@ export function Hand({ cards, selectedId, faceDownIds, onSelect, onFlip, onHover
 }
 
 function HandCard(props: {
-  card: VisibleCard
+  card: HandCardView
   index: number
   group: string
   selected: boolean
@@ -92,7 +92,7 @@ function HandCard(props: {
 }
 
 /** Tells screen readers what a keyboard drag is doing. */
-function DragAnnouncer({ cards }: { cards: VisibleCard[] }) {
+function DragAnnouncer({ cards }: { cards: HandCardView[] }) {
   const [message, setMessage] = useState('')
   const nameOf = (data: DragSource) => {
     const card = data.from === 'hand' && cards.find((c) => c.id === data.cardId)

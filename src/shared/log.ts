@@ -5,7 +5,7 @@
  * name here only if it was face up or went to the discard pile. viewFor() doesn't filter this.
  */
 import { CARD_LABELS } from './cards'
-import type { Action, CardId, GameState, PlayerId } from './game'
+import { isInstant, type Action, type CardId, type GameState, type PlayerId } from './game'
 import { RING_LABELS, type Ring } from './rings'
 import type { Token } from './tokens'
 import { UNDOABLE_LABELS } from './undo'
@@ -137,7 +137,8 @@ function describe(before: GameState, after: GameState, actor: PlayerId, action: 
     case 'discard':
       return `descartó ${label(action.cardId)}`
     case 'use':
-      return `${after.lastMove?.how === 'consumed' ? 'consumió' : 'usó'} ${label(action.cardId)}`
+      // All of it is in the public notice.
+      return `${after.lastMove?.how === 'consumed' ? 'consumió' : 'usó'} ${label(action.cardId)}${isInstant(before, actor, action.cardId) ? ' como instantánea' : ''}`
     case 'takeToHand': {
       const { cardId } = action
       const onTable = before.table.find((c) => c.id === cardId)
@@ -179,6 +180,9 @@ function describe(before: GameState, after: GameState, actor: PlayerId, action: 
     // The rings are public.
     case 'markRing':
       return action.used ? `usó el ${RING_LABELS[action.ring]}` : `marcó sin usar el ${RING_LABELS[action.ring]}`
+    // How many, but not which.
+    case 'useEnergy':
+      return `usó el ${RING_LABELS.energia} en ${cards(action.cardIds.length)}`
     case 'changeRingCounter': {
       const counter = ringsOf(after, actor).find((r) => r.kind === action.ring)?.counter ?? 0
       return { key: `ring:${action.ring}`, count: 1, text: () => `puso el contador del ${RING_LABELS[action.ring]} en ${counter}` }

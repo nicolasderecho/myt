@@ -18,7 +18,7 @@ import type { LogEntry } from './log'
 import type { ClientAction } from './protocol'
 import { shuffle, type Rng } from './rng'
 import { freeSeat, playPosition } from './seats'
-import { RINGS_PER_PLAYER, RING_COUNTERS, dealRings, hasPower, nextCounter, randomRing, type Ring, type RingKind } from './rings'
+import { ENERGY_CARDS, RINGS_PER_PLAYER, RING_COUNTERS, dealRings, hasPower, nextCounter, randomRing, type Ring, type RingKind } from './rings'
 import { GEMS_PER_BARRIER, GEMS_PER_BEER, ORBS_PER_GEM, hasTokens, tokensOf, type Token, type Tokens } from './tokens'
 import { canPass, passTurn, turnWithout, type Turn } from './turns'
 import { applyUndo, undoFor, undoOf, type Undo, type Undoable } from './undo'
@@ -70,7 +70,8 @@ export type LastMove = {
   version: number
 } & (
   // They put this card on the discard pile, and why.
-  | { how: DiscardedHow; kind: CardKind }
+  // `instant`: it cost no action points, thanks to the Anillo de Energía.
+  | { how: DiscardedHow; kind: CardKind; instant?: true }
   | { how: 'undone'; action: Undoable }
 )
 type DiscardedHow = 'used' | 'consumed' | 'discarded'
@@ -99,6 +100,11 @@ export interface GameState {
    * Optional: absent in rooms saved before it existed.
    */
   shows?: Record<PlayerId, { to: PlayerId; cardIds: CardId[] }>
+  /**
+   * Cards of a hand that the power of the Anillo de Energía made instants. Secret: the others only know how many.
+   * They stop being it when they leave that hand, whoever takes them.
+   */
+  instants?: Record<PlayerId, CardId[]>
   /**
    * Cards set aside when the game starts: 3 gems unlock one. Secret even for their owner.
    * A player who wasn't there at the start has no entry, unlike one who unlocked them all.
@@ -167,7 +173,7 @@ export function applyAction(
 }
 
 function bump(state: GameState): ActionResult {
-  return { ok: true, state: { ...endStaleShows(state), version: state.version + 1 } }
+  return { ok: true, state: { ...forgetInstants(endStaleShows(state)), version: state.version + 1 } }
 }
 
 function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: 'join' }>, rng: Rng): ActionResult {
@@ -367,9 +373,10 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
       if (!taken) return fail('Esa carta ya no está')
       const onTable = s.table.find((c) => c.id === cardId)
       if (onTable && !onTable.faceUp) return fail('Esa carta está boca abajo')
-      const how = howToUse(s.cards[cardId], onTable ? 'table' : 'hand')
+      const instant = isInstant(s, actor, cardId)
+      const how = howToUse(s.cards[cardId], onTable ? 'table' : 'hand', instant)
       if (!how) return fail('That card cannot be used from there')
-      return { ok: true, state: putOnDiscard(taken, actor, cardId, how) }
+      return { ok: true, state: putOnDiscard(taken, actor, cardId, how, instant) }
     }
 
     case 'takeToHand': {
@@ -452,9 +459,22 @@ function reduce(s: GameState, actor: PlayerId, action: Exclude<Action, { type: '
     }
 
     // The app doesn't know what a power does: this only tells everybody that it is spent.
-    case 'markRing':
+    case 'markRing': {
       if (!hasPower(action.ring)) return fail('That ring has no power to use')
-      return replaceRing(s, actor, action.ring, (ring) => [{ ...ring, used: action.used || undefined }])
+      // Taken back: its cards too, to choose them again.
+      const state = action.ring === 'energia' && !action.used ? { ...s, instants: { ...s.instants, [actor]: [] } } : s
+      return replaceRing(state, actor, action.ring, (ring) => [{ ...ring, used: action.used || undefined }])
+    }
+
+    case 'useEnergy': {
+      const { cardIds } = action
+      if (ringsOf(s, actor).find((r) => r.kind === 'energia')?.used) return fail('That power was already used')
+      if (new Set(cardIds).size < cardIds.length || cardIds.length > ENERGY_CARDS) return fail('Too many cards')
+      // In Spanish: somebody can take one while I choose.
+      if (!cardIds.every((id) => s.hands[actor].includes(id))) return fail('Esas cartas ya no están en tu mano')
+      const instants = { ...s.instants, [actor]: cardIds }
+      return replaceRing({ ...s, instants }, actor, 'energia', (ring) => [{ ...ring, used: true }])
+    }
 
     // By hand, like the counters of the cards: turns can be skipped or corrected.
     case 'changeRingCounter': {
@@ -668,6 +688,17 @@ function endStaleShows(s: GameState): GameState {
   return { ...s, shows }
 }
 
+/** The same for the instants: once out of the hand, a card is a normal one, even if it comes back. */
+function forgetInstants(s: GameState): GameState {
+  if (!s.instants) return s
+  const left = Object.entries(s.instants)
+    .map(([id, cards]) => [id, cards.filter((c) => s.hands[id]?.includes(c))] as const)
+    .filter(([, cards]) => cards.length > 0)
+  return { ...s, instants: left.length > 0 ? Object.fromEntries(left) : undefined }
+}
+
+export const isInstant = (s: GameState, id: PlayerId, cardId: CardId) => !!s.instants?.[id]?.includes(cardId)
+
 export function isSearchingDeck(s: GameState, id: PlayerId): boolean {
   return s.players.some((p) => p.id === id && p.searchingDeck)
 }
@@ -698,8 +729,9 @@ function takeCard(s: GameState, actor: PlayerId, cardId: CardId, zones: Zone[]):
 }
 
 /** For a card that was already taken from where it was. */
-function putOnDiscard(s: GameState, actor: PlayerId, cardId: CardId, how: DiscardedHow): GameState {
-  return { ...s, discard: [...s.discard, cardId], lastMove: { ...signature(s, actor), kind: s.cards[cardId], how } }
+function putOnDiscard(s: GameState, actor: PlayerId, cardId: CardId, how: DiscardedHow, instant = false): GameState {
+  const lastMove = { ...signature(s, actor), kind: s.cards[cardId], how, ...(instant && { instant }) }
+  return { ...s, discard: [...s.discard, cardId], lastMove }
 }
 
 /** Who made a LastMove, and when. */

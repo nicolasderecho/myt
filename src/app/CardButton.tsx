@@ -1,10 +1,10 @@
 import type { ComponentProps } from 'react'
 import type { CardId } from '../shared/game'
-import type { VisibleCard } from '../shared/view'
+import type { HandCardView } from '../shared/view'
 import { Card } from './Card'
 
 interface Props extends Omit<ComponentProps<'button'>, 'onSelect'> {
-  card: VisibleCard
+  card: HandCardView
   selected: boolean
   faceUp?: boolean
   onSelect: (id: CardId) => void
@@ -15,6 +15,7 @@ export function CardButton({ card, selected, faceUp = true, onSelect, ...rest }:
   return (
     <button className="card-button" aria-pressed={selected} onClick={() => onSelect(card.id)} {...rest}>
       <Card kind={card.kind} faceUp={faceUp} selected={selected} />
+      {card.instant && <img className="instant-mark" src="/tokens/instant.svg" alt="(instantánea)" draggable={false} />}
     </button>
   )
 }

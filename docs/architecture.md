@@ -697,6 +697,16 @@ The second tab of the chat dialog: "21:05 Ana robó 3 cartas". `logged()` in `sr
 - **Repeated moves are one entry** ("robó 3 cartas"): it grows while it is the last one, so the page replaces the one with the same id (`mergeLog()`).
 - **The last 50**, apart from the 50 messages: there are many more moves, and they would push out the conversation.
 
+### 53. Anillo de Energía: cards that become instants
+Its power: "Up to 3 cards in your hand become [instant]". They cost no action points, and an object doesn't have to be put on the table first.
+- **The cards stay in the hand, with a mark.** Without it, players left them face down on the table to remember them, and the hand count was wrong.
+- **`GameState.instants`, secret**, with the same shape as `peeks`. The others get only `instantCount`; a hand shown to somebody goes without the marks.
+- **One action, `useEnergy`**, marks the cards and the ring. With two, the ring could be spent without cards. "Marcar como no usado" takes both back.
+- **`forgetInstants()` runs after every action**, like `endStaleShows()`: a card that leaves the hand is a normal one, for whoever takes it and if it comes back.
+- **`howToUse()` gets `instant`**, so a marked object has "Consumir" in the hand. Spells already had "Usar". A Bomba still can't, as with Flash (FAQ).
+- **The notice and the log say "como instantánea"**, or the others would wonder why it cost nothing.
+- **The symbol is the one printed on the cards.** Not a lightning bolt, which is whose turn it is, and not a yellow border, which is a selected card.
+
 ## Testing strategy
 
 | Level | Where | Tool | What |
