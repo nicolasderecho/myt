@@ -234,6 +234,8 @@ and for other projects.
 - **No RAG or vector database**: everything together is about 45k characters (roughly 15k tokens), so it fits in one
   prompt. Embeddings could be generated from these files later.
 - **It doesn't depend on the app**, so it can be moved. Card ids match `CardKind`.
+- **The expansion is a folder inside, with only what changes.** Repeating the shared cards would leave two texts to keep equal, and mixing
+  both games in one file would put the expansion into answers about the base game.
 - Format, sources and which one wins: [`knowledge/README.md`](../knowledge/README.md).
 
 ### 21. Rotating table cards in 15° steps

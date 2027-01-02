@@ -1,6 +1,6 @@
 # MyT knowledge base
 
-The rules of *Magos y Tabernas* (base game) as Markdown, for people and for LLM tools
+The rules of *Magos y Tabernas* (the base game, and its expansion in its own folder) as Markdown, for people and for LLM tools
 (a future MCP, a help page, other projects). **This folder is self-contained**: nothing
 here may depend on the rest of the repo, so it can be moved elsewhere as is.
 
@@ -12,6 +12,7 @@ here may depend on the rest of the repo, so it can be moved elsewhere as is.
 | `cartas/` | One file per card kind | done |
 | `reglas/` | Manual sections (`regla`) and general principles (`principio`) | done |
 | `faq/` | The 41 FAQ rulings, one per file, tagged with the cards they involve | done |
+| `expansion/` | What changes with the expansion (*School of Mages*): deck, new cards and rings | done |
 
 ## Which source wins
 
@@ -80,6 +81,18 @@ expansion: false                  # true: only applies with the ring expansion
 
 The title is the question and `## Respuesta` the answer, both **literal** (typos included).
 Leave out `expansion: true` entries when answering about the base game.
+
+## Expansion
+
+It has the same rules and FAQ, so `expansion/` has only what changes.
+
+- **For the base game, ignore the folder**, and the `expansion: true` entries of `faq/`.
+- **For the expansion, read everything, and the folder wins.** `expansion/cartas/hielo.md` replaces `cartas/hielo.md`.
+- `mazo_y_armado.md`: the deck (`copies`), how the rings are dealt, and the shared cards with another text but the same effect.
+- `cartas/`: as in the base game, plus `nameEn`. Objects have `lifeGems`, how many, instead of `lifeGem`, and no `consumeAnytime`.
+- `anillos/`: `ringPower` says if the ring has one. `energia`, `fuego` and `intuicion` are also ids of cards: `type` tells them apart.
+- The cards and rings are in English. `## Texto de la carta` (or `del anillo`) is **literal**; `name` and `## Traducción` are ours.
+- `## Preguntas abiertas`: what no source answers yet, if there is any. Say so instead of guessing.
 
 ## Conventions
 

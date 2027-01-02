@@ -8,7 +8,7 @@ Guidance for AI coding assistants (and humans) working in this repo. Read
 - Gotchas (the Cloudflare `cf` CLI replaced Wrangler, TS 7 rules, Vite lock), how to
   screenshot the UI, known limitations: **`docs/dev-notes.md`**. Read it before
   touching tooling or config.
-- Game rules, card texts and FAQ rulings: `knowledge/` (format in its `README.md`).
+- Game rules, card texts and FAQ rulings: `knowledge/` (format in its `README.md`); the expansion is in `knowledge/expansion/`.
 
 ## Project in one paragraph
 A browser virtual tabletop for the MyT card game (40 cards, 20 kinds; art in

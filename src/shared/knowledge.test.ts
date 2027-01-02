@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { CARD_LABELS, DECKS, INSTANTS, PRINTED_LIFE_GEMS, cardKinds } from './cards'
 
-// The knowledge base only covers the base game.
+// The base game. The expansion is in knowledgeExpansion.test.ts.
 const CARD_KINDS = cardKinds('base')
 
 // `knowledge/` must not depend on the app (it may move to its own repo), so the
