@@ -425,6 +425,7 @@ button.token-counts { pointer-events: auto; min-height: 36px; border-color: #5a5
 .show-dialog { width: min(560px, 100vw - 16px); }
 .show-dialog .search-cards .card-row { padding-top: 14px; }
 .choose-cards .search-cards .card-button[aria-pressed='false'] { opacity: 0.55; }
+.choose-cards .search-cards .card-button[aria-disabled='true'] { opacity: 0.35; filter: grayscale(1); cursor: not-allowed; transform: none; }
 .show-players { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0 12px 8px; border: none; }
 .show-players legend { padding: 0 0 6px; color: var(--muted); }
 .show-players label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; background: var(--panel-2); border-radius: 8px; cursor: pointer; }

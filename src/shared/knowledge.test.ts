@@ -1,7 +1,7 @@
 import { parse } from 'yaml'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { CARD_LABELS, DECKS, PRINTED_LIFE_GEMS, cardKinds } from './cards'
+import { CARD_LABELS, DECKS, INSTANTS, PRINTED_LIFE_GEMS, cardKinds } from './cards'
 
 // The knowledge base only covers the base game.
 const CARD_KINDS = cardKinds('base')
@@ -129,4 +129,9 @@ it('agrees with the app on which cards are objects, and which have a red gem', (
     .flatMap((c) => (c.class === 'objeto' ? [[c.id, c.lifeGem ? 1 : 0]] : []))
   const inBase = Object.entries(PRINTED_LIFE_GEMS).filter(([kind]) => kind in DECKS.base)
   expect(Object.fromEntries(objects)).toEqual(Object.fromEntries(inBase))
+})
+
+it('the app and the knowledge base agree on which cards are instants', () => {
+  const instants = cards.map((c) => cardSchema.parse(c.meta)).filter((c) => c.class === 'instantaneo')
+  expect(instants.map((c) => c.id).toSorted()).toEqual(CARD_KINDS.filter((kind) => INSTANTS.has(kind)).toSorted())
 })

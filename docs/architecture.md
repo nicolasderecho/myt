@@ -706,8 +706,8 @@ Its power: "Up to 3 cards in your hand become [instant]". They cost no action po
 - **One action, `useEnergy`**, marks the cards and the ring. With two, the ring could be spent without cards. "Marcar como no usado" takes both back.
 - **`forgetInstants()` runs after every action**, like `endStaleShows()`: a card that leaves the hand is a normal one, for whoever takes it and if it comes back.
 - **`howToUse()` gets `instant`**, so a marked object has "Consumir" in the hand. Spells already had "Usar".
-- **The Bomba is the only card that can't be chosen** (`canBeInstant()`): it explodes after 2 turns on the table, as with Flash (FAQ).
-  The dialog leaves it out and says so, and the server refuses it.
+- **The yellow cards and the Bomba can't be chosen** (`canBeInstant()`): the first already are instants, and the Bomba explodes after
+  2 turns on the table, as with Flash (FAQ). The dialog lists them greyed out, so nobody wonders where they are, and the server refuses them.
 - **The notice and the log say "como instantánea"**, or the others would wonder why it cost nothing.
 - **The symbol is the one printed on the cards.** Not a lightning bolt, which is whose turn it is, and not a yellow border, which is a selected card.
 

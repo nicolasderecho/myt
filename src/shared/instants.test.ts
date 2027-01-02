@@ -49,6 +49,11 @@ describe('using the power', () => {
     ['a card is not in my hand', () => attempt('ana', power(gem, s.deck[0]))],
     ['a card is repeated', () => attempt('ana', power(gem, gem))],
     ['there are more than 3', () => attempt('ana', power(gem, attack, tower, shield))],
+    ['one of them is already an instant', () => {
+      const flash = s.deck.find((id) => s.cards[id] === 'flash')!
+      s = { ...s, hands: { ...s.hands, ana: [...s.hands.ana, flash] } }
+      return attempt('ana', power(gem, flash))
+    }],
     ['one of them is a Bomba', () => attempt('ana', power(gem, bomb))],
   ])('is refused if %s', (_, run) => {
     expect(run().ok).toBe(false)

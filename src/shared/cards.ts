@@ -143,8 +143,22 @@ export function howToUse(kind: CardKind, zone: 'hand' | 'table', instant = false
   return zone === 'table' || instant ? 'consumed' : null
 }
 
-/** With the Anillo de Energía. All but the Bomba, which explodes only after 2 turns on the table. */
-export const canBeInstant = (kind: CardKind) => kind !== 'bomba'
+/** The yellow cards. They cost no action points. The rest are objects (blue) and spells (red). */
+export const INSTANTS: ReadonlySet<CardKind> = new Set<CardKind>([
+  'interrupcion',
+  'intuicion',
+  'energia',
+  'plagio',
+  'flash',
+  'espia',
+  'inteligencia',
+  'endurecimiento',
+  'grieta',
+  'sprint',
+])
+
+/** With the Anillo de Energía. Not those that already are, nor the Bomba, which explodes only after 2 turns on the table. */
+export const canBeInstant = (kind: CardKind) => kind !== 'bomba' && !INSTANTS.has(kind)
 
 /** `lifeGems` is absent on a card until someone changes it, so then it's what is printed. */
 export const lifeGemsOf = (kind: CardKind, card: { lifeGems?: number }): number =>

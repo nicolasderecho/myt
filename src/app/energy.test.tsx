@@ -28,7 +28,7 @@ it('its power asks for up to 3 cards of my hand', async () => {
   const { send, user } = setup()
   await user.click(await openRings(user))
   expect(send).not.toHaveBeenCalled()
-  const cards = picker().getAllByRole('listitem').map((li) => within(li).getByRole('button'))
+  const cards = ['Gema', 'Atacar', 'Escudo', 'Fuego'].map((name) => picker().getByRole('button', { name }))
   const confirm = () => picker().getByRole('button', { name: /^Usar poder/ })
   expect(confirm()).toBeDisabled()
   for (const card of cards) await user.click(card)
@@ -39,17 +39,25 @@ it('its power asks for up to 3 cards of my hand', async () => {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
-it('does not offer the Bomba, and says why', async () => {
-  const { user, update } = setup()
+it('lists the Bomba and the cards that are already yellow, but they cannot be chosen', async () => {
+  const { user, update } = setup({
+    hand: [{ id: 'a', kind: 'gema' }, { id: 'c', kind: 'bomba' }, { id: 'f', kind: 'flash' }],
+  })
   await user.click(await openRings(user))
-  expect(picker().queryByRole('button', { name: 'Bomba' })).not.toBeInTheDocument()
-  expect(picker().getByText(/La Bomba no se puede elegir/)).toBeInTheDocument()
+  for (const name of ['Bomba', 'Flash']) {
+    const card = picker().getByRole('button', { name })
+    expect(card).toHaveAttribute('aria-disabled', 'true')
+    await user.click(card)
+    expect(card).toHaveAttribute('aria-pressed', 'false')
+  }
+  expect(picker().getByRole('button', { name: 'Gema' })).not.toHaveAttribute('aria-disabled', 'true')
+  expect(picker().getByText(/no se pueden elegir/)).toBeInTheDocument()
   update({ hand: [{ id: 'a', kind: 'gema' }] })
-  expect(picker().queryByText(/La Bomba/)).not.toBeInTheDocument()
+  expect(picker().queryByText(/no se pueden elegir/)).not.toBeInTheDocument()
 })
 
-it('cannot be used if the only card is a Bomba', async () => {
-  const { user } = setup({ hand: [{ id: 'c', kind: 'bomba' }] })
+it('cannot be used if none of my cards can be chosen', async () => {
+  const { user } = setup({ hand: [{ id: 'c', kind: 'bomba' }, { id: 'f', kind: 'flash' }] })
   expect(await openRings(user)).toBeDisabled()
 })
 

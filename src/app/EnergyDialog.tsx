@@ -22,7 +22,6 @@ export function EnergyDialog({ cards, onConfirm, onClose, children }: Props) {
   const [chosen, setChosen] = useState<readonly CardId[]>([])
   // Somebody can take one from me meanwhile.
   const cardIds = chosen.filter((id) => cards.some((c) => c.id === id))
-  const options = cards.filter((c) => canBeInstant(c.kind))
   const isFull = cardIds.length === ENERGY_CARDS
 
   function toggle(id: CardId) {
@@ -45,9 +44,14 @@ export function EnergyDialog({ cards, onConfirm, onClose, children }: Props) {
         <div className="search-cards">
           <p>
             Elegí hasta {ENERGY_CARDS} cartas: vas a poder usarlas desde la mano como instantáneas. Los demás solo ven cuántas son.
-            {options.length < cards.length && ' La Bomba no se puede elegir.'}
+            {!cards.every((c) => canBeInstant(c.kind)) && ' Las amarillas y la Bomba no se pueden elegir.'}
           </p>
-          <CardRow cards={options} isSelected={(id) => cardIds.includes(id)} onSelect={toggle} />
+          <CardRow
+            cards={cards}
+            isSelected={(id) => cardIds.includes(id)}
+            onSelect={toggle}
+            isDisabled={(c) => !canBeInstant(c.kind)}
+          />
         </div>
         <footer className="dialog-footer">
           <button onClick={() => ref.current?.close()}>Cancelar</button>
